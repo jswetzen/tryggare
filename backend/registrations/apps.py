@@ -27,8 +27,8 @@ class RegistrationsConfig(AppConfig):
         # hourly keeps the window tight without meaningfully increasing load
         # (this table stays small). run_registration_sweeps() runs the
         # unverified-registration hard-delete pass, the unpaid-registration
-        # cancel pass, and (added 2026-09-24) the stale-idempotency-key
-        # hard-delete pass — the same job, not a separate scheduler entry.
+        # cancel pass, (added 2026-09-24) the stale-idempotency-key
+        # hard-delete pass, and the unpaid reminders — the same job, not a separate scheduler entry.
         scheduler.add_job(
             run_registration_sweeps,
             "interval",

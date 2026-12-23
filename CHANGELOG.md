@@ -12,6 +12,7 @@ This project uses [Semantic Versioning](https://semver.org/) and is currently in
 ### Added
 - `rescrub_anonymized_families` command: reports, and with `--apply` clears, personal data that earlier versions left on already anonymised families.
 - Guardians get an email when their registration goes to staff review, and when it is cancelled, by staff or for lack of payment. Emails about a registration are written in the language it was made in.
+- The payment email and payment status page state the deadline, and guardians who have not paid get one reminder two days before it.
 
 ### Fixed
 - Email that is dropped (send budget used up, or email not configured) is no longer reported as sent. Guardians see it on the submit and verification pages and can ask for a new email at once, and staff get a warning.

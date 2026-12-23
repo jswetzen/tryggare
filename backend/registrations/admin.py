@@ -240,6 +240,7 @@ class RegistrationAdmin(RecoverableChangelistMixin, admin.ModelAdmin):
         "verified_at",
         "verification_sent_at",
         "expires_at",
+        "payment_reminder_sent_at",
         "verification_token_hash",
         "id",
     )
@@ -252,6 +253,7 @@ class RegistrationAdmin(RecoverableChangelistMixin, admin.ModelAdmin):
         "verified_at",
         "verification_sent_at",
         "expires_at",
+        "payment_reminder_sent_at",
         "created_new_family",
         # B1: status now transitions only through service functions (this
         # admin's actions, or the public verify/payment endpoints) — a raw

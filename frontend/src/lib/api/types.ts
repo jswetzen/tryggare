@@ -412,6 +412,8 @@ export interface PaymentInstructionsPayload {
   swish_url: string | null;
   swish_qr_data_url: string | null;
   bankgiro_number: string | null;
+  /** When an unpaid registration is cancelled (ISO); null once it isn't waiting for payment. */
+  payment_deadline?: string | null;
 }
 
 export interface RegistrationVerifyResponse extends Partial<PaymentInstructionsPayload> {

@@ -13,11 +13,13 @@ from functools import wraps
 
 from django.conf import settings
 from django.utils import timezone, translation
+from django.utils.formats import date_format
 from django.utils.translation import gettext as _
 
 from notifications.emails import send_transactional_email
 
 from .models import Registration
+from .swish import payment_instructions
 
 logger = logging.getLogger(__name__)
 
@@ -120,37 +122,29 @@ def send_confirmation_email(registration: Registration) -> bool:
     )
 
 
-@_in_guardians_language
-def send_payment_instructions_email(registration: Registration) -> bool:
-    """Sent instead of send_confirmation_email() when a paid-event
-    registration reaches pending_payment. Plain text only, consistent with
-    notifications/providers.py's protocol — the Swish link is included as a
-    plain clickable URL (opened on the guardian's own phone, which has the
-    Swish app installed) rather than an embedded QR image, since that would
-    require extending the NotificationProvider protocol with attachment
-    support for a case a plain link already covers."""
-    from .swish import payment_instructions
+def _deadline(registration: Registration) -> str:
+    """When the unpaid sweep cancels, on a Swedish clock whatever timezone is
+    active, in the language that is."""
+    local = timezone.localtime(registration.expires_at, timezone.get_default_timezone())
+    return _("%(date)s at %(time)s (Swedish time)") % {
+        "date": date_format(local, "j F Y"),
+        "time": date_format(local, "H:i"),
+    }
 
-    payment = registration.payment
-    instructions = payment_instructions(payment)
+
+def _how_to_pay(registration: Registration, instructions: dict) -> list[str]:
+    """Deadline, reference and payment ways, as body lines."""
     status_url = (
         f"{settings.FRONTEND_BASE_URL}/register/payment-status"
         f"?ref={registration.reference_code}"
     )
-
-    subject = _("Payment needed to confirm your registration: %(event)s") % {
-        "event": registration.event.name
-    }
     lines = [
+        "",
         _(
-            "Your registration for %(event)s is verified, but not yet "
-            "confirmed — payment of %(amount)s %(currency)s is needed first."
+            "Pay by %(deadline)s. After that the registration is cancelled "
+            "automatically."
         )
-        % {
-            "event": registration.event.name,
-            "amount": instructions["amount"],
-            "currency": instructions["currency"],
-        },
+        % {"deadline": _deadline(registration)},
         "",
         _("Your reference code is %(code)s.") % {"code": registration.reference_code},
     ]
@@ -171,6 +165,63 @@ def send_payment_instructions_email(registration: Registration) -> bool:
     lines += [
         "",
         _("Check your payment status any time at: %(url)s") % {"url": status_url},
+    ]
+    return lines
+
+
+@_in_guardians_language
+def send_payment_reminder_email(registration: Registration) -> bool:
+    instructions = payment_instructions(registration.payment)
+    lines = [
+        _(
+            "We have not yet received the full payment for your registration "
+            "for %(event)s. %(amount)s %(currency)s is left to pay."
+        )
+        % {
+            "event": registration.event.name,
+            "amount": instructions["amount"],
+            "currency": instructions["currency"],
+        },
+        *_how_to_pay(registration, instructions),
+        "",
+        _(
+            "If you have just paid, you can ignore this email. It can take a "
+            "few days before the organiser sees the payment."
+        ),
+    ]
+    return _send_or_degrade(
+        to=registration.contact_email,
+        subject=_("Reminder: payment needed for %(event)s")
+        % {"event": registration.event.name},
+        body="\n".join(lines),
+        registration=registration,
+    )
+
+
+@_in_guardians_language
+def send_payment_instructions_email(registration: Registration) -> bool:
+    """Sent instead of send_confirmation_email() when a paid-event
+    registration reaches pending_payment. Plain text only, consistent with
+    notifications/providers.py's protocol — the Swish link is included as a
+    plain clickable URL (opened on the guardian's own phone, which has the
+    Swish app installed) rather than an embedded QR image, since that would
+    require extending the NotificationProvider protocol with attachment
+    support for a case a plain link already covers."""
+    instructions = payment_instructions(registration.payment)
+    subject = _("Payment needed to confirm your registration: %(event)s") % {
+        "event": registration.event.name
+    }
+    lines = [
+        _(
+            "Your registration for %(event)s is verified, but not yet "
+            "confirmed — payment of %(amount)s %(currency)s is needed first."
+        )
+        % {
+            "event": registration.event.name,
+            "amount": instructions["amount"],
+            "currency": instructions["currency"],
+        },
+        *_how_to_pay(registration, instructions),
     ]
     return _send_or_degrade(
         to=registration.contact_email,

@@ -75,6 +75,7 @@
         swish_url={result.swish_url ?? null}
         swish_qr_data_url={result.swish_qr_data_url ?? null}
         bankgiro_number={result.bankgiro_number ?? null}
+        payment_deadline={result.payment_deadline}
       />
       <p class="text-xs text-neutral-500 mt-4">
         {$t('register.paymentStatusLinkHint')}

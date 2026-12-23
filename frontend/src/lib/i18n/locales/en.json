@@ -493,6 +493,7 @@
     "paymentPendingTitle": "One more step: payment",
     "paymentPendingMessage": "Your registration for {event} is verified, but payment is needed before it's confirmed.",
     "paymentAmountLabel": "Amount due: {amount} {currency}",
+    "paymentDeadline": "Pay by {deadline} (Swedish time). After that the registration is cancelled automatically.",
     "paymentSwishTitle": "Pay with Swish",
     "paymentSwishQrAlt": "Swish payment QR code",
     "paymentOpenSwish": "Open in Swish",

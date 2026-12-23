@@ -35,16 +35,31 @@ class NotificationProvider(Protocol):
         ...
 
 
+def _recent_sends() -> int:
+    from .models import EmailSendLog
+
+    window_start = timezone.now() - timedelta(
+        hours=settings.EMAIL_SEND_BUDGET_WINDOW_HOURS
+    )
+    return EmailSendLog.objects.filter(sent_at__gte=window_start).count()
+
+
+def can_send_in_bulk() -> bool:
+    """Whether a scheduled batch may send its next mail. A quarter of the
+    budget is left for mail someone is waiting for, such as a verification
+    link. False when email is not configured at all."""
+    if isinstance(get_provider(), DisabledProvider):
+        return False
+    return _recent_sends() < settings.EMAIL_SEND_BUDGET_MAX * 3 // 4
+
+
 class SmtpProvider:
     """Sends via Django's SMTP email backend, configured from EMAIL_* settings."""
 
     def send(self, to: str, subject: str, body: str) -> bool:
         from .models import EmailSendLog
 
-        window_start = timezone.now() - timedelta(
-            hours=settings.EMAIL_SEND_BUDGET_WINDOW_HOURS
-        )
-        recent_sends = EmailSendLog.objects.filter(sent_at__gte=window_start).count()
+        recent_sends = _recent_sends()
         if recent_sends >= settings.EMAIL_SEND_BUDGET_MAX:
             # Refuse rather than raise: a burst (e.g. a registration spam wave)
             # must not take down the shared channel for everything else that

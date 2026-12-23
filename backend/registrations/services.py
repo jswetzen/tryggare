@@ -3,6 +3,7 @@ no DRF coupling — callers own validation, error handling, and audit logging).
 """
 
 from dataclasses import dataclass, replace
+from datetime import timedelta
 from decimal import Decimal
 from enum import Enum
 from typing import Literal
@@ -11,12 +12,15 @@ from django.core.exceptions import ObjectDoesNotExist
 from django.db import transaction
 from django.db.models import Count, F, Q
 from django.db.models.functions import Greatest
+from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
 from events.models import EventTicket, PromoCode, SessionTicket, TicketType
 
 from .emails import send_confirmation_email, send_payment_instructions_email
 from .models import (
+    PAYMENT_REMINDER_HOURS,
+    PAYMENT_REMINDER_MIN_HOURS,
     ZERO,
     Payment,
     PaymentEvent,
@@ -480,6 +484,48 @@ def cancel_unpaid_registration(registration_id) -> Registration | None:
             return None
         _cancel_locked(registration)
     return registration
+
+
+def claim_payment_reminder(registration_id) -> Registration | None:
+    """Marks one registration as reminded and returns it, or None if no
+    reminder is due. The mark is committed before the mail is sent, so of
+    several schedulers only one sends it; see release_payment_reminder."""
+    now = timezone.now()
+    with transaction.atomic():
+        registration = (
+            Registration.objects.select_for_update().filter(pk=registration_id).first()
+        )
+        if (
+            registration is None
+            or registration.status != Registration.Status.PENDING_PAYMENT
+            or registration.payment_reminder_sent_at is not None
+            or not payment_reminder_window(now, registration.expires_at)
+            or registration.event.end_date < timezone.localdate()
+        ):
+            return None
+        payment = getattr(registration, "payment", None)
+        if payment is None or payment.balance <= ZERO:
+            return None
+        registration.payment_reminder_sent_at = now
+        registration.save(update_fields=["payment_reminder_sent_at"])
+    return registration
+
+
+def payment_reminder_window(now, expires_at) -> bool:
+    left = expires_at - now
+    return (
+        timedelta(hours=PAYMENT_REMINDER_MIN_HOURS)
+        <= left
+        <= timedelta(hours=PAYMENT_REMINDER_HOURS)
+    )
+
+
+def release_payment_reminder(registration: Registration) -> None:
+    """Undoes the claim after a failed send, so the next run tries again."""
+    Registration.objects.filter(
+        pk=registration.pk,
+        payment_reminder_sent_at=registration.payment_reminder_sent_at,
+    ).update(payment_reminder_sent_at=None)
 
 
 def resolve_pending_review(

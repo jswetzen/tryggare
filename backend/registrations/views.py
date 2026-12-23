@@ -1412,6 +1412,14 @@ def submit_registration(request):
     return Response(body, status=response_status)
 
 
+def _payment_deadline(registration):
+    """When the registration is cancelled if still unpaid, or None when no
+    payment is being waited for."""
+    if registration.status != Registration.Status.PENDING_PAYMENT:
+        return None
+    return registration.expires_at
+
+
 @api_view(["GET"])
 @permission_classes([AllowAny])
 def verify_registration(request, token):
@@ -1508,6 +1516,7 @@ def verify_registration(request, token):
     }
     if payment is not None:
         response_data.update(payment_instructions(payment))
+        response_data["payment_deadline"] = _payment_deadline(registration)
 
     return Response(response_data)
 
@@ -1556,6 +1565,7 @@ def registration_payment_status(request):
             "status": registration.status,
             "event_name": registration.event.name,
             **payment_instructions(registration.payment),
+            "payment_deadline": _payment_deadline(registration),
         }
     )
 

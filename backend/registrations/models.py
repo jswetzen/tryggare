@@ -42,6 +42,11 @@ REGISTRATION_TTL_HOURS = 48
 # cancel over a bank transfer that takes a couple of days to clear."
 PAYMENT_TTL_DAYS = 7
 
+# The unpaid reminder goes out this long before that deadline, and not when
+# less than PAYMENT_REMINDER_MIN_HOURS remain: "pay within the hour" helps no one.
+PAYMENT_REMINDER_HOURS = 48
+PAYMENT_REMINDER_MIN_HOURS = 6
+
 
 def default_expires_at():
     return timezone.now() + timedelta(hours=REGISTRATION_TTL_HOURS)
@@ -150,6 +155,9 @@ class Registration(models.Model):
             "deadline is extended once the guardian confirms their email "
             "address, to give them time to pay."
         ),
+    )
+    payment_reminder_sent_at = models.DateTimeField(
+        null=True, blank=True, verbose_name=_("Payment Reminder Sent At")
     )
     created_new_family = models.BooleanField(
         default=True,

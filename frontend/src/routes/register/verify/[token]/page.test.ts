@@ -4,12 +4,10 @@ import { readable } from 'svelte/store';
 import VerifyPage from './+page.svelte';
 
 vi.mock('svelte-i18n', () => ({
-  t: {
-    subscribe: (callback: (v: (key: string) => string) => void) => {
-      callback((key: string) => key);
-      return () => {};
-    }
-  }
+  t: readable((key: string, options?: { values?: Record<string, string> }) =>
+    [key, ...Object.values(options?.values ?? {})].join(' ')
+  ),
+  locale: readable('sv')
 }));
 
 vi.mock('$app/stores', () => ({
@@ -38,5 +36,18 @@ describe('verify page', () => {
     render(VerifyPage);
     await screen.findByText('register.verifyConfirmedTitle');
     expect(screen.queryByTestId('verify-email-not-sent')).toBeNull();
+  });
+
+  it('shows the payment deadline in Swedish time', async () => {
+    verify.mockResolvedValue({
+      ...confirmed,
+      status: 'pending_payment',
+      amount: '200.00',
+      currency: 'SEK',
+      payment_deadline: '2027-07-09T22:30:00Z'
+    });
+    render(VerifyPage);
+    expect(await screen.findByTestId('payment-deadline')).toHaveTextContent('10 juli 2027');
+    expect(screen.getByTestId('payment-deadline')).toHaveTextContent('00:30');
   });
 });

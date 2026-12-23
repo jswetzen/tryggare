@@ -493,6 +493,7 @@
     "paymentPendingTitle": "Ett steg till: betalning",
     "paymentPendingMessage": "Din anmälan till {event} är bekräftad via e-post, men betalning krävs innan den är klar.",
     "paymentAmountLabel": "Att betala: {amount} {currency}",
+    "paymentDeadline": "Betala senast {deadline} (svensk tid). Därefter avbokas anmälan automatiskt.",
     "paymentSwishTitle": "Betala med Swish",
     "paymentSwishQrAlt": "QR-kod för Swish-betalning",
     "paymentOpenSwish": "Öppna i Swish",

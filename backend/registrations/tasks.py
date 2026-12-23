@@ -5,9 +5,21 @@ from django.utils import timezone
 
 from checkins.models import AuditLog
 
-from .emails import send_cancellation_email
-from .models import Registration, RegistrationIdempotencyKey
-from .services import cancel_unpaid_registration, release_promo_code_use
+from notifications.providers import can_send_in_bulk
+
+from .emails import send_cancellation_email, send_payment_reminder_email
+from .models import (
+    PAYMENT_REMINDER_HOURS,
+    PAYMENT_REMINDER_MIN_HOURS,
+    Registration,
+    RegistrationIdempotencyKey,
+)
+from .services import (
+    cancel_unpaid_registration,
+    claim_payment_reminder,
+    release_payment_reminder,
+    release_promo_code_use,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -119,6 +131,45 @@ def sweep_unpaid_registrations():
         )
 
 
+def send_payment_reminders():
+    """Reminds guardians who have not paid, once, before
+    sweep_unpaid_registrations cancels. A reminder that could not be sent is
+    tried again on the next run, until too little time is left."""
+    now = timezone.now()
+    due_ids = list(
+        Registration.objects.filter(
+            status=Registration.Status.PENDING_PAYMENT,
+            payment_reminder_sent_at__isnull=True,
+            expires_at__gte=now + timedelta(hours=PAYMENT_REMINDER_MIN_HOURS),
+            expires_at__lte=now + timedelta(hours=PAYMENT_REMINDER_HOURS),
+        )
+        .order_by("expires_at")
+        .values_list("pk", flat=True)
+    )
+
+    sent = 0
+    for registration_id in due_ids:
+        if not can_send_in_bulk():
+            logger.warning("Payment reminders paused: email is off or near its budget")
+            break
+        try:
+            registration = claim_payment_reminder(registration_id)
+            if registration is None:
+                continue
+            delivered = False
+            try:
+                delivered = send_payment_reminder_email(registration)
+            finally:
+                if not delivered:
+                    release_payment_reminder(registration)
+            sent += delivered
+        except Exception:
+            logger.exception("Could not remind registration %s", registration_id)
+
+    if sent:
+        logger.info("Sent %d payment reminder(s)", sent)
+
+
 def sweep_idempotency_keys():
     """Hard-delete RegistrationIdempotencyKey rows older than
     IDEMPOTENCY_KEY_TTL_DAYS.
@@ -153,7 +204,8 @@ def sweep_idempotency_keys():
 def run_registration_sweeps():
     """Combined entry point for the scheduled job — runs all three sweep
     passes: unverified-registration hard-delete, unpaid-registration
-    cancel, and stale-idempotency-key hard-delete."""
+    cancel, and stale-idempotency-key hard-delete; then the unpaid reminders."""
     sweep_expired_registrations()
     sweep_unpaid_registrations()
     sweep_idempotency_keys()
+    send_payment_reminders()

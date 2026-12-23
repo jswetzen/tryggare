@@ -2850,3 +2850,38 @@ msgstr "Swedish"
 
 msgid "English"
 msgstr "English"
+
+# Payment deadline and reminder - registrations/emails.py, registrations/models.py
+msgid "Payment Reminder Sent At"
+msgstr "Payment Reminder Sent At"
+
+#, python-format
+msgid "%(date)s at %(time)s (Swedish time)"
+msgstr "%(date)s at %(time)s (Swedish time)"
+
+#, python-format
+msgid ""
+"Pay by %(deadline)s. After that the registration is cancelled "
+"automatically."
+msgstr ""
+"Pay by %(deadline)s. After that the registration is cancelled "
+"automatically."
+
+#, python-format
+msgid ""
+"We have not yet received the full payment for your registration for "
+"%(event)s. %(amount)s %(currency)s is left to pay."
+msgstr ""
+"We have not yet received the full payment for your registration for "
+"%(event)s. %(amount)s %(currency)s is left to pay."
+
+msgid ""
+"If you have just paid, you can ignore this email. It can take a few days "
+"before the organiser sees the payment."
+msgstr ""
+"If you have just paid, you can ignore this email. It can take a few days "
+"before the organiser sees the payment."
+
+#, python-format
+msgid "Reminder: payment needed for %(event)s"
+msgstr "Reminder: payment needed for %(event)s"
