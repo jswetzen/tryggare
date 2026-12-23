@@ -447,7 +447,7 @@ def family_audit_logs(family):
     )
 
 
-def scrub_family_audit_logs(family) -> int:
+def scrub_family_audit_logs(family, *, dry_run: bool = False) -> int:
     """
     Redact the names embedded in ``AuditLog.details`` for this family, and the
     IP address and session of rows nobody was logged in for (the guardian's
@@ -467,6 +467,7 @@ def scrub_family_audit_logs(family) -> int:
             log.session_id = None
             changed = True
         if changed:
-            log.save(update_fields=["details", "source_ip", "session_id"])
+            if not dry_run:
+                log.save(update_fields=["details", "source_ip", "session_id"])
             modified += 1
     return modified

@@ -303,3 +303,80 @@ class ImportRunRetentionTests(TestCase):
         for run in (recent, undated):
             run.refresh_from_db()
             self.assertIsNotNone(run.raw_data)
+
+
+class RescrubCommandTests(TestCase):
+    """Families anonymised by the version that left data behind."""
+
+    WHEN = timezone.now() - timedelta(days=30)
+
+    def setUp(self):
+        self.staff = get_user_model().objects.create_user(username="s", password="pw")
+
+    def _old_style(self, mark=MARK, *, event=None):
+        family = make_full_family(self.staff, mark, event=event)
+        family.attendees.update(first_name="REDACTED", last_name="REDACTED")
+        Parent.objects.filter(family=family).update(phone=None, email=None)
+        Child.objects.filter(family=family).update(
+            allergies=None, notes=None, birthdate=None, anonymized_at=self.WHEN
+        )
+        CheckInRecord.objects.filter(attendee__family=family).update(
+            check_in_time=self.WHEN - timedelta(days=1), picked_up_by="REDACTED"
+        )
+        family.registrations.update(submitted_at=self.WHEN - timedelta(days=1))
+        Family.objects.filter(pk=family.pk).update(
+            last_name="REDACTED", external_booking_id=None, anonymized_at=self.WHEN
+        )
+        family.refresh_from_db()
+        return family
+
+    def _run(self, *args):
+        out = StringIO()
+        call_command("rescrub_anonymized_families", *args, stdout=out)
+        return out.getvalue()
+
+    def test_reports_only_by_default(self):
+        family = self._old_style()
+        before = everything_about(family)
+        out = self._run()
+        self.assertIn("1 families to scrub", out)
+        self.assertIn("registration contact address", out)
+        self.assertEqual(everything_about(family), before)
+
+    def test_apply_scrubs_once_and_keeps_the_original_date(self):
+        family = self._old_style()
+        self._run("--apply")
+        family.refresh_from_db()
+        self.assertNotIn(MARK, everything_about(family))
+        self.assertEqual(family.anonymized_at, self.WHEN)
+        self.assertIn("0 families scrubbed", self._run("--apply"))
+
+    def test_skips_families_in_use(self):
+        today = timezone.localdate()
+        upcoming = Event.objects.create(
+            name="Next", start_date=today, end_date=today + timedelta(days=5)
+        )
+        with_ticket = self._old_style("Ticket", event=upcoming)
+        with_ticket.registrations.update(status="cancelled")
+        with_registration = self._old_style("Regis")
+        Registration.objects.filter(family=with_registration).update(event=upcoming)
+        checked_in = self._old_style("Door")
+        CheckInRecord.objects.filter(attendee__family=checked_in).update(
+            check_out_time=None
+        )
+        new_member = self._old_style("Newborn")
+        Child.objects.create(family=new_member, first_name="Ida", last_name="Ny")
+
+        out = self._run("--apply")
+        self.assertIn(f"skip {with_ticket.id}: upcoming_ticket", out)
+        self.assertIn(f"skip {with_registration.id}: live_registration", out)
+        self.assertIn(f"skip {checked_in.id}: open_checkin", out)
+        self.assertIn(f"skip {new_member.id}: used_since_anonymisation", out)
+        self.assertEqual(new_member.children.filter(first_name="Ida").count(), 1)
+
+    def test_families_not_anonymised_are_never_touched(self):
+        family = make_full_family(self.staff)
+        self._run("--apply")
+        family.refresh_from_db()
+        self.assertEqual(family.last_name, MARK)
+        self.assertIsNone(family.anonymized_at)

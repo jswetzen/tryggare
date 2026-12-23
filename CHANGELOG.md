@@ -9,6 +9,9 @@ This project uses [Semantic Versioning](https://semver.org/) and is currently in
 
 ## [Unreleased]
 
+### Added
+- `rescrub_anonymized_families` command: reports, and with `--apply` clears, personal data that earlier versions left on already anonymised families.
+
 ### Fixed
 - Email that is dropped (send budget used up, or email not configured) is no longer reported as sent. Guardians see it on the submit and verification pages and can ask for a new email at once, and staff get a warning.
 - A payment that arrives just as an unpaid registration is cancelled is no longer overwritten by the cancellation. Automatic and staff cancellations now leave an audit log entry.
