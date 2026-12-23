@@ -11,6 +11,7 @@ from django.utils.translation import gettext_lazy as _
 
 from checkins.audit import log_audit
 
+from .emails import send_cancellation_email
 from .models import Payment, PaymentEvent, Registration, RegistrationExtra
 from .services import (
     InvalidPaymentTransition,
@@ -231,6 +232,7 @@ class RegistrationAdmin(RecoverableChangelistMixin, admin.ModelAdmin):
         "event",
         "family",
         "contact_email",
+        "locale",
         "promo_code",
         "discount_amount",
         "created_new_family",
@@ -321,10 +323,11 @@ class RegistrationAdmin(RecoverableChangelistMixin, admin.ModelAdmin):
 
     @admin.action(description=_("Cancel selected registrations"))
     def cancel_registrations(self, request, queryset):
-        updated = 0
+        updated = unsent = 0
         for registration in queryset.exclude(status=Registration.Status.CANCELLED):
             if not cancel_registration(registration):
                 continue
+            unsent += send_cancellation_email(registration, unpaid=False) is False
             log_audit(
                 request,
                 action="registration_cancelled",
@@ -340,6 +343,7 @@ class RegistrationAdmin(RecoverableChangelistMixin, admin.ModelAdmin):
             request,
             _("%(count)d registration(s) cancelled.") % {"count": updated},
         )
+        warn_unsent_emails(request, unsent)
 
     mark_paid_swish = _mark_paid_action(
         Payment.Method.SWISH, _("Mark selected as paid (Swish)")

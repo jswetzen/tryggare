@@ -82,6 +82,10 @@ class Registration(models.Model):
         PENDING_REVIEW = "pending_review", _("Pending staff review")
         CANCELLED = "cancelled", _("Cancelled")
 
+    class Locale(models.TextChoices):
+        SV = "sv", _("Swedish")
+        EN = "en", _("English")
+
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     event = models.ForeignKey(
         "events.Event",
@@ -110,6 +114,16 @@ class Registration(models.Model):
         help_text=_("Short code shown to the guardian for support lookups."),
     )
     contact_email = models.EmailField(verbose_name=_("Contact Email"))
+    # Taken from the page the guardian registered on. Every mail uses it: a
+    # scheduled job has no request to read a language from, and a staff action
+    # has the wrong person's.
+    locale = models.CharField(
+        max_length=2,
+        choices=Locale.choices,
+        default=Locale.SV,
+        verbose_name=_("Email Language"),
+        help_text=_("The language of the emails sent about this registration."),
+    )
     verification_token_hash = models.CharField(
         max_length=64,
         unique=True,

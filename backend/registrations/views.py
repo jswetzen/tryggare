@@ -9,8 +9,8 @@ from django.db.models import F, Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
-from django.utils.translation import gettext as _
 from django.utils.translation import get_language
+from django.utils.translation import gettext as _
 from rest_framework import status
 from rest_framework.decorators import api_view, permission_classes, throttle_classes
 from rest_framework.exceptions import ValidationError
@@ -36,6 +36,7 @@ from families.services import create_family_with_members
 from .emails import (
     send_confirmation_email,
     send_payment_instructions_email,
+    send_under_review_email,
     send_verification_email,
 )
 from .form_spec import (
@@ -491,6 +492,14 @@ def _store_extra(*, registration, extra, choice, quantity, attendee):
         reg_extra.save(update_fields=["quantity"])
 
 
+def _mail_locale() -> str:
+    """The language of the page being submitted (LocaleMiddleware reads the
+    cookie the frontend sets on every switch)."""
+    language = (get_language() or "")[:2]
+    locales = Registration.Locale
+    return language if language in locales.values else locales.SV
+
+
 def _create_registration(
     *,
     event,
@@ -517,6 +526,7 @@ def _create_registration(
         event=event,
         family=family,
         contact_email=contact_email,
+        locale=_mail_locale(),
         verification_token_hash=hash_token(token),
         verification_sent_at=timezone.now(),
     )
@@ -1484,6 +1494,8 @@ def verify_registration(request, token):
         email_sent = send_confirmation_email(registration)
     elif registration.status == Registration.Status.PENDING_PAYMENT:
         email_sent = send_payment_instructions_email(registration)
+    elif registration.status == Registration.Status.PENDING_REVIEW:
+        email_sent = send_under_review_email(registration)
 
     response_data = {
         "status": registration.status,

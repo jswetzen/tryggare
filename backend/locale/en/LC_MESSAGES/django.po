@@ -2786,3 +2786,67 @@ msgid ""
 msgstr ""
 "Your registration is saved, but we could not send the confirmation email. "
 "Please try again in a few minutes."
+
+# Email language, review and cancellation emails - registrations/emails.py
+msgid "Email Language"
+msgstr "Email Language"
+
+msgid "The language of the emails sent about this registration."
+msgstr "The language of the emails sent about this registration."
+
+#, python-format
+msgid "We are reviewing your registration: %(event)s"
+msgstr "We are reviewing your registration: %(event)s"
+
+#, python-format
+msgid ""
+"Thanks for confirming your email address. The organiser needs to review "
+"your registration for %(event)s before it is complete. You do not need to "
+"do anything now, we will contact you.\n"
+"\n"
+"Your reference code is %(code)s."
+msgstr ""
+"Thanks for confirming your email address. The organiser needs to review "
+"your registration for %(event)s before it is complete. You do not need to "
+"do anything now, we will contact you.\n"
+"\n"
+"Your reference code is %(code)s."
+
+#, python-format
+msgid "Registration cancelled: %(event)s"
+msgstr "Registration cancelled: %(event)s"
+
+#, python-format
+msgid ""
+"Your registration for %(event)s has been cancelled, because we had not "
+"received the full payment in time. Your reference code was %(code)s.\n"
+"\n"
+"If you have paid, or still want to take part, please contact the "
+"organiser."
+msgstr ""
+"Your registration for %(event)s has been cancelled, because we had not "
+"received the full payment in time. Your reference code was %(code)s.\n"
+"\n"
+"If you have paid, or still want to take part, please contact the "
+"organiser."
+
+#, python-format
+msgid ""
+"The organiser has cancelled your registration for %(event)s. Your "
+"reference code was %(code)s.\n"
+"\n"
+"If you have questions, for example about a payment, please contact the "
+"organiser."
+msgstr ""
+"The organiser has cancelled your registration for %(event)s. Your "
+"reference code was %(code)s.\n"
+"\n"
+"If you have questions, for example about a payment, please contact the "
+"organiser."
+
+# Registration.Locale - registrations/models.py
+msgid "Swedish"
+msgstr "Swedish"
+
+msgid "English"
+msgstr "English"

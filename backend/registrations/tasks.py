@@ -5,6 +5,7 @@ from django.utils import timezone
 
 from checkins.models import AuditLog
 
+from .emails import send_cancellation_email
 from .models import Registration, RegistrationIdempotencyKey
 from .services import cancel_unpaid_registration, release_promo_code_use
 
@@ -105,6 +106,7 @@ def sweep_unpaid_registrations():
                 },
             )
             cancelled += 1
+            send_cancellation_email(registration, unpaid=True)
         except Exception:
             # One bad row must not keep the rest from being swept.
             logger.exception("Could not cancel unpaid registration %s", registration_id)

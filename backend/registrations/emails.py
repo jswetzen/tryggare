@@ -1,13 +1,18 @@
-"""Composes the two transactional messages self-serve registration sends.
+"""Composes the transactional messages self-serve registration sends.
 
 Plain text, consistent with notifications/emails.py's existing style — no new
-templating layer for two short messages. Never put allergy/health text here
+templating layer for a few short messages. Never put allergy/health text here
 (see notifications/providers.py's module docstring for why).
+
+Each is written in the registration's own language, whoever or whatever
+triggers it.
 """
 
 import logging
+from functools import wraps
 
 from django.conf import settings
+from django.utils import timezone, translation
 from django.utils.translation import gettext as _
 
 from notifications.emails import send_transactional_email
@@ -39,6 +44,11 @@ def _send_or_degrade(
     management command ``send_test_email`` bypasses this entirely (it calls
     the provider directly) so an operator testing SMTP still gets a traceback.
     """
+    if registration.family.anonymized_at is not None:
+        logger.warning(
+            "Not sending %r for anonymised registration %s", subject, registration.id
+        )
+        return False
     try:
         sent = bool(send_transactional_email(to=to, subject=subject, body=body))
     except Exception:
@@ -61,6 +71,16 @@ def _send_or_degrade(
     return sent
 
 
+def _in_guardians_language(send):
+    @wraps(send)
+    def wrapper(registration: Registration, *args, **kwargs):
+        with translation.override(registration.locale):
+            return send(registration, *args, **kwargs)
+
+    return wrapper
+
+
+@_in_guardians_language
 def send_verification_email(registration: Registration, token: str) -> bool:
     verify_url = f"{settings.FRONTEND_BASE_URL}/register/verify/{token}"
     subject = _("Confirm your registration for %(event)s") % {
@@ -84,6 +104,7 @@ def send_verification_email(registration: Registration, token: str) -> bool:
     )
 
 
+@_in_guardians_language
 def send_confirmation_email(registration: Registration) -> bool:
     subject = _("Registration confirmed: %(event)s") % {
         "event": registration.event.name
@@ -99,6 +120,7 @@ def send_confirmation_email(registration: Registration) -> bool:
     )
 
 
+@_in_guardians_language
 def send_payment_instructions_email(registration: Registration) -> bool:
     """Sent instead of send_confirmation_email() when a paid-event
     registration reaches pending_payment. Plain text only, consistent with
@@ -154,5 +176,63 @@ def send_payment_instructions_email(registration: Registration) -> bool:
         to=registration.contact_email,
         subject=subject,
         body="\n".join(lines),
+        registration=registration,
+    )
+
+
+@_in_guardians_language
+def send_under_review_email(registration: Registration) -> bool:
+    """For pending_review. Says nothing about why: the reason is a match with
+    another family, which is not this reader's to know."""
+    subject = _("We are reviewing your registration: %(event)s") % {
+        "event": registration.event.name
+    }
+    body = _(
+        "Thanks for confirming your email address. The organiser needs to "
+        "review your registration for %(event)s before it is complete. You do "
+        "not need to do anything now, we will contact you.\n\n"
+        "Your reference code is %(code)s."
+    ) % {"event": registration.event.name, "code": registration.reference_code}
+    return _send_or_degrade(
+        to=registration.contact_email,
+        subject=subject,
+        body=body,
+        registration=registration,
+    )
+
+
+@_in_guardians_language
+def send_cancellation_email(registration: Registration, *, unpaid: bool) -> bool | None:
+    """Tells the guardian a registration was cancelled, by the unpaid sweep or
+    by staff. Promises no refund: that is between them and the organiser.
+
+    None when no mail is due: the address was never confirmed, so it may be a
+    stranger's, or the event is over."""
+    if (
+        registration.verified_at is None
+        or registration.event.end_date < timezone.localdate()
+    ):
+        return None
+
+    names = {"event": registration.event.name, "code": registration.reference_code}
+    if unpaid:
+        body = _(
+            "Your registration for %(event)s has been cancelled, because we "
+            "had not received the full payment in time. Your reference code "
+            "was %(code)s.\n\n"
+            "If you have paid, or still want to take part, please contact the "
+            "organiser."
+        )
+    else:
+        body = _(
+            "The organiser has cancelled your registration for %(event)s. Your "
+            "reference code was %(code)s.\n\n"
+            "If you have questions, for example about a payment, please contact "
+            "the organiser."
+        )
+    return _send_or_degrade(
+        to=registration.contact_email,
+        subject=_("Registration cancelled: %(event)s") % names,
+        body=body % names,
         registration=registration,
     )
