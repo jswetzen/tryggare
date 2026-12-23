@@ -253,6 +253,11 @@ REST_FRAMEWORK = {
 # (the scheduled run passes this flag).
 DATA_RETENTION_DAYS = int(os.getenv("DATA_RETENTION_DAYS", "1095"))  # 3 years
 AUDIT_LOG_RETENTION_DAYS = int(os.getenv("AUDIT_LOG_RETENTION_DAYS", "1095"))
+# Import runs keep the whole source file and log lines with names. Past this
+# age the same daily job strips them and keeps the counts.
+IMPORT_RUN_RETENTION_DAYS = int(
+    os.getenv("IMPORT_RUN_RETENTION_DAYS", str(DATA_RETENTION_DAYS))
+)
 
 # Event assistant chats can hold personal data: short retention, pruned by the same daily job.
 ASSISTANT_RETENTION_DAYS = int(os.getenv("ASSISTANT_RETENTION_DAYS", "30"))

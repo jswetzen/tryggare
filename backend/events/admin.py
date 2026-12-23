@@ -952,6 +952,7 @@ class EventTicketAdmin(TicketTriageMixin, TicketTypeGuardMixin, admin.ModelAdmin
                             entity_id=str(plan.ticket.id),
                             details={
                                 "attendee": str(plan.ticket.attendee),
+                                "attendee_id": str(plan.ticket.attendee_id),
                                 "event": event.name,
                                 "from_ticket_type": (
                                     plan.old_ticket_type.name

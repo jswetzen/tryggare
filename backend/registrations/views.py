@@ -1521,6 +1521,8 @@ def registration_payment_status(request):
         Registration.objects.select_related("event", "payment"),
         reference_code=reference_code,
         contact_email__iexact=contact_email,
+        # Scrubbed registrations all share one placeholder address.
+        family__anonymized_at__isnull=True,
     )
 
     # A Payment row's existence, not Event.is_paid, is the real signal: an

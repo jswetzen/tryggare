@@ -25,8 +25,9 @@ from django.db.models import Exists, OuterRef
 from django.utils import timezone
 
 from checkins.models import AuditLog, CheckInRecord
-from families.dsar import scrub_audit_logs_for_children, scrub_family
+from families.dsar import scrub_family, scrub_family_audit_logs
 from families.models import Child, Family
+from imports.services import strip_import_runs
 
 
 class Command(BaseCommand):
@@ -84,11 +85,21 @@ class Command(BaseCommand):
             Child.objects.filter(family__in=candidates).values_list("id", flat=True)
         )
 
+        import_cutoff = now - timedelta(days=settings.IMPORT_RUN_RETENTION_DAYS)
+        import_runs_stripped = strip_import_runs(import_cutoff, dry_run=dry_run)
+
         if dry_run:
             self.stdout.write(
                 self.style.WARNING(
                     f"[dry-run] Would anonymize {family_count} families "
                     f"(inactive before {cutoff.date()}, {len(child_ids)} children)."
+                )
+            )
+            self.stdout.write(
+                self.style.WARNING(
+                    f"[dry-run] Would strip the source data and names from "
+                    f"{import_runs_stripped} import runs older than "
+                    f"{import_cutoff.date()}."
                 )
             )
             if options["include_audit_logs"]:
@@ -108,9 +119,8 @@ class Command(BaseCommand):
         audit_logs_deleted = 0
         with transaction.atomic():
             for family in candidates:
-                family_child_ids = [str(c.id) for c in family.children.all()]
                 scrub_family(family, when=now)
-                audit_logs_scrubbed += scrub_audit_logs_for_children(family_child_ids)
+                audit_logs_scrubbed += scrub_family_audit_logs(family)
 
             if options["include_audit_logs"]:
                 audit_cutoff = now - timedelta(days=settings.AUDIT_LOG_RETENTION_DAYS)
@@ -129,6 +139,7 @@ class Command(BaseCommand):
                     "children_anonymized": len(child_ids),
                     "audit_logs_scrubbed": audit_logs_scrubbed,
                     "audit_logs_deleted": audit_logs_deleted,
+                    "import_runs_stripped": import_runs_stripped,
                     "cutoff": cutoff.isoformat(),
                     "retention_days": days,
                 },
@@ -138,6 +149,7 @@ class Command(BaseCommand):
             self.style.SUCCESS(
                 f"Anonymized {family_count} families ({len(child_ids)} children), "
                 f"scrubbed {audit_logs_scrubbed} audit logs, "
-                f"deleted {audit_logs_deleted} expired audit logs."
+                f"deleted {audit_logs_deleted} expired audit logs, "
+                f"stripped {import_runs_stripped} import runs."
             )
         )
