@@ -14,10 +14,10 @@ from checkins.audit import log_audit
 from .models import Payment, PaymentEvent, Registration, RegistrationExtra
 from .services import (
     InvalidPaymentTransition,
+    cancel_registration,
     confirm_registration_despite_balance,
     mark_payment_paid,
     record_payment_event,
-    release_promo_code_use,
     resolve_pending_review,
 )
 
@@ -321,20 +321,20 @@ class RegistrationAdmin(RecoverableChangelistMixin, admin.ModelAdmin):
 
     @admin.action(description=_("Cancel selected registrations"))
     def cancel_registrations(self, request, queryset):
-        registrations = list(
-            queryset.exclude(status=Registration.Status.CANCELLED).select_related(
-                "payment"
-            )
-        )
         updated = 0
-        for registration in registrations:
-            registration.status = Registration.Status.CANCELLED
-            registration.save(update_fields=["status"])
-            payment = getattr(registration, "payment", None)
-            if payment is not None and payment.status == Payment.Status.PENDING:
-                payment.status = Payment.Status.CANCELLED
-                payment.save(update_fields=["status"])
-            release_promo_code_use(registration)
+        for registration in queryset.exclude(status=Registration.Status.CANCELLED):
+            if not cancel_registration(registration):
+                continue
+            log_audit(
+                request,
+                action="registration_cancelled",
+                entity_type="Registration",
+                entity_id=str(registration.id),
+                details={
+                    "reference_code": registration.reference_code,
+                    "reason": "staff",
+                },
+            )
             updated += 1
         self.message_user(
             request,

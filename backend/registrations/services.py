@@ -242,7 +242,13 @@ def reserve_ticket_type_capacity(needed_by_ticket_type: dict) -> None:
 
 
 def record_payment_event(
-    payment: Payment, *, kind: str, amount: Decimal, note: str = "", created_by
+    payment: Payment,
+    *,
+    kind: str,
+    amount: Decimal,
+    note: str = "",
+    created_by,
+    require_pending_payment: bool = False,
 ) -> PaymentEvent:
     """The only path that creates a PaymentEvent — the append-only ledger
     Payment.status/balance are derived from. Atomically records the event,
@@ -252,6 +258,11 @@ def record_payment_event(
     exactly). Confirmation email is sent outside the transaction; the
     returned event's ``confirmation_email_sent`` says whether it left (None:
     this event confirmed nothing, so no mail was due).
+
+    Lock order, here and everywhere both rows change: Registration, then
+    Payment. It is what keeps a payment and the unpaid sweep from overwriting
+    each other. ``require_pending_payment`` rejects the event, under that
+    lock, if the registration has left pending_payment.
 
     C1: enforces two prefix invariants on the ledger before the new event is
     created, checked against cumulative totals *including* it:
@@ -284,6 +295,9 @@ def record_payment_event(
 
     should_send_confirmation = False
     with transaction.atomic():
+        registration = Registration.objects.select_for_update().get(
+            pk=payment.registration_id
+        )
         # Locks the row and refreshes onto the *same* object the caller
         # passed in (rather than rebinding to a freshly fetched one) — some
         # callers (mark_payment_paid's own "already paid" guard) read
@@ -292,6 +306,14 @@ def record_payment_event(
         payment.refresh_from_db(from_queryset=Payment.objects.select_for_update())
         if payment.status == Payment.Status.CANCELLED:
             raise InvalidPaymentTransition("Payment is cancelled")
+        if (
+            require_pending_payment
+            and registration.status != Registration.Status.PENDING_PAYMENT
+        ):
+            raise InvalidPaymentTransition(
+                f"Registration is {registration.status}, not pending_payment"
+            )
+        payment.registration = registration
 
         received, refunded, adjusted, charged = payment.ledger_totals()
         if kind == PaymentEvent.Kind.RECEIVED:
@@ -318,7 +340,6 @@ def record_payment_event(
         )
         payment.recompute_status()
 
-        registration = payment.registration
         if (
             payment.status == Payment.Status.PAID
             and registration.status == Registration.Status.PENDING_PAYMENT
@@ -358,6 +379,7 @@ def mark_payment_paid(payment: Payment, *, method: str, marked_by) -> bool | Non
         kind=PaymentEvent.Kind.RECEIVED,
         amount=outstanding,
         created_by=marked_by,
+        require_pending_payment=True,
     )
     payment.method = method
     payment.marked_by = marked_by
@@ -400,18 +422,64 @@ def release_promo_code_use(registration: Registration) -> None:
     """Gives back a PromoCode slot a registration consumed but never
     completed — identical semantics to TicketType.capacity's (unimplemented)
     release, per event_registration_ux_case_catalog.md §5.4. Called from
-    both TTL sweeps (tasks.py), RegistrationAdmin.cancel_registrations, and
-    resolve_pending_review's reject path — the four ways a registration that
-    used a code can end without confirming. An F()-based update so
+    the unverified sweep (tasks.py) and _cancel_locked — the ways a
+    registration that used a code can end without confirming. An F()-based update so
     concurrent releases can't race each other; floored at 0 defensively
     (Greatest), though in practice each registration's promo use is only
-    ever released once, since the four call sites are mutually exclusive by
+    ever released once, since the call sites are mutually exclusive by
     status transition."""
     if registration.promo_code_id is None:
         return
     PromoCode.objects.filter(pk=registration.promo_code_id).update(
         uses_count=Greatest(F("uses_count") - 1, 0)
     )
+
+
+def _cancel_locked(registration: Registration) -> None:
+    """Cancels a registration the caller has locked and checked. The Payment
+    follows only while untouched: one with money on it keeps its status."""
+    registration.status = Registration.Status.CANCELLED
+    registration.save(update_fields=["status"])
+    payment = (
+        Payment.objects.select_for_update().filter(registration=registration).first()
+    )
+    if payment is not None and payment.status == Payment.Status.PENDING:
+        payment.status = Payment.Status.CANCELLED
+        payment.save(update_fields=["status"])
+    release_promo_code_use(registration)
+
+
+def cancel_registration(registration: Registration) -> bool:
+    """Staff cancellation. False if it was already cancelled."""
+    with transaction.atomic():
+        registration.refresh_from_db(
+            from_queryset=Registration.objects.select_for_update()
+        )
+        if registration.status == Registration.Status.CANCELLED:
+            return False
+        _cancel_locked(registration)
+    return True
+
+
+def cancel_unpaid_registration(registration_id) -> Registration | None:
+    """The unpaid sweep's cancellation of one registration. Everything the
+    sweep's query saw is checked again under the lock: a payment may have
+    confirmed the registration since. None if it no longer qualifies."""
+    with transaction.atomic():
+        registration = (
+            Registration.objects.select_for_update().filter(pk=registration_id).first()
+        )
+        if (
+            registration is None
+            or registration.status != Registration.Status.PENDING_PAYMENT
+            or not registration.is_expired
+        ):
+            return None
+        payment = getattr(registration, "payment", None)
+        if payment is not None and payment.balance <= ZERO:
+            return None
+        _cancel_locked(registration)
+    return registration
 
 
 def resolve_pending_review(
@@ -441,33 +509,33 @@ def resolve_pending_review(
 
     Returns whether the email was sent (None: a rejection sends none).
     """
-    if registration.status != Registration.Status.PENDING_REVIEW:
-        raise InvalidPaymentTransition(
-            f"Registration is {registration.status}, not pending_review"
-        )
+    if action not in ("confirm", "reject"):
+        raise ValueError(f"Unknown action: {action!r}")
 
-    if action == "confirm":
-        payment = getattr(registration, "payment", None)
-        if payment is not None:
+    with transaction.atomic():
+        registration.refresh_from_db(
+            from_queryset=Registration.objects.select_for_update()
+        )
+        if registration.status != Registration.Status.PENDING_REVIEW:
+            raise InvalidPaymentTransition(
+                f"Registration is {registration.status}, not pending_review"
+            )
+        needs_payment = hasattr(registration, "payment")
+        if action == "reject":
+            _cancel_locked(registration)
+        elif needs_payment:
             registration.status = Registration.Status.PENDING_PAYMENT
             registration.expires_at = default_payment_expires_at()
             registration.save(update_fields=["status", "expires_at"])
-            return send_payment_instructions_email(registration)
         else:
             registration.status = Registration.Status.CONFIRMED
             registration.save(update_fields=["status"])
-            return send_confirmation_email(registration)
-    elif action == "reject":
-        registration.status = Registration.Status.CANCELLED
-        registration.save(update_fields=["status"])
-        payment = getattr(registration, "payment", None)
-        if payment is not None and payment.status == Payment.Status.PENDING:
-            payment.status = Payment.Status.CANCELLED
-            payment.save(update_fields=["status"])
-        release_promo_code_use(registration)
-    else:
-        raise ValueError(f"Unknown action: {action!r}")
-    return None
+
+    if action == "reject":
+        return None
+    if needs_payment:
+        return send_payment_instructions_email(registration)
+    return send_confirmation_email(registration)
 
 
 # ---------------------------------------------------------------------------
@@ -931,11 +999,14 @@ def change_attendee_ticket_type(
             )
         elif plan.effect == PriceEffect.AMOUNT_REDUCED:
             payment = plan.payment
+            # Registration before Payment: see record_payment_event.
+            registration = Registration.objects.select_for_update().get(
+                pk=payment.registration_id
+            )
             payment.refresh_from_db(from_queryset=Payment.objects.select_for_update())
             payment.amount = payment.amount + plan.delta
             payment.save(update_fields=["amount"])
             payment.recompute_status()
-            registration = payment.registration
             if (
                 payment.status == Payment.Status.PAID
                 and registration.status == Registration.Status.PENDING_PAYMENT

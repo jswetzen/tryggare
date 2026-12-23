@@ -3,8 +3,10 @@ from datetime import timedelta
 
 from django.utils import timezone
 
-from .models import Payment, Registration, RegistrationIdempotencyKey
-from .services import release_promo_code_use
+from checkins.models import AuditLog
+
+from .models import Registration, RegistrationIdempotencyKey
+from .services import cancel_unpaid_registration, release_promo_code_use
 
 logger = logging.getLogger(__name__)
 
@@ -79,21 +81,33 @@ def sweep_unpaid_registrations():
     real downside. Cancelling is reversible: staff can see the cancelled
     registration, contact the family, and manually re-open it if needed.
     """
-    expired = Registration.objects.filter(
-        status=Registration.Status.PENDING_PAYMENT,
-        expires_at__lt=timezone.now(),
-    ).select_related("payment")
+    expired_ids = list(
+        Registration.objects.filter(
+            status=Registration.Status.PENDING_PAYMENT,
+            expires_at__lt=timezone.now(),
+        ).values_list("pk", flat=True)
+    )
 
     cancelled = 0
-    for registration in expired:
-        registration.status = Registration.Status.CANCELLED
-        registration.save(update_fields=["status"])
-        payment = getattr(registration, "payment", None)
-        if payment is not None and payment.status == Payment.Status.PENDING:
-            payment.status = Payment.Status.CANCELLED
-            payment.save(update_fields=["status"])
-        release_promo_code_use(registration)
-        cancelled += 1
+    for registration_id in expired_ids:
+        try:
+            registration = cancel_unpaid_registration(registration_id)
+            if registration is None:
+                continue
+            AuditLog.objects.create(
+                user=None,
+                action="registration_cancelled",
+                entity_type="Registration",
+                entity_id=str(registration.id),
+                details={
+                    "reference_code": registration.reference_code,
+                    "reason": "unpaid",
+                },
+            )
+            cancelled += 1
+        except Exception:
+            # One bad row must not keep the rest from being swept.
+            logger.exception("Could not cancel unpaid registration %s", registration_id)
 
     if cancelled:
         logger.info(
