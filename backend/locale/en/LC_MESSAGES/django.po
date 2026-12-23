@@ -2761,3 +2761,28 @@ msgstr "Who owes money?"
 # Admin chrome language switcher - templates/admin/language_switcher.html
 msgid "Change admin language"
 msgstr "Change admin language"
+
+# Email that could not be sent - registrations/admin.py, registrations/views.py
+#, python-format
+msgid ""
+"The change is saved, but %(count)d email(s) could not be sent. Contact "
+"the family another way."
+msgstr ""
+"The change is saved, but %(count)d email(s) could not be sent. Contact "
+"the family another way."
+
+msgid ""
+"A registration for this email is already waiting for confirmation, but we "
+"could not send the confirmation email. Please try again in a few minutes. "
+"Any changes you just made were not saved."
+msgstr ""
+"A registration for this email is already waiting for confirmation, but we "
+"could not send the confirmation email. Please try again in a few minutes. "
+"Any changes you just made were not saved."
+
+msgid ""
+"Your registration is saved, but we could not send the confirmation email. "
+"Please try again in a few minutes."
+msgstr ""
+"Your registration is saved, but we could not send the confirmation email. "
+"Please try again in a few minutes."

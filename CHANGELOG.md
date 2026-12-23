@@ -9,6 +9,9 @@ This project uses [Semantic Versioning](https://semver.org/) and is currently in
 
 ## [Unreleased]
 
+### Fixed
+- Email that is dropped (send budget used up, or email not configured) is no longer reported as sent. Guardians see it on the submit and verification pages and can ask for a new email at once, and staff get a warning.
+
 ### Changed
 - Repository structure cleaned up for open-source release: root-level design docs moved into `docs/`, internal task-tracking files removed, historical phase reports pruned from `docs/`. `DEFERRED_TASKS/` renamed to `docs/roadmap/`. `agent-tools/` is now a gitignored scratch directory; reusable dev scripts live under `scripts/`.
 

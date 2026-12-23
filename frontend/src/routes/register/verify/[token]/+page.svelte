@@ -91,6 +91,15 @@
         {$t('register.referenceCode', { values: { code: result.reference_code } })}
       </p>
     {/if}
+    {#if result?.email_sent === false}
+      <p
+        class="text-sm text-warning-800 bg-warning-50 border border-warning-200 rounded-card px-4 py-3 mt-4 text-left"
+        role="status"
+        data-testid="verify-email-not-sent"
+      >
+        {$t('register.verifyEmailNotSent')}
+      </p>
+    {/if}
   </div>
 
   <div class="text-center text-xs text-neutral-500 mt-6">

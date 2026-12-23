@@ -84,6 +84,19 @@ def render_balance(amount: Decimal | None):
     )
 
 
+def warn_unsent_emails(request, count: int) -> None:
+    """The change itself is saved; only the mail to the guardian is missing."""
+    if count:
+        messages.warning(
+            request,
+            _(
+                "The change is saved, but %(count)d email(s) could not be sent. "
+                "Contact the family another way."
+            )
+            % {"count": count},
+        )
+
+
 class RecoverableChangelistMixin:
     """A hand-edited changelist URL (a bookmarked/typed filter on a field
     that isn't in ``list_filter``/``search_fields``) raises
@@ -110,14 +123,16 @@ class RecoverableChangelistMixin:
 def _mark_paid_action(method, description):
     @admin.action(description=description)
     def action(self, request, queryset):
-        paid = skipped = 0
+        paid = skipped = unsent = 0
         for registration in queryset.select_related("payment"):
             payment = getattr(registration, "payment", None)
             if payment is None:
                 skipped += 1
                 continue
             try:
-                mark_payment_paid(payment, method=method, marked_by=request.user)
+                email_sent = mark_payment_paid(
+                    payment, method=method, marked_by=request.user
+                )
             except InvalidPaymentTransition:
                 skipped += 1
                 continue
@@ -133,11 +148,13 @@ def _mark_paid_action(method, description):
                 },
             )
             paid += 1
+            unsent += email_sent is False
         self.message_user(
             request,
             _("%(paid)d marked paid, %(skipped)d skipped (not pending payment).")
             % {"paid": paid, "skipped": skipped},
         )
+        warn_unsent_emails(request, unsent)
 
     return action
 
@@ -336,7 +353,7 @@ class RegistrationAdmin(RecoverableChangelistMixin, admin.ModelAdmin):
 
     @admin.action(description=_("Confirm despite outstanding balance"))
     def confirm_despite_balance(self, request, queryset):
-        confirmed = skipped = 0
+        confirmed = skipped = unsent = 0
         for registration in queryset.select_related("payment"):
             payment = getattr(registration, "payment", None)
             if (
@@ -347,7 +364,7 @@ class RegistrationAdmin(RecoverableChangelistMixin, admin.ModelAdmin):
                 continue
             outstanding = payment.balance
             try:
-                confirm_registration_despite_balance(
+                email_sent = confirm_registration_despite_balance(
                     registration, confirmed_by=request.user
                 )
             except InvalidPaymentTransition:
@@ -368,17 +385,19 @@ class RegistrationAdmin(RecoverableChangelistMixin, admin.ModelAdmin):
                 },
             )
             confirmed += 1
+            unsent += not email_sent
         self.message_user(
             request,
             _("%(confirmed)d confirmed, %(skipped)d skipped (not pending payment).")
             % {"confirmed": confirmed, "skipped": skipped},
         )
+        warn_unsent_emails(request, unsent)
 
     def _resolve_pending_review(self, request, queryset, *, action, audit_action):
-        resolved = skipped = 0
+        resolved = skipped = unsent = 0
         for registration in queryset.select_related("payment"):
             try:
-                resolve_pending_review(
+                email_sent = resolve_pending_review(
                     registration, action=action, resolved_by=request.user
                 )
             except InvalidPaymentTransition:
@@ -392,11 +411,13 @@ class RegistrationAdmin(RecoverableChangelistMixin, admin.ModelAdmin):
                 details={"reference_code": registration.reference_code},
             )
             resolved += 1
+            unsent += email_sent is False
         self.message_user(
             request,
             _("%(resolved)d resolved, %(skipped)d skipped (not pending review).")
             % {"resolved": resolved, "skipped": skipped},
         )
+        warn_unsent_emails(request, unsent)
 
     @admin.action(description=_("Resolve pending review: confirm"))
     def resolve_pending_review_confirm(self, request, queryset):
@@ -519,10 +540,12 @@ class PaymentAdmin(admin.ModelAdmin):
         return obj.balance if annotated is None else annotated
 
     def _mark_paid(self, request, queryset, method):
-        paid = skipped = 0
+        paid = skipped = unsent = 0
         for payment in queryset.select_related("registration"):
             try:
-                mark_payment_paid(payment, method=method, marked_by=request.user)
+                email_sent = mark_payment_paid(
+                    payment, method=method, marked_by=request.user
+                )
             except InvalidPaymentTransition:
                 skipped += 1
                 continue
@@ -538,11 +561,13 @@ class PaymentAdmin(admin.ModelAdmin):
                 },
             )
             paid += 1
+            unsent += email_sent is False
         self.message_user(
             request,
             _("%(paid)d marked paid, %(skipped)d skipped (not pending payment).")
             % {"paid": paid, "skipped": skipped},
         )
+        warn_unsent_emails(request, unsent)
 
     @admin.action(description=_("Mark selected as paid (Swish)"))
     def mark_paid_swish(self, request, queryset):
@@ -602,6 +627,7 @@ class PaymentEventAdmin(admin.ModelAdmin):
         # UUID that was never persisted (UUIDField assigns its default
         # at instantiation, not at save).
         obj.id = event.id
+        warn_unsent_emails(request, event.confirmation_email_sent is False)
         log_audit(
             request,
             action="payment_event_recorded",

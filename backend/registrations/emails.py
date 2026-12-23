@@ -29,10 +29,9 @@ def _send_or_degrade(
     everything did, and inviting them to redo it. The write is the product of
     the request; the email is best-effort on top of it.
 
-    Follows SmtpProvider.send()'s send-budget circuit breaker, which already
-    logs-and-returns rather than raising — same "degrade, don't raise" model,
-    not a second one. Callers surface the False case honestly and point at the
-    existing resend path.
+    A provider that drops the message without raising (send budget used up,
+    email not configured) returns False, which is passed on here. Callers
+    surface the False case honestly.
 
     Deliberately broad: a relay failure reaches us as smtplib.SMTPException,
     but a DNS failure, TLS error, or connection timeout arrives as OSError or
@@ -41,18 +40,25 @@ def _send_or_degrade(
     the provider directly) so an operator testing SMTP still gets a traceback.
     """
     try:
-        send_transactional_email(to=to, subject=subject, body=body)
-        return True
+        sent = bool(send_transactional_email(to=to, subject=subject, body=body))
     except Exception:
         logger.exception(
             "Failed to send %r for registration %s (%s) to %s — the registration "
-            "itself is unaffected; the guardian can use the resend action.",
+            "itself is unaffected.",
             subject,
             registration.reference_code,
             registration.id,
             to,
         )
         return False
+    if not sent:
+        logger.error(
+            "Email %r for registration %s (%s) was not sent",
+            subject,
+            registration.reference_code,
+            registration.id,
+        )
+    return sent
 
 
 def send_verification_email(registration: Registration, token: str) -> bool:

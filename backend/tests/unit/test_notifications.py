@@ -45,8 +45,11 @@ class TestSmtpProvider:
     @pytest.mark.django_db
     def test_send_lands_in_outbox(self, settings):
         settings.EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
-        SmtpProvider().send(
-            to="guardian@example.com", subject="Subject", body="Body text"
+        assert (
+            SmtpProvider().send(
+                to="guardian@example.com", subject="Subject", body="Body text"
+            )
+            is True
         )
         assert len(mail.outbox) == 1
         sent = mail.outbox[0]
@@ -69,7 +72,8 @@ class TestSmtpProvider:
             provider.send(to="guardian@example.com", subject="s", body="b")
         assert len(mail.outbox) == 3
 
-        provider.send(to="guardian@example.com", subject="s", body="b")
+        sent = provider.send(to="guardian@example.com", subject="s", body="b")
+        assert sent is False
 
         assert len(mail.outbox) == 3
         assert EmailSendLog.objects.count() == 3
@@ -94,7 +98,10 @@ class TestSmtpProvider:
 
 class TestNullProvider:
     def test_send_is_a_true_no_op(self, caplog):
-        NullProvider().send(to="guardian@example.com", subject="Subject", body="Body")
+        sent = NullProvider().send(
+            to="guardian@example.com", subject="Subject", body="Body"
+        )
+        assert sent is True  # simulated delivery, see NullProvider
         assert len(mail.outbox) == 0
         assert "guardian@example.com" in caplog.text
 
@@ -109,9 +116,10 @@ class TestNullProvider:
 
 class TestDisabledProvider:
     def test_send_is_a_true_no_op(self, caplog):
-        DisabledProvider().send(
+        sent = DisabledProvider().send(
             to="guardian@example.com", subject="Subject", body="Body"
         )
+        assert sent is False
         assert len(mail.outbox) == 0
 
     def test_send_does_not_log_the_body_or_token(self, caplog):

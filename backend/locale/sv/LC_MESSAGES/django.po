@@ -2789,3 +2789,28 @@ msgstr "Vem är skulden hos?"
 # Admin chrome language switcher - templates/admin/language_switcher.html
 msgid "Change admin language"
 msgstr "Byt adminspråk"
+
+# Email that could not be sent - registrations/admin.py, registrations/views.py
+#, python-format
+msgid ""
+"The change is saved, but %(count)d email(s) could not be sent. Contact "
+"the family another way."
+msgstr ""
+"Ändringen är sparad, men %(count)d mejl kunde inte skickas. Kontakta "
+"familjen på annat sätt."
+
+msgid ""
+"A registration for this email is already waiting for confirmation, but we "
+"could not send the confirmation email. Please try again in a few minutes. "
+"Any changes you just made were not saved."
+msgstr ""
+"Det finns redan en anmälan för den här e-postadressen som väntar på "
+"bekräftelse, men vi kunde inte skicka bekräftelsemejlet. Försök igen om "
+"några minuter. Ändringar du nyss gjorde har inte sparats."
+
+msgid ""
+"Your registration is saved, but we could not send the confirmation email. "
+"Please try again in a few minutes."
+msgstr ""
+"Din anmälan är sparad, men vi kunde inte skicka bekräftelsemejlet. Försök "
+"igen om några minuter."

@@ -876,6 +876,17 @@ def _idempotency_fingerprint(raw_payload) -> str:
     return hashlib.sha256(encoded.encode("utf-8")).hexdigest()
 
 
+def _send_verification_email(registration, token) -> bool:
+    """Sends, and lifts the resend cooldown when nothing left: otherwise the
+    guardian's next try within ten minutes is answered as if a mail were
+    already on its way."""
+    sent = send_verification_email(registration, token)
+    if not sent:
+        registration.verification_sent_at = None
+        registration.save(update_fields=["verification_sent_at"])
+    return sent
+
+
 def _lock_pending_registration(event, email):
     """Serialize the pending-registration check-then-create per (event,
     email); an advisory lock leaves other families of the event unblocked."""
@@ -990,7 +1001,7 @@ def _execute_submit_registration(request, data):
                 status.HTTP_200_OK,
                 registration,
             )
-        email_sent = send_verification_email(registration, token)
+        email_sent = _send_verification_email(registration, token)
         log_audit(
             request,
             action="registration_resent",
@@ -1011,13 +1022,20 @@ def _execute_submit_registration(request, data):
                     "A registration for this email is already waiting for "
                     "confirmation. We've sent a fresh confirmation email — "
                     "any changes you just made were not saved."
+                )
+                if email_sent
+                else _(
+                    "A registration for this email is already waiting for "
+                    "confirmation, but we could not send the confirmation "
+                    "email. Please try again in a few minutes. Any changes "
+                    "you just made were not saved."
                 ),
             },
             status.HTTP_201_CREATED,
             registration,
         )
 
-    email_sent = send_verification_email(registration, token)
+    email_sent = _send_verification_email(registration, token)
 
     log_audit(
         request,
@@ -1034,7 +1052,12 @@ def _execute_submit_registration(request, data):
         {
             "reference_code": registration.reference_code,
             "email_sent": email_sent,
-            "message": _("Thanks — check your email to confirm."),
+            "message": _("Thanks — check your email to confirm.")
+            if email_sent
+            else _(
+                "Your registration is saved, but we could not send the "
+                "confirmation email. Please try again in a few minutes."
+            ),
         },
         status.HTTP_201_CREATED,
         registration,
@@ -1550,7 +1573,7 @@ def mark_registration_paid(request, registration_id):
         )
 
     try:
-        mark_payment_paid(payment, method=method, marked_by=request.user)
+        email_sent = mark_payment_paid(payment, method=method, marked_by=request.user)
     except InvalidPaymentTransition as exc:
         return Response({"error": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
 
@@ -1573,7 +1596,11 @@ def mark_registration_paid(request, registration_id):
     )
 
     return Response(
-        {"status": registration.status, "reference_code": registration.reference_code}
+        {
+            "status": registration.status,
+            "reference_code": registration.reference_code,
+            "email_sent": email_sent,
+        }
     )
 
 
@@ -1590,7 +1617,9 @@ def confirm_registration_despite_balance_view(request, registration_id):
     )
 
     try:
-        confirm_registration_despite_balance(registration, confirmed_by=request.user)
+        email_sent = confirm_registration_despite_balance(
+            registration, confirmed_by=request.user
+        )
     except InvalidPaymentTransition as exc:
         return Response({"error": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
 
@@ -1606,5 +1635,9 @@ def confirm_registration_despite_balance_view(request, registration_id):
     )
 
     return Response(
-        {"status": registration.status, "reference_code": registration.reference_code}
+        {
+            "status": registration.status,
+            "reference_code": registration.reference_code,
+            "email_sent": email_sent,
+        }
     )

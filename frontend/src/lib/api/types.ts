@@ -418,6 +418,9 @@ export interface RegistrationVerifyResponse extends Partial<PaymentInstructionsP
   status: RegistrationStatus;
   reference_code: string;
   event_name: string;
+  // False when the follow-up mail (confirmation or payment instructions)
+  // could not be sent. The verification itself still counts.
+  email_sent?: boolean;
 }
 
 export interface RegistrationPaymentStatusResponse extends PaymentInstructionsPayload {
