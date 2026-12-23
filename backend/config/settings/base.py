@@ -247,7 +247,7 @@ REST_FRAMEWORK = {
 # Retention is enforced by the `anonymize_expired_data` management command,
 # which runs automatically once a day (see families/apps.py's in-app
 # apscheduler job) — no operator cron needed. It anonymises PII on families
-# that have been inactive (by last_participation_date) for longer than
+# that have been inactive (see families/retention.py) for longer than
 # DATA_RETENTION_DAYS, keeping rows/timestamps for safeguarding/aggregate
 # integrity. Audit logs grow forever unless pruned with --include-audit-logs
 # (the scheduled run passes this flag).
