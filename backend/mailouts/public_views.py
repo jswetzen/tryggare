@@ -9,6 +9,7 @@ from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 from django.views.generic import TemplateView
 from rest_framework import serializers
+from rest_framework.parsers import JSONParser
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -32,6 +33,8 @@ class UnsubscribeView(APIView):
 
     authentication_classes = []
     permission_classes = [AllowAny]
+    # In a form, a choice left out would read as "no" and sign the person up.
+    parser_classes = [JSONParser]
 
     def get(self, request, token):
         return Response({"opted_out": optout.has_opted_out(_address_hash(token))})

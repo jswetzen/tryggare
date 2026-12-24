@@ -1336,7 +1336,7 @@
   "unsubscribe": {
     "pageTitle": "Mailouts from Tryggare",
     "title": "No more mailouts?",
-    "text": "You will no longer get information sent to many people, from any of our events. Your registration is not affected, and you still get mail about it, such as payment details.",
+    "text": "You will no longer get information sent to many people, from any of our events. Your registration is not affected, and you still get the automatic mails about it, such as how to pay.",
     "stop": "Stop sending mailouts",
     "stopped": "You won't get any more mailouts",
     "stoppedText": "Your registration is still valid. You may need to ask the organizer for important information about the event.",

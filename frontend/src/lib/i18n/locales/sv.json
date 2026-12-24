@@ -1336,7 +1336,7 @@
   "unsubscribe": {
     "pageTitle": "Utskick från Tryggare",
     "title": "Vill du inte ha fler utskick?",
-    "text": "Du slipper då information som skickas till många, från alla våra evenemang. Din anmälan påverkas inte, och du får fortfarande mail som gäller den, till exempel om betalning.",
+    "text": "Du slipper då information som skickas till många, från alla våra evenemang. Din anmälan påverkas inte, och du får fortfarande de automatiska mailen om den, till exempel hur du betalar.",
     "stop": "Sluta skicka utskick",
     "stopped": "Du får inga fler utskick",
     "stoppedText": "Din anmälan gäller fortfarande. Viktig information om evenemanget kan du behöva fråga arrangören om.",

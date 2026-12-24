@@ -691,6 +691,13 @@ class UnsubscribeTests(MailoutTestCase):
             self.assertEqual(visitor.get(url).data, {"opted_out": opted_out})
             self.assertEqual(self.emails(), reached)
 
+    def test_a_request_without_a_choice_changes_nothing(self):
+        optout.opt_out("a@b.se")
+        url = f"/api/unsubscribe/{optout.link('a@b.se').rsplit('/', 1)[1]}/"
+        for kind, status in (("json", 400), ("multipart", 415)):
+            self.assertEqual(self.api.post(url, {}, format=kind).status_code, status)
+        self.assertTrue(OptOut.objects.exists())
+
     def test_one_click_from_the_mail_program(self):
         self.registered("Berg")
         link = self.sent_link()
