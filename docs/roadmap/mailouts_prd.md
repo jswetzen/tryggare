@@ -69,7 +69,8 @@ opted out of. This table is the safe default and **needs legal review**.
 ### Filters
 
 - Filter on event, session, ticket type, extras, registration status, payment
-  status and attendance. Conditions combine with "and" (**Proposed** for v1).
+  status and attendance. How they combine is under
+  [The filter](#the-filter).
 - Ready-made filters (**Proposed**): everyone at an event, everyone in a
   session, not fully paid.
 - Cancelled registrations are left out unless staff include them
@@ -150,6 +151,80 @@ depending on it.
   retention, erasure and export from phase 1.
 - The provider is added to the subprocessor list in the customer's agreement
   before its first mailout, with the 30-day notice where it applies.
+
+## User interface
+
+Everything in this section is **Proposed**. It draws on how other tools solve
+the same problem, checked 2026-12-24. That was from their documentation, and for
+pretix also its source code. None of them was tried hands-on.
+
+### What others do
+
+| Tool | Worth copying | Worth avoiding |
+|---|---|---|
+| [pretix](https://github.com/pretix/pretix/tree/master/src/pretix/plugins/sendmail) (event tickets, also Django) | Fixed filter fields, not a rule builder. Preview is required before sending. The send button shows the recipient count. An old mail can be the start of a new one | One long form with every filter visible, and status names that need explaining |
+| [pretalx](https://docs.pretalx.org/user/emails/) (conference talks) | One copy per person even if they match several times. Mail waits in an outbox for a last look | An outbox adds a step that a 50-person event doesn't need |
+| [Planning Center](https://help.planningcenter.com/en/lists-overview.html) (churches) | Saved lists with a name, category and owner. Broken lists are flagged as needing attention | Rules that contain conditions, each with all, any or none. Lists have to be refreshed, so they can be out of date |
+| [Mailchimp](https://mailchimp.com/developer/marketing/concepts/audiences/advanced-segments) and [Klaviyo](https://help.klaviyo.com/hc/en-us/articles/23336016762395.md) (marketing) | The number of matches is shown while the filter is being built | Nested groups of "and" and "or" |
+
+**Conclusion:** follow pretix's fixed fields and required preview, add a live
+count, and save the filter with a name. Don't build a general rule builder. It
+is the part most likely to get messy, and people who don't write code often
+misread mixed "and" and "or".
+
+### The flow
+
+A mailout has three steps on one page, under the event it belongs to.
+
+1. **Who.** Start from a ready-made or saved filter, or from everyone at the
+   event. Adjust it if needed. The count updates straight away: "47 people, 45
+   addresses, 2 can't be reached". Each number opens the list of names.
+2. **What.** Subject and text, with buttons that insert the fill-ins. Mail type
+   is chosen here, with one line explaining who it can go to.
+3. **Check and send.** A real recipient's filled-in mail, the filter as a
+   sentence, and the count again. "Send test to me" is next to the send button,
+   which says "Send to 45 addresses".
+
+After sending, the page becomes the result: sent, failed and no address, with
+names. "Use as a new mailout" copies the text and filter.
+
+### The filter
+
+- A short list of fields, each a multiple choice. Only event and session show
+  at first. The rest are behind "Add filter".
+- One rule for logic: several choices **in one field** mean "or", and
+  **different fields** mean "and". There is no switch to learn.
+- The filter is always shown as a sentence, such as "Everyone at Weekend camp
+  who is confirmed and hasn't paid in full". The same sentence is on the saved
+  list, in the preview and in the history.
+- Saving is one button and a name. Trying out a filter never requires saving.
+- Changing a saved filter shows where it is used, since phase 2 reminders
+  depend on it.
+- If something a filter points to is deleted, such as a ticket type, the list is
+  marked "needs attention" and can't be sent to. It must never widen silently.
+
+### Keeping the build simple
+
+- **One filter, defined in one place.** A fixed set of allowed fields on the
+  backend, each with its choices, its query and its sentence in Swedish and
+  English. The screen draws itself from that set, so a new field is added once.
+- Store a saved filter as field and choices, checked against that set. Never
+  store a raw query.
+- One function turns a filter into people, and another turns people into
+  addresses. The count, preview, send, and later call lists and totals all use
+  the same two.
+- The page belongs in the app, not Django admin. Reuse the existing components,
+  design it for a 390 px phone first as the
+  [staff UI plan](staff_ui_plan.md) requires, and share the filter with the
+  planned attendee roster.
+- pretix is a reference for behavior only. Its license is AGPL with extra
+  terms, so don't copy code without checking it.
+
+### Before building the screens
+
+Make a clickable mockup of the three steps and give it to a coordinator with one
+task: "Remind everyone who hasn't paid." It passes if they can say who will get
+the mail before pressing send, without help.
 
 ## Phases
 
