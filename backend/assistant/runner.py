@@ -9,7 +9,7 @@ import asyncio
 import copy
 import logging
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import timedelta
 
 from asgiref.sync import sync_to_async
@@ -103,7 +103,13 @@ def dump_messages(messages) -> list:
         elif isinstance(msg, ModelResponse):
             # Reasoning is the provider's, can be long, and is never replayed to it.
             msg = copy.copy(msg)
-            msg.parts = [p for p in msg.parts if not isinstance(p, ThinkingPart)]
+            msg.parts = [
+                replace(p, content=strip_orphan_think(p.content))
+                if isinstance(p, TextPart)
+                else p
+                for p in msg.parts
+                if not isinstance(p, ThinkingPart)
+            ]
             if not msg.parts:
                 continue
         clean.append(msg)
@@ -484,6 +490,7 @@ async def run_conversation(
                 lambda token, item: store(conv, token, item),
                 guard=_permission_guard(event.pk, user, conv),
                 on_filed=filed.append,
+                open_draft=conv.draft,
             )
             kinds = message_findings(text, known_text(event))
             return conv, toolset, trim_history(load_messages(conv.messages)), kinds

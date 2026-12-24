@@ -2,25 +2,18 @@
   import { page } from '$app/stores';
   import { goto } from '$app/navigation';
   import { t } from 'svelte-i18n';
+  import { currentGroup, isCurrent, type NavGroup } from '$lib/nav/menu';
+  import NavLink from './NavLink.svelte';
   import SessionIndicator from './SessionIndicator.svelte';
   import LanguageSwitcher from './LanguageSwitcher.svelte';
+  import Icon from './ui/Icon.svelte';
   import Logo from './ui/Logo.svelte';
   import Wordmark from './ui/Wordmark.svelte';
 
-  /**
-   * `isAdmin` used to gate reports, import *and* the Django-admin link off a
-   * single `is_staff` flag, so promoting a coordinator to see reports handed
-   * them the Django admin too. The three are now three separate questions, and
-   * the first two are answered by permissions the backend checks as well (see
-   * $lib/auth/permissions). The admin link is the one thing that legitimately
-   * stays on `is_staff` — it is a link to Django admin, and `is_staff` is
-   * exactly "can open Django admin".
-   */
   interface Props {
     userName?: string;
-    canViewReports?: boolean;
-    canViewImports?: boolean;
-    canOpenDjangoAdmin?: boolean;
+    /** What this user can open, from `menuFor`. */
+    menu?: NavGroup[];
     currentEvent?: string;
     currentSession?: string;
     sessionTime?: string;
@@ -29,9 +22,7 @@
 
   let {
     userName = 'User',
-    canViewReports = false,
-    canViewImports = false,
-    canOpenDjangoAdmin = false,
+    menu = [],
     currentEvent,
     currentSession,
     sessionTime,
@@ -39,18 +30,22 @@
   }: Props = $props();
 
   let mobileMenuOpen = $state(false);
+  // On a phone one group is unfolded at a time, so the menu fits the screen
+  // however many pages it grows to.
+  let expandedGroup = $state<string | undefined>();
   let currentPath = $derived($page.url.pathname);
+  let activeGroup = $derived(currentGroup(menu, currentPath));
+  // Someone with a single group (a door volunteer) gets its pages directly:
+  // one level is all they need, and check-in to check-out stays one tap.
+  let flat = $derived(menu.length === 1);
 
   function toggleMobileMenu() {
     mobileMenuOpen = !mobileMenuOpen;
+    expandedGroup = (activeGroup ?? menu[0])?.id;
   }
 
   function closeMobileMenu() {
     mobileMenuOpen = false;
-  }
-
-  function isActive(path: string): boolean {
-    return currentPath === path;
   }
 
   function handleLogout() {
@@ -76,65 +71,19 @@
 
       <!-- Desktop Navigation -->
       <div class="hidden lg:flex items-center space-x-1">
-        <a
-          href="/checkin"
-          class="px-3 py-2 rounded-button font-semibold transition-colors {isActive('/checkin')
-            ? 'bg-primary-600 text-white'
-            : 'text-neutral-700 hover:bg-neutral-100'}"
-        >
-          {$t('nav.checkin')}
-        </a>
-        <a
-          href="/checkout"
-          class="px-3 py-2 rounded-button font-semibold transition-colors {isActive('/checkout')
-            ? 'bg-primary-600 text-white'
-            : 'text-neutral-700 hover:bg-neutral-100'}"
-        >
-          {$t('nav.checkout')}
-        </a>
-        <a
-          href="/print-queue"
-          class="px-3 py-2 rounded-button font-semibold transition-colors {isActive('/print-queue')
-            ? 'bg-primary-600 text-white'
-            : 'text-neutral-700 hover:bg-neutral-100'}"
-        >
-          {$t('nav.printQueue')}
-        </a>
-        <a
-          href="/call-list"
-          class="px-3 py-2 rounded-button font-semibold transition-colors {isActive('/call-list')
-            ? 'bg-primary-600 text-white'
-            : 'text-neutral-700 hover:bg-neutral-100'}"
-        >
-          {$t('nav.callList')}
-        </a>
-        {#if canViewReports}
-          <a
-            href="/reports"
-            class="px-4 py-2 rounded-button font-semibold transition-colors {currentPath.startsWith('/reports')
-              ? 'bg-primary-600 text-white'
-              : 'text-neutral-700 hover:bg-neutral-100'}"
-          >
-            {$t('nav.reports')}
-          </a>
-        {/if}
-        {#if canViewImports}
-          <a
-            href="/import"
-            class="px-3 py-2 rounded-button font-semibold transition-colors {currentPath.startsWith('/import')
-              ? 'bg-primary-600 text-white'
-              : 'text-neutral-700 hover:bg-neutral-100'}"
-          >
-            {$t('import.nav')}
-          </a>
-        {/if}
-        {#if canOpenDjangoAdmin}
-          <a
-            href="/admin/"
-            class="px-3 py-2 rounded-button font-semibold transition-colors text-neutral-700 hover:bg-neutral-100"
-          >
-            {$t('nav.admin')}
-          </a>
+        {#if flat}
+          {#each menu[0].items as item (item.id)}
+            <NavLink href={item.href} inAdmin={item.inAdmin} current={isCurrent(item, currentPath)}>
+              {$t(`nav.item.${item.id}`)}
+            </NavLink>
+          {/each}
+        {:else}
+          {#each menu as group (group.id)}
+            <!-- A group opens on its first page; the rest are in the row below. -->
+            <NavLink href={group.items[0].href} current={group.id === activeGroup?.id}>
+              {$t(`nav.group.${group.id}`)}
+            </NavLink>
+          {/each}
         {/if}
 
         <div class="border-l border-neutral-300 pl-3 ml-1 flex items-center space-x-3">
@@ -174,6 +123,21 @@
       </div>
     </div>
 
+    <!-- Pages of the current group. One page alone needs no row of its own. -->
+    {#if !flat && activeGroup && activeGroup.items.length > 1}
+      <div
+        class="hidden lg:flex flex-wrap items-center gap-1 border-t border-neutral-200 py-1.5 text-sm"
+        role="group"
+        aria-label={$t(`nav.group.${activeGroup.id}`)}
+      >
+        {#each activeGroup.items as item (item.id)}
+          <NavLink level="page" href={item.href} inAdmin={item.inAdmin} current={isCurrent(item, currentPath)}>
+            {$t(`nav.item.${item.id}`)}
+          </NavLink>
+        {/each}
+      </div>
+    {/if}
+
     <!-- Session Indicator (minimal, only shown if session is active) -->
     {#if currentEvent && currentSession && sessionTime}
       <div class="py-2">
@@ -191,73 +155,34 @@
   {#if mobileMenuOpen}
     <div class="lg:hidden border-t border-neutral-200">
       <div class="px-2 pt-2 pb-3 space-y-1">
-        <a
-          href="/checkin"
-          onclick={closeMobileMenu}
-          class="block px-3 py-2 rounded-button font-semibold {isActive('/checkin')
-            ? 'bg-primary-600 text-white'
-            : 'text-neutral-700 hover:bg-neutral-100'}"
-        >
-          {$t('nav.checkin')}
-        </a>
-        <a
-          href="/checkout"
-          onclick={closeMobileMenu}
-          class="block px-3 py-2 rounded-button font-semibold {isActive('/checkout')
-            ? 'bg-primary-600 text-white'
-            : 'text-neutral-700 hover:bg-neutral-100'}"
-        >
-          {$t('nav.checkout')}
-        </a>
-        <a
-          href="/print-queue"
-          onclick={closeMobileMenu}
-          class="block px-3 py-2 rounded-button font-semibold {isActive('/print-queue')
-            ? 'bg-primary-600 text-white'
-            : 'text-neutral-700 hover:bg-neutral-100'}"
-        >
-          {$t('nav.printQueue')}
-        </a>
-        <a
-          href="/call-list"
-          onclick={closeMobileMenu}
-          class="block px-3 py-2 rounded-button font-semibold {isActive('/call-list')
-            ? 'bg-primary-600 text-white'
-            : 'text-neutral-700 hover:bg-neutral-100'}"
-        >
-          {$t('nav.callList')}
-        </a>
-        {#if canViewReports}
-          <a
-            href="/reports"
-            onclick={closeMobileMenu}
-            class="block px-3 py-2 rounded-button font-semibold {currentPath.startsWith('/reports')
-              ? 'bg-primary-600 text-white'
-              : 'text-neutral-700 hover:bg-neutral-100'}"
-          >
-            {$t('nav.reports')}
-          </a>
-        {/if}
-        {#if canViewImports}
-          <a
-            href="/import"
-            onclick={closeMobileMenu}
-            class="block px-3 py-2 rounded-button font-semibold {currentPath.startsWith('/import')
-              ? 'bg-primary-600 text-white'
-              : 'text-neutral-700 hover:bg-neutral-100'}"
-          >
-            {$t('import.nav')}
-          </a>
-        {/if}
-        {#if canOpenDjangoAdmin}
-          <a
-            href="/admin/"
-            onclick={closeMobileMenu}
-            class="block px-3 py-2 rounded-button font-semibold text-neutral-700 hover:bg-neutral-100"
-          >
-            {$t('nav.admin')}
-          </a>
-        {/if}
+        {#each menu as group (group.id)}
+          {@const expanded = flat || group.id === expandedGroup}
+          {#if !flat}
+            <button
+              type="button"
+              onclick={() => (expandedGroup = expanded ? undefined : group.id)}
+              aria-expanded={expanded}
+              class="flex w-full items-center justify-between px-3 py-3 rounded-button font-semibold text-primary-900 hover:bg-neutral-100 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-primary-500"
+            >
+              {$t(`nav.group.${group.id}`)}
+              <Icon name={expanded ? 'chevron-up' : 'chevron-down'} size="sm" class="text-neutral-500" />
+            </button>
+          {/if}
+          {#if expanded}
+            <div role="group" aria-label={$t(`nav.group.${group.id}`)} class={flat ? '' : 'pl-3 pb-2'}>
+              {#each group.items as item (item.id)}
+                <NavLink
+                  href={item.href}
+                  inAdmin={item.inAdmin}
+                  current={isCurrent(item, currentPath)}
+                  onclick={closeMobileMenu}
+                >
+                  {$t(`nav.item.${item.id}`)}
+                </NavLink>
+              {/each}
+            </div>
+          {/if}
+        {/each}
       </div>
       <div class="pt-4 pb-3 border-t border-neutral-200">
         <div class="px-5">

@@ -518,3 +518,26 @@ describe('review inside the chat', () => {
     expect(screen.getByRole('log')).not.toContainElement(review);
   });
 });
+
+describe('AssistantHost on two pages', () => {
+  it('ask() opens the chat and adds to a half-written message instead of replacing it', async () => {
+    const view = await mount({ open: true });
+    const input = screen.getByRole('textbox');
+    await userEvent.type(input, 'Barn 100 kr');
+    await (view.component as { ask: (text: string) => Promise<void> }).ask('Rätta det här');
+    await waitFor(() => expect(input).toHaveValue('Barn 100 kr\nRätta det här'));
+    expect(FakeSocket.last.frames()).toHaveLength(0);
+  });
+
+  it('uncovers the page on a phone when the organizer picks a view', async () => {
+    const real = window.matchMedia;
+    window.matchMedia = ((query: string) => ({ matches: query.includes('max-width') })) as never;
+    try {
+      await mount({ open: true, props: { view: 'overview' } });
+      await userEvent.click(screen.getByRole('link', { name: en.events.tabs.overview }));
+      expect(screen.queryByTestId('assistant-panel')).toBeNull();
+    } finally {
+      window.matchMedia = real;
+    }
+  });
+});

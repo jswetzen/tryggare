@@ -7,12 +7,176 @@
     "checkin": "Incheckning",
     "checkout": "Utcheckning",
     "printQueue": "Utskriftskö",
-    "callList": "Ringlista",
     "logout": "Logga ut",
     "openMenu": "Öppna huvudmeny",
     "changeLanguage": "Byt språk",
     "admin": "Admin",
-    "reports": "Rapporter"
+    "inAdmin": "(öppnas i Django admin)",
+    "group": {
+      "onSite": "På plats",
+      "registrations": "Anmälningar",
+      "events": "Evenemang",
+      "settings": "Inställningar"
+    },
+    "item": {
+      "checkin": "Incheckning",
+      "checkout": "Utcheckning",
+      "callList": "Ringlista",
+      "printQueue": "Utskriftskö",
+      "roster": "Deltagare",
+      "bookings": "Bokningar",
+      "payments": "Betalningar",
+      "families": "Familjer",
+      "tickets": "Biljetter",
+      "reports": "Rapporter",
+      "allEvents": "Alla evenemang",
+      "sessions": "Sessioner",
+      "ticketTypes": "Biljettyper",
+      "extras": "Tillval",
+      "promoCodes": "Rabattkoder",
+      "import": "Import",
+      "users": "Användare",
+      "roles": "Roller",
+      "printers": "Skrivare",
+      "auditLog": "Händelselogg",
+      "allAdmin": "Hela Django admin"
+    }
+  },
+  "roster": {
+    "pageTitle": "Deltagare - Tryggare",
+    "title": "Deltagare",
+    "event": "Evenemang",
+    "searchPlaceholder": "Namn, referenskod eller e-post",
+    "filterLabel": "Visa",
+    "filter": {
+      "all": "Alla",
+      "owing": "Har skuld",
+      "awaiting": "Ej bekräftade",
+      "age": "Kontrollera ålder"
+    },
+    "loading": "Hämtar deltagare…",
+    "loadError": "Det gick inte att hämta deltagarna.",
+    "retry": "Försök igen",
+    "noEvents": "Det finns inga evenemang än",
+    "empty": "Inga familjer att visa",
+    "emptySearchHint": "Prova med bara efternamnet, eller referenskoden från bokningen.",
+    "showMore": "Visa fler ({shown} av {total} familjer)",
+    "unnamedFamily": "Familj utan efternamn",
+    "owes": "Skuld {amount}",
+    "credit": "Har betalat {amount} för mycket",
+    "age": "{age} år",
+    "ageUnknown": "Ålder saknas",
+    "ageMismatch": "Åldern passar inte biljetten",
+    "changeTicket": "Byt biljett",
+    "untypedTicket": "Biljett",
+    "noTicket": "Ingen biljett",
+    "guardianOnly": "Vårdnadshavare, deltar inte",
+    "reference": "Ref.",
+    "noBooking": "Ingen onlinebokning",
+    "openBooking": "Öppna bokningen",
+    "status": {
+      "pending_verification": "E-post ej verifierad",
+      "confirmed": "Bekräftad",
+      "pending_payment": "Väntar på betalning",
+      "pending_review": "Behöver granskas",
+      "cancelled": "Avbokad"
+    }
+  },
+  "events": {
+    "pageTitle": "Evenemang - Tryggare",
+    "title": "Evenemang",
+    "new": "Nytt evenemang",
+    "newHint": "Biljetter, tillval och priser lägger du till i nästa steg.",
+    "name": "Namn",
+    "startDate": "Första dagen",
+    "endDate": "Sista dagen",
+    "endDateHint": "Lämna tomt om det bara är en dag.",
+    "create": "Skapa",
+    "cancel": "Avbryt",
+    "loading": "Hämtar…",
+    "loadError": "Det gick inte att hämta uppgifterna.",
+    "notFound": "Det här evenemanget finns inte.",
+    "retry": "Försök igen",
+    "none": "Det finns inga evenemang än",
+    "coming": "Kommande och pågående",
+    "past": "Tidigare",
+    "back": "Alla evenemang",
+    "moreSettings": "Fler inställningar i Django admin",
+    "status": {
+      "not_configured": "Anmälan av",
+      "not_open_yet": "Öppnar senare",
+      "open": "Anmälan öppen",
+      "closed": "Anmälan stängd"
+    },
+    "assistant": {
+      "start": "Berätta om evenemanget, så gör AI-assistenten ett utkast med biljetter, priser och tillval. Inget sparas förrän du säger till.",
+      "startButton": "Beskriv evenemanget",
+      "changeButton": "Ändra med AI-assistenten",
+      "fix": "Be assistenten rätta",
+      "fixPrompt": "Rätta det här, men fråga mig först om det kan lösas på flera sätt:",
+      "openBlocks": "Stäng anmälan ovan om du vill ändra uppsättningen med AI-assistenten.",
+      "bookedBlocks": "AI-assistenten kan inte ändra uppsättningen när det finns anmälningar.",
+      "off": "AI-assistenten är inte påslagen.",
+      "forbidden": "Du har inte behörighet att använda AI-assistenten.",
+      "useAdmin": "Du kan ändra för hand via länkarna nedan.",
+      "askAdmin": "En administratör kan ändra för hand."
+    },
+    "registration": {
+      "title": "Anmälan",
+      "count": "{count, plural, =0 {Inga anmälningar än} one {# anmälan} other {# anmälningar}}",
+      "opensAt": "Öppnar {time}",
+      "closesAt": "Stänger {time}",
+      "opens": "Öppnar",
+      "closes": "Stänger",
+      "times": "Ändra tider",
+      "timesHint": "Svensk tid. Lämna båda tomma för att hålla anmälan avstängd.",
+      "save": "Spara tider",
+      "openNow": "Öppna anmälan nu",
+      "closeNow": "Stäng anmälan nu",
+      "confirmOpen": "Alla som har länken kan anmäla sig direkt.",
+      "confirmProblems": "{count, plural, one {Uppsättningen har # fel, se nedan.} other {Uppsättningen har # fel, se nedan.}}",
+      "confirmYes": "Ja, öppna",
+      "openPage": "Visa anmälningssidan",
+      "confirmDraft": "Assistentens utkast är inte sparat och följer inte med.",
+      "openedAt": "Öppnade {time}",
+      "closedAt": "Stängde {time}"
+    },
+    "setup": {
+      "title": "Uppsättning",
+      "errors": "Behöver rättas",
+      "warnings": "Värt att kontrollera",
+      "ok": "Inga fel hittades",
+      "edit": "Ändra för hand",
+      "empty": "Inget upplagt",
+      "inactive": "avstängd",
+      "hidden": "dold",
+      "capacity": "max {count}",
+      "used": "använd {count, plural, one {# gång} other {# gånger}}",
+      "usedOf": "använd {count} av {max}",
+      "change": {
+        "added": "Ny",
+        "changed": "Ändrad",
+        "removed": "Tas bort"
+      }
+    },
+    "copy": {
+      "button": "Kopiera till nytt datum",
+      "hint": "Biljetter, sessioner, tillval och rabattkoder följer med, och alla datum flyttas lika långt. Anmälningar kopieras inte.",
+      "name": "Namn på kopian",
+      "submit": "Skapa kopia"
+    },
+    "tabs": {
+      "label": "Vyer av evenemanget",
+      "overview": "Översikt",
+      "form": "Anmälningssidan"
+    },
+    "draft": {
+      "title": "Du ser ett utkast som inte är sparat",
+      "review": "Granska och spara",
+      "stale": "Uppsättningen har ändrats sedan utkastet gjordes.",
+      "unusable": "Utkastet från assistenten passar inte längre evenemanget, så här visas det som är sparat.",
+      "reviewUnusable": "Öppna utkastet"
+    }
   },
   "callList": {
     "pageTitle": "Ringlista - Incheckningssystem",
@@ -743,10 +907,12 @@
     "importDesc": "Importera familje- och bokningsdata från en extern källa.",
     "adminDesc": "Hantera evenemang, sessioner, användare och systeminställningar.",
     "deniedTitle": "Den sidan ingår inte i din roll",
+    "deniedRoster": "Deltagarlistan är till för koordinatorer och administratörer. Du är tillbaka på startsidan — allt du behöver vid entrén finns här.",
     "deniedReports": "Rapporter är till för koordinatorer och administratörer. Du är tillbaka på startsidan — allt du behöver vid entrén finns här.",
     "deniedImport": "Att importera bokningar är till för koordinatorer och administratörer. Du är tillbaka på startsidan — allt du behöver vid entrén finns här.",
     "tipLabel": "Tips: ",
-    "tip": "Börja med Incheckning för att söka efter en familj med efternamn eller skanna deras QR-kod."
+    "tip": "Börja med Incheckning för att söka efter en familj med efternamn eller skanna deras QR-kod.",
+    "deniedEvents": "Evenemangens uppsättning är till för koordinatorer och administratörer. Du är tillbaka på startsidan — allt du behöver vid entrén finns här."
   },
   "reports": {
     "pageTitle": "Rapporter - Tryggare",
@@ -877,7 +1043,8 @@
         "max_uses": "max antal användningar",
         "valid_from": "gäller från",
         "valid_until": "gäller till"
-      }
+      },
+      "nextStep": "Nästa steg: öppna anmälan"
     },
     "setup": {
       "checking": "Kontrollerar om assistenten kan användas…"
@@ -928,6 +1095,7 @@
     "send": "Skicka",
     "cancel": "Avbryt",
     "working": "Jobbar på det…",
+    "workingHint": "Det kan ta några minuter. Du kan byta vy eller lämna sidan under tiden.",
     "retry": "Försök igen",
     "you": "Du",
     "assistant": "Assistenten",

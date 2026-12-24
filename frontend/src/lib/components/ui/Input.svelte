@@ -2,7 +2,7 @@
   import type { Snippet } from 'svelte';
 
   type InputSize = 'sm' | 'md' | 'lg';
-  type InputType = 'text' | 'email' | 'password' | 'number' | 'tel' | 'url' | 'search';
+  type InputType = 'text' | 'email' | 'password' | 'number' | 'tel' | 'url' | 'search' | 'date' | 'datetime-local';
 
   interface Props {
     id?: string;
