@@ -13,6 +13,7 @@
   // and a volunteer following a colleague's link just watches the URL change.
   const DENIAL_MESSAGES: Record<string, string> = {
     roster: 'home.deniedRoster',
+    events: 'home.deniedEvents',
     reports: 'home.deniedReports',
     import: 'home.deniedImport'
   };

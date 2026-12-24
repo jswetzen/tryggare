@@ -53,8 +53,8 @@ export const MENU: MenuGroup[] = [
   {
     id: 'events',
     items: [
+      { id: 'allEvents', href: '/events', permission: PERMISSION.viewEventSetup },
       { id: 'reports', href: '/reports', permission: PERMISSION.viewReports },
-      { id: 'allEvents', admin: '/admin/events/event/', permission: 'events.view_event' },
       { id: 'sessions', admin: '/admin/events/session/', permission: 'events.view_session' },
       { id: 'ticketTypes', admin: '/admin/events/tickettype/', permission: 'events.view_tickettype' },
       { id: 'extras', admin: '/admin/events/extra/', permission: 'events.view_extra' },

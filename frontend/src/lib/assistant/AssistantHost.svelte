@@ -16,7 +16,9 @@
   import { assistantApi } from '$lib/api/assistantService';
   import Icon from '$lib/components/ui/Icon.svelte';
   import type { AssistantStore } from './assistantStore';
-  import { ERROR_CODES, isRetryable, refusalReason } from './helpers';
+  import EventTabs from '$lib/events/EventTabs.svelte';
+  import type { EventView } from '$lib/events/workspace';
+  import { ERROR_CODES, isRetryable, readChatOpen, refusalReason, rememberChatOpen } from './helpers';
   import ChatMessage from './ChatMessage.svelte';
   import ChatComposer from './ChatComposer.svelte';
   import DraftReview from './DraftReview.svelte';
@@ -29,6 +31,7 @@
     store,
     previewStale = false,
     previewDraftUnusable = false,
+    view = 'form',
     reload
   }: {
     eventId: string;
@@ -37,27 +40,19 @@
     previewSource?: 'draft' | 'saved';
     previewStale?: boolean;
     previewDraftUnusable?: boolean;
+    // The page underneath: the registration preview or the event page.
+    view?: EventView;
     reload: () => Promise<void> | void;
   } = $props();
 
   const PANEL_WIDTH = 384;
   const GAP = 16;
-  const storageKey = `assistant.ui.${eventId}`;
   const examples = ['1', '2', '3'];
 
   const live = fromStore(store);
   const s = $derived(live.current);
 
-  // Only {open} is stored, never message text.
-  function readOpen(): boolean {
-    try {
-      return JSON.parse(localStorage.getItem(storageKey) ?? '{}').open === true;
-    } catch {
-      return false;
-    }
-  }
-
-  let open = $state(readOpen());
+  let open = $state(readChatOpen(eventId));
   let unread = $state(false);
   let draftText = $state('');
   let lastSent = $state('');
@@ -75,13 +70,7 @@
   let acceptEl = $state<HTMLButtonElement | null>(null);
   let bodyEl = $state<HTMLDivElement | null>(null);
 
-  $effect(() => {
-    try {
-      localStorage.setItem(storageKey, JSON.stringify({ open }));
-    } catch {
-      /* private mode: the state just does not persist */
-    }
-  });
+  $effect(() => rememberChatOpen(eventId, open));
 
   // A reply that finished while minimized leaves a dot on the launcher.
   let wasRunning = false;
@@ -124,6 +113,16 @@
     open = false;
     await tick();
     launcherEl?.focus();
+  }
+
+  /** Opens the chat with a message to finish or send; nothing is sent from here. */
+  export async function ask(text = '') {
+    if (text) draftText = draftText.trim() ? `${draftText}\n${text}` : text;
+    await show();
+  }
+  // On a phone the panel covers the page, so choosing a page has to uncover it.
+  function uncoverPage() {
+    if (window.matchMedia?.('(max-width: 767px)').matches) open = false;
   }
 
   function onPanelKey(e: KeyboardEvent) {
@@ -307,6 +306,8 @@
       </button>
     </header>
 
+    <div class="views"><EventTabs {eventId} current={view} onselect={uncoverPage} /></div>
+
     {#if confirmingClear}
       <div class="confirm" data-testid="assistant-clear-confirm">
         <p>{$t('assistant.clearConfirm')}</p>
@@ -410,6 +411,7 @@
         running={s.running}
         {cleared}
         {reload}
+        onnavigate={uncoverPage}
       />
       <div class="footer">
         <ChatComposer
@@ -553,6 +555,16 @@
     font-size: var(--type-body);
     font-weight: var(--weight-bold);
     color: var(--ink);
+  }
+  /* Wider screens show the page, with these tabs on it, beside the panel. */
+  .views {
+    padding: var(--space-2) var(--space-4);
+    border-bottom: 1px solid var(--ink-line);
+  }
+  @media (min-width: 768px) {
+    .views {
+      display: none;
+    }
   }
   .subtitle {
     margin: 2px 0 0;

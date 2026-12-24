@@ -16,6 +16,7 @@ from events.views import (
     SessionTicketViewSet,
     TicketViewSet,
 )
+from events.workspace import EventCopyView, EventOverviewView, RegistrationWindowView
 from events.roster import EventRosterView
 from events.spec_views import (
     CreateView as EventSpecCreateView,
@@ -109,6 +110,21 @@ urlpatterns = [
         "api/events/<uuid:event_id>/roster/",
         EventRosterView.as_view(),
         name="event-roster",
+    ),
+    path(
+        "api/events/<uuid:event_id>/overview/",
+        EventOverviewView.as_view(),
+        name="event-overview",
+    ),
+    path(
+        "api/events/<uuid:event_id>/registration-window/",
+        RegistrationWindowView.as_view(),
+        name="event-registration-window",
+    ),
+    path(
+        "api/events/<uuid:event_id>/copy/",
+        EventCopyView.as_view(),
+        name="event-copy",
     ),
     path("api/assistant/provider/", ProviderView.as_view(), name="llm-provider"),
     path(

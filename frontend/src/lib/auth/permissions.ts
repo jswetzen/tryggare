@@ -51,6 +51,15 @@ export const PERMISSION = {
    * payment at the door but does not browse everyone's finances.
    */
   viewRoster: 'registrations.view_paymentevent',
+  /**
+   * Opens /events — how an event's registration is set up. Volontär can view
+   * events, sessions and ticket types too, but not promo codes.
+   */
+  viewEventSetup: 'events.view_promocode',
+  /** Create an event, or copy one. */
+  addEvent: 'events.add_event',
+  /** Open and close an event's registration. */
+  changeEvent: 'events.change_event',
   /** Opens /import — configuring and running a booking-system import. */
   viewImportSources: 'imports.view_importsource',
   /** Edit a child's record, including the allergy/medical text. */

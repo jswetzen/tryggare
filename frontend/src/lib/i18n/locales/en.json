@@ -82,6 +82,102 @@
       "cancelled": "Cancelled"
     }
   },
+  "events": {
+    "pageTitle": "Events - Tryggare",
+    "title": "Events",
+    "new": "New event",
+    "newHint": "You add tickets, extras and prices in the next step.",
+    "name": "Name",
+    "startDate": "First day",
+    "endDate": "Last day",
+    "endDateHint": "Leave empty for a one-day event.",
+    "create": "Create",
+    "cancel": "Cancel",
+    "loading": "Loading…",
+    "loadError": "Could not load this.",
+    "notFound": "This event does not exist.",
+    "retry": "Try again",
+    "none": "There are no events yet",
+    "coming": "Coming and current",
+    "past": "Past",
+    "back": "All events",
+    "moreSettings": "More settings in Django admin",
+    "status": {
+      "not_configured": "Registration off",
+      "not_open_yet": "Opens later",
+      "open": "Registration open",
+      "closed": "Registration closed"
+    },
+    "assistant": {
+      "start": "Describe the event and the AI assistant drafts tickets, prices and extras. Nothing is saved until you say so.",
+      "startButton": "Describe the event",
+      "changeButton": "Change with the AI assistant",
+      "fix": "Ask the assistant to fix this",
+      "fixPrompt": "Fix this:",
+      "openBlocks": "Close registration above to change the setup with the AI assistant.",
+      "bookedBlocks": "The AI assistant cannot change the setup once there are registrations.",
+      "off": "The AI assistant is not switched on.",
+      "forbidden": "You are not allowed to use the AI assistant.",
+      "useAdmin": "You can make changes by hand from the links below.",
+      "askAdmin": "An administrator can make changes by hand."
+    },
+    "registration": {
+      "title": "Registration",
+      "count": "{count, plural, =0 {No registrations yet} one {# registration} other {# registrations}}",
+      "opensAt": "Opens {time}",
+      "closesAt": "Closes {time}",
+      "opens": "Opens",
+      "closes": "Closes",
+      "times": "Change times",
+      "timesHint": "Swedish time. Leave both empty to keep registration off.",
+      "save": "Save times",
+      "openNow": "Open registration now",
+      "closeNow": "Close registration now",
+      "confirmOpen": "Anyone with the link can register right away.",
+      "confirmProblems": "{count, plural, one {The setup has # error, see below.} other {The setup has # errors, see below.}}",
+      "confirmYes": "Yes, open",
+      "openPage": "View registration page",
+      "confirmDraft": "The assistant’s draft is not saved and will not be included.",
+      "openedAt": "Opened {time}",
+      "closedAt": "Closed {time}"
+    },
+    "setup": {
+      "title": "Setup",
+      "errors": "Needs fixing",
+      "warnings": "Worth checking",
+      "ok": "No problems found",
+      "edit": "Edit by hand",
+      "empty": "None added",
+      "inactive": "inactive",
+      "hidden": "hidden",
+      "capacity": "max {count}",
+      "used": "used {count, plural, one {# time} other {# times}}",
+      "usedOf": "used {count} of {max}",
+      "change": {
+        "added": "New",
+        "changed": "Changed",
+        "removed": "Removed"
+      }
+    },
+    "copy": {
+      "button": "Copy to a new date",
+      "hint": "Tickets, sessions, extras and promo codes come along, and every date moves by the same amount. Registrations are not copied.",
+      "name": "Name of the copy",
+      "submit": "Create copy"
+    },
+    "tabs": {
+      "label": "Views of the event",
+      "overview": "Overview",
+      "form": "Registration page"
+    },
+    "draft": {
+      "title": "You are looking at an unsaved draft",
+      "review": "Review and save",
+      "stale": "The setup has changed since this draft was made.",
+      "unusable": "The assistant’s draft no longer fits the event, so this shows what is saved.",
+      "reviewUnusable": "Open the draft"
+    }
+  },
   "callList": {
     "pageTitle": "Call List - Tryggare",
     "title": "Call List",
@@ -801,7 +897,8 @@
     "deniedReports": "Reports are available to coordinators and administrators. You have been brought back to the start page — everything you need for the door is here.",
     "deniedImport": "Importing bookings is available to coordinators and administrators. You have been brought back to the start page — everything you need for the door is here.",
     "tipLabel": "Tip: ",
-    "tip": "Start with Check-In to search for a family by last name or scan their QR code."
+    "tip": "Start with Check-In to search for a family by last name or scan their QR code.",
+    "deniedEvents": "Event setup is for coordinators and administrators. You're back on the home page — everything you need at the door is here."
   },
   "reports": {
     "pageTitle": "Reports - Tryggare",
@@ -932,7 +1029,8 @@
         "max_uses": "max uses",
         "valid_from": "valid from",
         "valid_until": "valid until"
-      }
+      },
+      "nextStep": "Next step: open registration"
     },
     "setup": {
       "checking": "Checking whether the assistant can run…"

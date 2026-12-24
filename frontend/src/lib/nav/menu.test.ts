@@ -20,14 +20,14 @@ describe('menuFor', () => {
     expect(ids({ is_staff: false, permissions: everyPermission })).toEqual({
       onSite: ['checkin', 'checkout', 'callList', 'printQueue'],
       registrations: ['roster'],
-      events: ['reports'],
+      events: ['allEvents', 'reports'],
       settings: ['import']
     });
   });
 
   it('gives an administrator only the admin pages their permissions cover', () => {
-    const menu = ids({ is_staff: true, permissions: ['events.view_event'] });
-    expect(menu.events).toEqual(['allEvents']);
+    const menu = ids({ is_staff: true, permissions: ['events.view_session'] });
+    expect(menu.events).toEqual(['sessions']);
     expect(menu.settings).toEqual(['allAdmin']);
     expect(menu.registrations).toBeUndefined();
   });

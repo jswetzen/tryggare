@@ -13,7 +13,8 @@
     pageStale = false,
     running = false,
     cleared = 0,
-    reload
+    reload,
+    onnavigate
   }: {
     eventId: string;
     // The store's draft counter: a change means "ask the server again".
@@ -26,6 +27,8 @@
     cleared?: number;
     // Re-reads the page's spec after the draft is applied or discarded.
     reload: () => Promise<void> | void;
+    // The organizer follows the link to the next step.
+    onnavigate?: () => void;
   } = $props();
 
   const MAX_LINES = 5;
@@ -144,6 +147,7 @@
       <p class="applied" role="status" data-testid="assistant-applied">
         <span aria-hidden="true">✓</span>
         {$t('assistant.review.applied')}
+        <a href="/events/{eventId}#registration" onclick={() => onnavigate?.()}>{$t('assistant.review.nextStep')}</a>
       </p>
     {/if}
 
@@ -323,6 +327,9 @@
     color: var(--brand-accent-mid);
     font-size: var(--type-body-sm);
     font-weight: var(--weight-semi);
+  }
+  .applied a {
+    text-decoration: underline;
   }
   .actions {
     display: flex;

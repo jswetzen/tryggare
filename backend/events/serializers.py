@@ -7,8 +7,24 @@ from .models import Event, EventTicket, Session, SessionTicket, Ticket
 class EventSerializer(serializers.ModelSerializer):
     class Meta:
         model = Event
-        fields = ["id", "name", "start_date", "end_date"]
-        read_only_fields = ["id"]
+        fields = [
+            "id",
+            "name",
+            "start_date",
+            "end_date",
+            "registration_window_status",
+        ]
+        read_only_fields = ["id", "registration_window_status"]
+
+    def validate(self, attrs):
+        # The model's rule for the two dates; a partial update may send only one.
+        start = attrs.get("start_date", getattr(self.instance, "start_date", None))
+        end = attrs.get("end_date", getattr(self.instance, "end_date", None))
+        if start and end and end < start:
+            raise serializers.ValidationError(
+                {"end_date": [_("The end date is before the start date.")]}
+            )
+        return attrs
 
 
 class SessionSerializer(serializers.ModelSerializer):

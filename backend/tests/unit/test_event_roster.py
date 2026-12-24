@@ -162,7 +162,7 @@ def test_owing_is_sorted_by_debt_and_ignores_cancelled_bookings(event, coordinat
     body = fetch(coordinator, event, show="owing")
     assert names(body) == ["Berg", "Alm"]
     assert body["counts"] == {"all": 4, "owing": 2, "awaiting": 0, "age": 0}
-    cancelled = fetch(coordinator, event, search="Ek")["results"][0]
+    cancelled = fetch(coordinator, event, search="ek@example")["results"][0]
     assert cancelled["owed"] is None
     assert cancelled["bookings"][0]["balance"] is None
 

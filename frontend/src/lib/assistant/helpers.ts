@@ -6,6 +6,25 @@ export function setupRedirectUrl(eventId: string): string {
   return `/register/${encodeURIComponent(eventId)}?preview=1&assistant=1`;
 }
 
+const uiKey = (eventId: string) => `assistant.ui.${eventId}`;
+
+// Whether the chat is open, per event and shared by the pages that show it.
+// Never message text.
+export function readChatOpen(eventId: string): boolean {
+  try {
+    return JSON.parse(localStorage.getItem(uiKey(eventId)) ?? '{}').open === true;
+  } catch {
+    return false;
+  }
+}
+export function rememberChatOpen(eventId: string, open: boolean): void {
+  try {
+    localStorage.setItem(uiKey(eventId), JSON.stringify({ open }));
+  } catch {
+    /* private mode: the state just does not persist */
+  }
+}
+
 export const isAssistantRequested = (params: URLSearchParams): boolean =>
   params.get('assistant') === '1';
 
