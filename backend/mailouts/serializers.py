@@ -1,0 +1,91 @@
+from django.db.models import Count
+from django.utils.translation import gettext as _
+from rest_framework import serializers
+
+from . import audience
+from .models import Mailout, SavedFilter
+from .text import unknown_fill_ins
+
+
+class _FilteredSerializer(serializers.ModelSerializer):
+    """A row with ``criteria`` on its own event, which cannot change."""
+
+    sentence = serializers.SerializerMethodField()
+
+    def get_sentence(self, obj) -> str | None:
+        """None when the filter is broken: "needs attention"."""
+        try:
+            return audience.sentence(obj.event, obj.criteria)
+        except audience.BrokenFilter:
+            return None
+
+    def validate_event(self, event):
+        if self.instance and self.instance.event != event:
+            raise serializers.ValidationError(_("The event cannot be changed."))
+        return event
+
+    def validate(self, attrs):
+        if "criteria" in attrs or not self.instance:
+            event = attrs.get("event") or self.instance.event
+            try:
+                attrs["criteria"] = audience.clean(event, attrs.get("criteria", {}))
+            except audience.BrokenFilter as exc:
+                raise serializers.ValidationError({"criteria": [str(exc)]}) from exc
+        return attrs
+
+
+class SavedFilterSerializer(_FilteredSerializer):
+    class Meta:
+        model = SavedFilter
+        fields = ["id", "event", "name", "criteria", "sentence", "created_at"]
+        read_only_fields = ["created_at"]
+
+
+class MailoutSerializer(_FilteredSerializer):
+    results = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Mailout
+        fields = [
+            "id",
+            "event",
+            "criteria",
+            "sentence",
+            "subject",
+            "body",
+            "status",
+            "results",
+            "created_at",
+            "queued_at",
+            "finished_at",
+        ]
+        read_only_fields = ["status", "created_at", "queued_at", "finished_at"]
+
+    def get_results(self, obj) -> dict:
+        return dict(
+            obj.recipients.order_by().values_list("status").annotate(count=Count("pk"))
+        )
+
+    def validate_subject(self, value):
+        if "\n" in value or "\r" in value:
+            raise serializers.ValidationError(_("The subject must be one line."))
+        return self._known_fill_ins(value)
+
+    def validate_body(self, value):
+        return self._known_fill_ins(value)
+
+    @staticmethod
+    def _known_fill_ins(value):
+        if unknown := unknown_fill_ins(value):
+            raise serializers.ValidationError(
+                _("Unknown fill-in: %(name)s") % {"name": "{%s}" % unknown[0]}
+            )
+        return value
+
+
+class AudienceRequestSerializer(serializers.Serializer):
+    criteria = serializers.JSONField(default=dict)
+
+
+class TestMailSerializer(serializers.Serializer):
+    to = serializers.EmailField()

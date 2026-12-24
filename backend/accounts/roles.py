@@ -218,6 +218,15 @@ _COORDINATOR_PERMISSIONS = _VOLUNTEER_PERMISSIONS | {
     "reports.view_eventreport",
     "reports.add_eventreport",
     "reports.delete_eventreport",
+    # Mailouts to an event's people, and the filters that pick them.
+    "mailouts.view_mailout",
+    "mailouts.add_mailout",
+    "mailouts.change_mailout",
+    "mailouts.delete_mailout",
+    "mailouts.view_savedfilter",
+    "mailouts.add_savedfilter",
+    "mailouts.change_savedfilter",
+    "mailouts.delete_savedfilter",
     # Feature request triage in Django admin. No add (admin Add is closed) and
     # no delete (decline instead). Reaching /admin/ also needs is_staff; see
     # docs/roadmap/feature_requests.md, open question 2.

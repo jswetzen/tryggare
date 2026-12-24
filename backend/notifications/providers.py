@@ -41,7 +41,9 @@ def _recent_sends() -> int:
     window_start = timezone.now() - timedelta(
         hours=settings.EMAIL_SEND_BUDGET_WINDOW_HOURS
     )
-    return EmailSendLog.objects.filter(sent_at__gte=window_start).count()
+    return EmailSendLog.objects.filter(
+        channel=EmailSendLog.Channel.REGISTRATION, sent_at__gte=window_start
+    ).count()
 
 
 def can_send_in_bulk() -> bool:

@@ -44,6 +44,7 @@ INSTALLED_APPS = [
     "demo",
     "notifications",
     "registrations",
+    "mailouts",
     "assistant",
     "feature_requests",
 ]
@@ -326,6 +327,35 @@ FRONTEND_BASE_URL = os.getenv("FRONTEND_BASE_URL", "http://localhost:5173")
 # threshold, leaving headroom for other senders sharing the same window.
 EMAIL_SEND_BUDGET_MAX = int(os.getenv("EMAIL_SEND_BUDGET_MAX", "200"))
 EMAIL_SEND_BUDGET_WINDOW_HOURS = int(os.getenv("EMAIL_SEND_BUDGET_WINDOW_HOURS", "4"))
+
+# Mailouts (see notifications/bulk.py). Off until the server they go through is
+# declared to allow bulk mail; many relays forbid it. Without a
+# MAILOUT_EMAIL_HOST they use the EMAIL_* server above.
+EMAIL_ALLOWS_BULK = os.getenv("EMAIL_ALLOWS_BULK", "false").lower() == "true"
+MAILOUT_EMAIL_HOST = os.getenv("MAILOUT_EMAIL_HOST", "")
+MAILOUT_EMAIL_PORT = int(os.getenv("MAILOUT_EMAIL_PORT") or "587")
+MAILOUT_EMAIL_HOST_USER = os.getenv("MAILOUT_EMAIL_HOST_USER", "")
+MAILOUT_EMAIL_HOST_PASSWORD = os.getenv("MAILOUT_EMAIL_HOST_PASSWORD", "")
+MAILOUT_EMAIL_USE_TLS = os.getenv("MAILOUT_EMAIL_USE_TLS", "true").lower() == "true"
+MAILOUT_FROM_EMAIL = os.getenv("MAILOUT_FROM_EMAIL", "")
+MAILOUT_EMAIL_ALLOWS_BULK = (
+    os.getenv("MAILOUT_EMAIL_ALLOWS_BULK", "false").lower() == "true"
+)
+# Extra headers the relay needs, as "Name: value; Name: value". Lettermint picks
+# its bulk route with "X-Lettermint-Route: broadcast".
+MAILOUT_EMAIL_HEADERS = {
+    name.strip(): value.strip()
+    for name, _sep, value in (
+        part.partition(":")
+        for part in os.getenv("MAILOUT_EMAIL_HEADERS", "").split(";")
+    )
+    if name.strip()
+}
+# Their own limit, so that a mailout cannot use up the registration mail's.
+MAILOUT_SEND_LIMIT_MAX = int(os.getenv("MAILOUT_SEND_LIMIT_MAX") or "200")
+MAILOUT_SEND_LIMIT_WINDOW_HOURS = int(
+    os.getenv("MAILOUT_SEND_LIMIT_WINDOW_HOURS") or "4"
+)
 
 CHANNEL_LAYERS = {
     "default": {

@@ -2909,3 +2909,164 @@ msgstr ""
 #, python-format
 msgid "Reminder: payment needed for %(event)s"
 msgstr "Påminnelse: betalning behövs för %(event)s"
+
+#, python-format
+msgid "%(everyone)s who %(conditions)s"
+msgstr "%(everyone)s som %(conditions)s"
+
+#, python-format
+msgid "%(field)s: a choice in the filter no longer exists."
+msgstr "%(field)s: ett val i filtret finns inte längre."
+
+#, python-format
+msgid "%(first)s or %(last)s"
+msgstr "%(first)s eller %(last)s"
+
+#, python-format
+msgid "%(start)s to %(end)s"
+msgstr "%(start)s till %(end)s"
+
+msgid ", and who "
+msgstr ", och som "
+
+msgid "Attendance"
+msgstr "Närvaro"
+
+#, python-format
+msgid "Everyone at %(event)s"
+msgstr "Alla på %(event)s"
+
+msgid "Everyone at the event"
+msgstr "Alla på evenemanget"
+
+msgid "Filter"
+msgstr "Filter"
+
+msgid "It could not be sent in time"
+msgstr "Det gick inte att skicka i tid"
+
+msgid "Mailout"
+msgstr "Utskick"
+
+msgid "Mailout recipient"
+msgstr "Mottagare av utskick"
+
+msgid "Mailout recipients"
+msgstr "Mottagare av utskick"
+
+msgid "Mailouts"
+msgstr "Utskick"
+
+msgid "No address"
+msgstr "Ingen adress"
+
+msgid "Not paid in full"
+msgstr "Inte helt betalda"
+
+msgid "Saved filter"
+msgstr "Sparat filter"
+
+msgid "Saved filters"
+msgstr "Sparade filter"
+
+msgid "Sending"
+msgstr "Skickas"
+
+msgid "Sending Started At"
+msgstr "Började skickas"
+
+msgid "Sent By"
+msgstr "Skickat av"
+
+msgid "Stopped"
+msgstr "Stoppat"
+
+msgid "Subject"
+msgstr "Ämne"
+
+msgid "Text"
+msgstr "Text"
+
+msgid "The connection broke, so it may have arrived"
+msgstr "Anslutningen bröts, så det kan ha kommit fram"
+
+msgid "The event cannot be changed."
+msgstr "Evenemanget går inte att byta."
+
+msgid "The filter is not valid."
+msgstr "Filtret är inte giltigt."
+
+msgid "The filter uses something that no longer exists."
+msgstr "Filtret använder något som inte finns längre."
+
+msgid "The mail server refused it"
+msgstr "Mejlservern tog inte emot det"
+
+msgid "The mailout has been sent and cannot be changed."
+msgstr "Utskicket är skickat och går inte att ändra."
+
+msgid "The mailout was stopped"
+msgstr "Utskicket stoppades"
+
+msgid "The subject must be one line."
+msgstr "Ämnet måste vara en enda rad."
+
+msgid "Ticket type"
+msgstr "Biljettyp"
+
+#, python-format
+msgid "Unknown fill-in: %(name)s"
+msgstr "Okänt ifyllnadsfält: %(name)s"
+
+msgid "Waiting"
+msgstr "Väntar"
+
+msgid "added by staff or import"
+msgstr "tillagd av personal eller import"
+
+msgid "cancelled"
+msgstr "avbokad"
+
+msgid "confirmed"
+msgstr "bekräftad"
+
+#, python-format
+msgid "has a ticket to %(names)s"
+msgstr "har biljett till %(names)s"
+
+#, python-format
+msgid "has added %(names)s"
+msgstr "har valt till %(names)s"
+
+msgid "has checked in"
+msgstr "har checkat in"
+
+msgid "has not checked in"
+msgstr "inte har checkat in"
+
+#, python-format
+msgid "has the payment status %(names)s"
+msgstr "har betalstatus %(names)s"
+
+#, python-format
+msgid "has the registration status %(names)s"
+msgstr "har anmälningsstatus %(names)s"
+
+#, python-format
+msgid "has the ticket type %(names)s"
+msgstr "har biljettypen %(names)s"
+
+msgid "not paid in full"
+msgstr "inte helt betald"
+
+msgid "nothing to pay"
+msgstr "inget att betala"
+
+msgid "paid in full"
+msgstr "helt betald"
+
+msgid "waiting for payment"
+msgstr "väntar på betalning"
+
+msgid "waiting for review"
+msgstr "väntar på granskning"

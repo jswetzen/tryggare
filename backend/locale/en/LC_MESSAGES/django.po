@@ -2885,3 +2885,164 @@ msgstr ""
 #, python-format
 msgid "Reminder: payment needed for %(event)s"
 msgstr "Reminder: payment needed for %(event)s"
+
+#, python-format
+msgid "%(everyone)s who %(conditions)s"
+msgstr "%(everyone)s who %(conditions)s"
+
+#, python-format
+msgid "%(field)s: a choice in the filter no longer exists."
+msgstr "%(field)s: a choice in the filter no longer exists."
+
+#, python-format
+msgid "%(first)s or %(last)s"
+msgstr "%(first)s or %(last)s"
+
+#, python-format
+msgid "%(start)s to %(end)s"
+msgstr "%(start)s to %(end)s"
+
+msgid ", and who "
+msgstr ", and who "
+
+msgid "Attendance"
+msgstr "Attendance"
+
+#, python-format
+msgid "Everyone at %(event)s"
+msgstr "Everyone at %(event)s"
+
+msgid "Everyone at the event"
+msgstr "Everyone at the event"
+
+msgid "Filter"
+msgstr "Filter"
+
+msgid "It could not be sent in time"
+msgstr "It could not be sent in time"
+
+msgid "Mailout"
+msgstr "Mailout"
+
+msgid "Mailout recipient"
+msgstr "Mailout recipient"
+
+msgid "Mailout recipients"
+msgstr "Mailout recipients"
+
+msgid "Mailouts"
+msgstr "Mailouts"
+
+msgid "No address"
+msgstr "No address"
+
+msgid "Not paid in full"
+msgstr "Not paid in full"
+
+msgid "Saved filter"
+msgstr "Saved filter"
+
+msgid "Saved filters"
+msgstr "Saved filters"
+
+msgid "Sending"
+msgstr "Sending"
+
+msgid "Sending Started At"
+msgstr "Sending Started At"
+
+msgid "Sent By"
+msgstr "Sent By"
+
+msgid "Stopped"
+msgstr "Stopped"
+
+msgid "Subject"
+msgstr "Subject"
+
+msgid "Text"
+msgstr "Text"
+
+msgid "The connection broke, so it may have arrived"
+msgstr "The connection broke, so it may have arrived"
+
+msgid "The event cannot be changed."
+msgstr "The event cannot be changed."
+
+msgid "The filter is not valid."
+msgstr "The filter is not valid."
+
+msgid "The filter uses something that no longer exists."
+msgstr "The filter uses something that no longer exists."
+
+msgid "The mail server refused it"
+msgstr "The mail server refused it"
+
+msgid "The mailout has been sent and cannot be changed."
+msgstr "The mailout has been sent and cannot be changed."
+
+msgid "The mailout was stopped"
+msgstr "The mailout was stopped"
+
+msgid "The subject must be one line."
+msgstr "The subject must be one line."
+
+msgid "Ticket type"
+msgstr "Ticket type"
+
+#, python-format
+msgid "Unknown fill-in: %(name)s"
+msgstr "Unknown fill-in: %(name)s"
+
+msgid "Waiting"
+msgstr "Waiting"
+
+msgid "added by staff or import"
+msgstr "added by staff or import"
+
+msgid "cancelled"
+msgstr "cancelled"
+
+msgid "confirmed"
+msgstr "confirmed"
+
+#, python-format
+msgid "has a ticket to %(names)s"
+msgstr "has a ticket to %(names)s"
+
+#, python-format
+msgid "has added %(names)s"
+msgstr "has added %(names)s"
+
+msgid "has checked in"
+msgstr "has checked in"
+
+msgid "has not checked in"
+msgstr "has not checked in"
+
+#, python-format
+msgid "has the payment status %(names)s"
+msgstr "has the payment status %(names)s"
+
+#, python-format
+msgid "has the registration status %(names)s"
+msgstr "has the registration status %(names)s"
+
+#, python-format
+msgid "has the ticket type %(names)s"
+msgstr "has the ticket type %(names)s"
+
+msgid "not paid in full"
+msgstr "not paid in full"
+
+msgid "nothing to pay"
+msgstr "nothing to pay"
+
+msgid "paid in full"
+msgstr "paid in full"
+
+msgid "waiting for payment"
+msgstr "waiting for payment"
+
+msgid "waiting for review"
+msgstr "waiting for review"

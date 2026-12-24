@@ -1,0 +1,576 @@
+"""Mailouts: who the filter picks, that nobody is mailed twice or by mistake."""
+
+import smtplib
+from datetime import timedelta
+from decimal import Decimal
+from importlib import import_module
+from unittest.mock import patch
+
+from django.core import mail
+from django.test import TestCase, override_settings
+from django.utils import timezone, translation
+from rest_framework.test import APIClient
+
+from accounts.models import AdminUser
+from accounts.roles import COORDINATOR, ROLE_PERMISSIONS, VOLUNTEER, grant
+from checkins.models import AuditLog, CheckInRecord
+from events.models import (
+    Event,
+    EventTicket,
+    Extra,
+    ExtraChoice,
+    Session,
+    SessionTicket,
+    TicketType,
+)
+from families.dsar import build_family_export, family_export_to_csv, scrub_family
+from families.models import Child, Family, Parent
+from notifications import bulk
+from notifications.models import EmailSendLog
+from notifications.providers import can_send_in_bulk
+from registrations.models import (
+    Payment,
+    PaymentEvent,
+    Registration,
+    RegistrationExtra,
+)
+
+from . import audience
+from .models import Mailout, MailoutRecipient, SavedFilter
+from .sending import run_mailouts
+
+S = Registration.Status
+R = MailoutRecipient.Status
+
+BULK = override_settings(
+    DEMO_MODE=False,
+    EMAIL_HOST="smtp.example.com",
+    EMAIL_ALLOWS_BULK=True,
+    MAILOUT_EMAIL_HOST="",
+    DEFAULT_FROM_EMAIL="info@example.com",
+    EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend",
+)
+SEND = "django.core.mail.backends.locmem.EmailBackend.send_messages"
+OPEN = "django.core.mail.backends.locmem.EmailBackend.open"
+
+
+class MailoutTestCase(TestCase):
+    def setUp(self):
+        today = timezone.localdate()
+        self.event = Event.objects.create(
+            name="Lägret", start_date=today, end_date=today + timedelta(days=2)
+        )
+        self.staff = AdminUser.objects.create_user(username="koord", name="Kim")
+        grant(self.staff, COORDINATOR)
+        self.api = APIClient()
+        self.api.force_authenticate(self.staff)
+
+    def session(self, name):
+        now = timezone.now()
+        return Session.objects.create(
+            event=self.event, name=name, start_time=now, end_time=now
+        )
+
+    def family(self, name, parent_email=None):
+        family = Family.objects.create(last_name=name)
+        Parent.objects.create(
+            family=family,
+            first_name=f"{name}förälder",
+            last_name=name,
+            email=parent_email,
+        )
+        child = Child.objects.create(family=family, first_name="Barn", last_name=name)
+        return family, child
+
+    def registered(self, name, email=None, status=S.CONFIRMED, amount=None, **ticket):
+        family, child = self.family(name)
+        registration = Registration.objects.create(
+            event=self.event,
+            family=family,
+            contact_email=email or f"{name.lower()}@example.com",
+            verification_token_hash=name,
+            status=status,
+        )
+        if amount is not None:
+            Payment.objects.create(registration=registration, amount=Decimal(amount))
+        EventTicket.objects.create(
+            event=self.event, attendee=child, registration=registration, **ticket
+        )
+        return registration
+
+    def emails(self, **criteria):
+        found = audience.audience(self.event, criteria)
+        return {r.email for r in found.reachable}
+
+    def draft(self, **fields):
+        fields.setdefault("subject", "Snart dags för {event}")
+        fields.setdefault("body", "Hej {name}!\nVi ses {dates}.")
+        return Mailout.objects.create(event=self.event, **fields)
+
+    def post(self, mailout, action, data=None):
+        return self.api.post(
+            f"/api/mailouts/{mailout.pk}/{action}/", data, format="json"
+        )
+
+    def send(self, mailout):
+        token = self.post(mailout, "preview").data["token"]
+        return self.post(mailout, "send", {"token": token})
+
+
+class AudienceTests(MailoutTestCase):
+    def test_status_default_and_choices(self):
+        for status in S:
+            self.registered(status.value, status=status)
+        everyone = {
+            "confirmed@example.com",
+            "pending_payment@example.com",
+            "pending_review@example.com",
+        }
+        self.assertEqual(self.emails(), everyone)
+        self.assertEqual(self.emails(status=["cancelled"]), {"cancelled@example.com"})
+        self.assertEqual(
+            self.emails(status=["confirmed", "pending_payment"]),
+            {"confirmed@example.com", "pending_payment@example.com"},
+        )
+
+    def test_payment(self):
+        self.registered("Gratis")
+        self.registered("Obetald", amount="200")
+        for name, paid in (("Delvis", "50"), ("Betald", "200")):
+            registration = self.registered(name, amount="200")
+            PaymentEvent.objects.create(
+                payment=registration.payment,
+                kind=PaymentEvent.Kind.RECEIVED,
+                amount=Decimal(paid),
+            )
+        self.assertEqual(
+            self.emails(payment=["unpaid"]),
+            {"obetald@example.com", "delvis@example.com"},
+        )
+        self.assertEqual(self.emails(payment=["paid"]), {"betald@example.com"})
+        self.assertEqual(self.emails(payment=["free"]), {"gratis@example.com"})
+
+    def test_session_includes_passes_and_fields_combine_with_and(self):
+        sat, sun = self.session("Lördag"), self.session("Söndag")
+        kind = TicketType.objects.create(event=self.event, name="Dag", price=0)
+        self.registered("Pass")
+        registration = self.registered("Dag")
+        EventTicket.objects.filter(registration=registration).delete()
+        SessionTicket.objects.create(
+            session=sat,
+            attendee=registration.family.children.get(),
+            registration=registration,
+            ticket_type=kind,
+        )
+        sat, sun, kind = str(sat.pk), str(sun.pk), str(kind.pk)
+        self.assertEqual(self.emails(session=[sun]), {"pass@example.com"})
+        self.assertEqual(
+            self.emails(session=[sat, sun]), {"pass@example.com", "dag@example.com"}
+        )
+        self.assertEqual(
+            self.emails(session=[sat], ticket_type=[kind]), {"dag@example.com"}
+        )
+        self.assertEqual(self.emails(session=[sun], ticket_type=[kind]), set())
+
+    def test_extras_for_a_person_or_the_whole_registration(self):
+        extra = Extra.objects.create(event=self.event, name="Middag")
+        for name in ("Alla", "En"):
+            registration = self.registered(name)
+            RegistrationExtra.objects.create(
+                registration=registration,
+                extra=extra,
+                attendee=registration.family.children.get().attendee_ptr
+                if name == "En"
+                else None,
+                price_at_registration=0,
+            )
+        self.registered("Ingen")
+        self.assertEqual(
+            self.emails(extra=[str(extra.pk)]), {"alla@example.com", "en@example.com"}
+        )
+
+    def test_attendance_looks_at_the_chosen_sessions(self):
+        sat, sun = self.session("Lördag"), self.session("Söndag")
+        came = self.registered("Kom")
+        self.registered("Uteblev")
+        CheckInRecord.objects.create(
+            attendee=came.family.children.get(), session=sat, check_in_staff=self.staff
+        )
+        self.assertEqual(self.emails(attendance=["in"]), {"kom@example.com"})
+        self.assertEqual(self.emails(attendance=["out"]), {"uteblev@example.com"})
+        self.assertEqual(self.emails(attendance=["in"], session=[str(sun.pk)]), set())
+
+    def test_other_events_are_out_of_reach(self):
+        self.registered("Här")
+        Registration.objects.update(
+            event=Event.objects.create(
+                name="Annat",
+                start_date=self.event.start_date,
+                end_date=self.event.end_date,
+            )
+        )
+        EventTicket.objects.update(event=Event.objects.get(name="Annat"))
+        self.assertEqual(self.emails(), set())
+
+    def test_family_without_a_registration(self):
+        for name, email in (("Import", "import@example.com"), ("Utan", None)):
+            _family, child = self.family(name, email)
+            EventTicket.objects.create(event=self.event, attendee=child)
+        found = audience.audience(self.event, {"status": ["none"]})
+        self.assertEqual([r.email for r in found.reachable], ["import@example.com"])
+        self.assertEqual([r.name for r in found.unreachable], ["Utanförälder"])
+        self.assertEqual(found.people, 2)
+
+    def test_one_mail_per_address(self):
+        self.registered("Ett", "Samma@example.com")
+        self.registered("Två", "samma@example.com")
+        found = audience.audience(self.event, {})
+        self.assertEqual((len(found.reachable), found.people), (1, 2))
+
+    def test_extra_ticket_from_staff_does_not_add_the_other_parent(self):
+        registration = self.registered("Berg")
+        sibling = Child.objects.create(
+            family=registration.family, first_name="Syskon", last_name="Berg"
+        )
+        Parent.objects.create(
+            family=registration.family,
+            first_name="A",
+            last_name="Berg",
+            email="other@example.com",
+        )
+        EventTicket.objects.create(event=self.event, attendee=sibling)
+        self.assertEqual(self.emails(), {"berg@example.com"})
+        self.assertEqual(self.emails(status=["none"]), {"berg@example.com"})
+
+    def test_anonymised_family_is_left_out(self):
+        scrub_family(self.registered("Berg").family)
+        self.assertEqual(audience.audience(self.event, {}).people, 0)
+
+    def test_a_deleted_choice_breaks_the_filter_instead_of_widening_it(self):
+        self.registered("Berg")
+        session = self.session("Lördag")
+        gone = [str(session.pk)]
+        saved = SavedFilter.objects.create(
+            event=self.event, name="Lördag", criteria={"session": gone}
+        )
+        mailout = self.draft(criteria={"session": gone})
+        session.delete()
+        response = self.api.get(f"/api/mailout-filters/{saved.pk}/")
+        self.assertIsNone(response.data["sentence"])
+        self.assertEqual(self.post(mailout, "preview").status_code, 400)
+        with BULK:
+            response = self.post(mailout, "send", {"token": "x"})
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(mailout.recipients.count(), 0)
+        for bad in (
+            {"session": []},
+            {"session": "x"},
+            {"nope": ["x"]},
+            ["x"],
+            {"status": [["x"]]},
+        ):
+            with self.subTest(bad=bad), self.assertRaises(audience.BrokenFilter):
+                audience.audience(self.event, bad)
+
+    def test_health_hints_are_not_offered(self):
+        extra = Extra.objects.create(event=self.event, name="Lunch")
+        ExtraChoice.objects.create(extra=extra, label="Glutenfri")
+        for value in ("Glutenfri", "allerg"):
+            self.assertNotIn(value, str(audience.describe_fields(self.event)))
+
+    def test_sentence(self):
+        criteria = {"payment": ["unpaid"], "status": ["confirmed", "pending_payment"]}
+        with translation.override("en"):
+            self.assertEqual(
+                audience.sentence(self.event, criteria),
+                "Everyone at Lägret who has the registration status confirmed or "
+                "waiting for payment, and who has the payment status not paid in full",
+            )
+            self.assertEqual(audience.sentence(self.event, {}), "Everyone at Lägret")
+        with translation.override("sv"):
+            self.assertEqual(
+                audience.sentence(self.event, criteria),
+                "Alla på Lägret som har anmälningsstatus bekräftad eller väntar på "
+                "betalning, och som har betalstatus inte helt betald",
+            )
+
+
+@BULK
+class SendingTests(MailoutTestCase):
+    def test_from_draft_to_result(self):
+        self.registered("Berg")
+        _family, child = self.family("Utan")
+        EventTicket.objects.create(event=self.event, attendee=child)
+        mailout = self.draft()
+        preview = self.post(mailout, "preview").data
+        self.assertEqual((preview["addresses"], preview["people"]), (1, 2))
+        self.assertEqual(preview["example"]["subject"], "Snart dags för Lägret")
+        response = self.post(mailout, "send", {"token": preview["token"]})
+        self.assertEqual(response.status_code, 202)
+        self.assertEqual(mail.outbox, [])  # In the background, not the request.
+        run_mailouts()
+        run_mailouts()
+        (sent,) = mail.outbox
+        self.assertEqual(
+            (sent.to, sent.from_email), (["berg@example.com"], "info@example.com")
+        )
+        self.assertEqual(sent.body, preview["example"]["body"])
+        self.assertIn("Hej Bergförälder!", sent.body)
+        data = self.api.get(f"/api/mailouts/{mailout.pk}/").data
+        self.assertEqual(data["status"], "sent")
+        self.assertEqual(data["results"], {"sent": 1, "no_address": 1})
+        rows = self.api.get(f"/api/mailouts/{mailout.pk}/recipients/").data
+        self.assertEqual(
+            {r["name"]: r["status"] for r in rows},
+            {"Bergförälder": "sent", "Utanförälder": "no_address"},
+        )
+        self.assertTrue(AuditLog.objects.filter(action="mailout_sent").exists())
+
+    def test_cannot_be_sent_twice_or_changed_after(self):
+        self.registered("Berg")
+        mailout = self.draft()
+        self.send(mailout)
+        self.assertEqual(self.send(mailout).data["code"], "not_a_draft")
+        url = f"/api/mailouts/{mailout.pk}/"
+        self.assertEqual(self.api.patch(url, {"body": "Nytt"}).status_code, 400)
+        self.assertEqual(self.api.delete(url).status_code, 400)
+
+    def test_audience_changed_since_the_preview(self):
+        self.registered("Berg")
+        mailout = self.draft()
+        token = self.post(mailout, "preview").data["token"]
+        self.registered("Ny")
+        response = self.post(mailout, "send", {"token": token})
+        self.assertEqual(
+            (response.status_code, response.data["code"]), (409, "audience_changed")
+        )
+        self.assertEqual(mailout.recipients.count(), 0)
+
+    def test_empty_text_or_nobody(self):
+        self.assertEqual(self.send(self.draft()).data["code"], "nobody")
+        self.registered("Berg")
+        self.assertEqual(self.send(self.draft(body=" ")).data["code"], "incomplete")
+
+    def test_an_interrupted_run_does_not_mail_anyone_twice(self):
+        for name in ("A", "B", "C"):
+            self.registered(name)
+        mailout = self.draft()
+        self.send(mailout)
+        first = mailout.recipients.first()
+        # The process died after handing this one over, before noting it.
+        MailoutRecipient.objects.filter(pk=first.pk).update(
+            status=R.SENDING, attempted_at=timezone.now()
+        )
+        run_mailouts()
+        mailout.refresh_from_db()
+        self.assertEqual((len(mail.outbox), mailout.status), (2, "sending"))
+        MailoutRecipient.objects.filter(pk=first.pk).update(
+            attempted_at=timezone.now() - timedelta(minutes=11)
+        )
+        run_mailouts()
+        mailout.refresh_from_db()
+        first.refresh_from_db()
+        self.assertEqual((len(mail.outbox), mailout.status), (2, "sent"))
+        self.assertEqual((first.status, first.reason), ("failed", "unknown"))
+
+    def outcomes(self, *effects):
+        for name in "ABC"[: len(effects)]:
+            self.registered(name)
+        mailout = self.draft()
+        self.send(mailout)
+        with patch(SEND, side_effect=effects):
+            run_mailouts()
+        return mailout, [r.status for r in mailout.recipients.order_by("email")]
+
+    def test_a_refused_address_does_not_stop_the_rest(self):
+        refused = smtplib.SMTPRecipientsRefused({"a@example.com": (550, b"no")})
+        mailout, statuses = self.outcomes(refused, 1, 1)
+        self.assertCountEqual(statuses, ["failed", "sent", "sent"])
+        mailout.refresh_from_db()
+        self.assertEqual(mailout.status, "sent")
+
+    def test_a_lost_connection_is_never_retried(self):
+        mailout, statuses = self.outcomes(smtplib.SMTPServerDisconnected("x"), 1)
+        self.assertCountEqual(statuses, ["failed", "sent"])
+        run_mailouts()
+        self.assertEqual(mail.outbox, [])
+
+    def test_a_temporary_refusal_waits(self):
+        _mailout, statuses = self.outcomes(smtplib.SMTPDataError(451, b"later"), 1)
+        self.assertEqual(statuses, ["pending", "pending"])
+        run_mailouts()
+        self.assertEqual(len(mail.outbox), 2)
+
+    def test_server_down_waits_and_then_gives_up(self):
+        self.registered("Berg")
+        mailout = self.draft()
+        self.send(mailout)
+        with patch(OPEN, side_effect=OSError("down")):
+            run_mailouts()
+            self.assertEqual(mailout.recipients.get().status, "pending")
+        Mailout.objects.update(queued_at=timezone.now() - timedelta(hours=25))
+        run_mailouts()
+        self.assertEqual(mail.outbox, [])
+        self.assertEqual(mailout.recipients.get().reason, "expired")
+        mailout.refresh_from_db()
+        self.assertEqual(mailout.status, "sent")
+
+    @override_settings(MAILOUT_SEND_LIMIT_MAX=1, EMAIL_SEND_BUDGET_MAX=1)
+    def test_own_limit_leaves_registration_mail_alone(self):
+        self.registered("A")
+        self.registered("B")
+        self.send(self.draft())
+        run_mailouts()
+        run_mailouts()
+        self.assertEqual(len(mail.outbox), 1)
+        with override_settings(EMAIL_SEND_BUDGET_MAX=4):
+            self.assertTrue(can_send_in_bulk())
+        EmailSendLog.objects.update(sent_at=timezone.now() - timedelta(hours=5))
+        run_mailouts()
+        self.assertEqual(len(mail.outbox), 2)
+
+    def test_stop(self):
+        self.registered("Berg")
+        mailout = self.draft()
+        self.send(mailout)
+        self.assertEqual(self.post(mailout, "stop").data["status"], "stopped")
+        run_mailouts()
+        self.assertEqual(mail.outbox, [])
+
+    def test_erased_while_waiting(self):
+        registration = self.registered("Berg")
+        self.registered("Kvar")
+        self.send(self.draft())
+        registration.family.delete()
+        run_mailouts()
+        self.assertEqual([m.to for m in mail.outbox], [["kvar@example.com"]])
+
+    def test_test_mail(self):
+        response = self.post(self.draft(), "test", {"to": "me@example.com"})
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("Hej Kim!", mail.outbox[0].body)
+
+    def test_the_mailouts_own_server_and_headers(self):
+        self.registered("Berg")
+        with (
+            override_settings(
+                EMAIL_ALLOWS_BULK=False,
+                MAILOUT_EMAIL_HOST="smtp.lettermint.co",
+                MAILOUT_EMAIL_ALLOWS_BULK=True,
+                MAILOUT_FROM_EMAIL="ut@example.com",
+                MAILOUT_EMAIL_HEADERS={"X-Lettermint-Route": "broadcast"},
+            ),
+            patch(
+                "notifications.bulk.get_connection", wraps=bulk.get_connection
+            ) as opened,
+        ):
+            self.send(self.draft())
+            run_mailouts()
+        self.assertEqual(opened.call_args.kwargs["host"], "smtp.lettermint.co")
+        self.assertEqual(mail.outbox[0].from_email, "ut@example.com")
+        self.assertEqual(
+            mail.outbox[0].extra_headers, {"X-Lettermint-Route": "broadcast"}
+        )
+
+    def test_bulk_is_refused_unless_allowed_and_always_through_simply(self):
+        self.registered("Berg")
+        mailout = self.draft()
+        for settings, code in (
+            ({"EMAIL_ALLOWS_BULK": False}, "bulk_not_allowed"),
+            ({"EMAIL_HOST": "smtp.simply.com"}, "bulk_not_allowed"),
+            ({"EMAIL_HOST": "SMTP.Simply.com."}, "bulk_not_allowed"),
+            ({"EMAIL_HOST": ""}, "not_configured"),
+        ):
+            with self.subTest(settings), override_settings(**settings):
+                self.assertEqual(self.post(mailout, "preview").data["blocked"], code)
+                self.assertEqual(self.send(mailout).data["code"], code)
+                self.assertEqual(
+                    self.post(mailout, "test", {"to": "a@b.se"}).data["code"], code
+                )
+        # Switched off after sending began: what waits stays unsent.
+        self.send(mailout)
+        with override_settings(EMAIL_ALLOWS_BULK=False):
+            run_mailouts()
+        self.assertEqual(mail.outbox, [])
+
+
+class ApiTests(MailoutTestCase):
+    def test_text_is_checked(self):
+        for field, value in (
+            ("body", "Hej {nmae}"),
+            ("subject", "Hej\nBcc: x@example.com"),
+            ("criteria", {"session": ["gone"]}),
+        ):
+            with self.subTest(field):
+                response = self.api.post(
+                    "/api/mailouts/",
+                    {"event": str(self.event.pk), field: value},
+                    format="json",
+                )
+                self.assertEqual(response.status_code, 400)
+                self.assertIn(field, response.data)
+
+    def test_audience_endpoint(self):
+        self.registered("Berg", amount="200")
+        url = f"/api/mailouts/events/{self.event.pk}/audience/"
+        described = self.api.get(url).data
+        self.assertEqual([f["key"] for f in described["fields"]], list(audience.FIELDS))
+        for preset in described["presets"]:
+            response = self.api.post(
+                url, {"criteria": preset["criteria"]}, format="json"
+            )
+            self.assertEqual(response.data["addresses"], 1, preset)
+        self.assertEqual(response.data["reachable"][0]["people"], ["Barn Berg"])
+
+    def test_saved_filter(self):
+        body = {
+            "event": str(self.event.pk),
+            "name": "Obetalda",
+            "criteria": {"payment": ["unpaid"]},
+        }
+        created = self.api.post("/api/mailout-filters/", body, format="json")
+        self.assertEqual(created.status_code, 201)
+        self.assertEqual(
+            self.api.post("/api/mailout-filters/", body, format="json").status_code, 400
+        )
+
+    def test_the_grant_migration_matches_the_roles(self):
+        migration = import_module("accounts.migrations.0007_grant_mailouts")
+        granted = {f"{app}.{name}" for app, name in migration.MAILOUT_PERMISSIONS}
+        in_role = {p for p in ROLE_PERMISSIONS[COORDINATOR] if "mailouts." in p}
+        self.assertEqual(granted, in_role)
+
+    def test_volunteers_get_nothing(self):
+        volunteer = AdminUser.objects.create_user(username="vol")
+        grant(volunteer, VOLUNTEER)
+        self.api.force_authenticate(volunteer)
+        mailout = self.draft()
+        audience_url = f"/api/mailouts/events/{self.event.pk}/audience/"
+        for method, url in (
+            ("get", "/api/mailouts/"),
+            ("post", "/api/mailouts/"),
+            ("get", audience_url),
+            ("post", audience_url),
+            ("get", f"/api/mailouts/{mailout.pk}/recipients/"),
+            ("post", f"/api/mailouts/{mailout.pk}/send/"),
+            ("get", "/api/mailout-filters/"),
+        ):
+            with self.subTest(url):
+                self.assertEqual(getattr(self.api, method)(url).status_code, 403)
+
+
+@BULK
+class PrivacyTests(MailoutTestCase):
+    def test_export_scrub_and_erase(self):
+        registration = self.registered("Berg")
+        mailout = self.draft()
+        self.send(mailout)
+        run_mailouts()
+        export = build_family_export(registration.family)
+        self.assertEqual(export["mailouts"][0]["email"], "berg@example.com")
+        self.assertIn("Snart dags", family_export_to_csv(export))
+        scrub_family(registration.family)
+        row = mailout.recipients.get()
+        self.assertEqual((row.name, row.email, row.status), ("REDACTED", "", "sent"))
+        registration.family.delete()
+        self.assertEqual(mailout.recipients.count(), 0)

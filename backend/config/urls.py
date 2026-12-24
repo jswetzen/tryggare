@@ -36,6 +36,7 @@ from assistant.views import (
     ProviderModelsView,
     ProviderView,
 )
+from mailouts.views import AudienceView, MailoutViewSet, SavedFilterViewSet
 from accounts.views import csrf_token, check_auth, login_view, logout_view
 from imports.views import (
     discover_prefixes_view,
@@ -79,6 +80,10 @@ router.register(r"print-queue", PrintQueueViewSet, basename="print-queue")
 
 # Reporting
 router.register(r"event-reports", EventReportViewSet, basename="event-report")
+
+# Mailouts
+router.register(r"mailouts", MailoutViewSet, basename="mailout")
+router.register(r"mailout-filters", SavedFilterViewSet, basename="mailout-filter")
 
 urlpatterns = [
     # Django's built-in language-switch endpoint (POST language=<code>, sets
@@ -144,6 +149,11 @@ urlpatterns = [
         "api/assistant/events/<uuid:event_id>/feature-requests/<str:request_id>/discard/",
         FeatureRequestDiscardView.as_view(),
         name="assistant-feature-request-discard",
+    ),
+    path(
+        "api/mailouts/events/<uuid:event_id>/audience/",
+        AudienceView.as_view(),
+        name="mailout-audience",
     ),
     path("api/", include(router.urls)),
     # Session-based authentication endpoints

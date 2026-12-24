@@ -66,6 +66,7 @@ def build_family_export(family) -> dict:
 
     data["tickets"] = _export_tickets(family)
     data["registrations"] = _export_registrations(family)
+    data["mailouts"] = _export_mailouts(family)
 
     checkins = (
         CheckInRecord.objects.filter(attendee__family=family)
@@ -174,6 +175,23 @@ def _export_registrations(family) -> list[dict]:
             "payment": _export_payment(getattr(r, "payment", None)),
         }
         for r in registrations
+    ]
+
+
+def _export_mailouts(family) -> list[dict]:
+    return [
+        {
+            "event": r.mailout.event.name,
+            "subject": r.mailout.subject,
+            "body": r.mailout.body,
+            "name": r.name,
+            "email": r.email,
+            "status": r.status,
+            "attempted_at": _iso(r.attempted_at),
+        }
+        for r in family.mailout_recipients.select_related("mailout__event").order_by(
+            "mailout__queued_at"
+        )
     ]
 
 
@@ -331,6 +349,12 @@ def family_export_to_csv(export: dict) -> str:
             )
 
     writer.writerow([])
+    mailout_columns = ("event", "subject", "name", "email", "status", "attempted_at")
+    writer.writerow(["mailout_" + column for column in mailout_columns])
+    for mailout in export.get("mailouts", []):
+        writer.writerow([mailout[column] for column in mailout_columns])
+
+    writer.writerow([])
     writer.writerow(
         ["checkin_child", "session", "check_in_time", "check_out_time", "picked_up_by"]
     )
@@ -418,6 +442,10 @@ def scrub_family(family, *, when=None) -> None:
             external_ticket_code=None
         )
     family.registrations.update(contact_email=ANONYMIZED_EMAIL)
+    family.mailout_recipients.filter(status="pending").update(
+        status="failed", reason="stopped"
+    )
+    family.mailout_recipients.update(name=REDACTED, email="")
 
 
 def family_audit_logs(family):

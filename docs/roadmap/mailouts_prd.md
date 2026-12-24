@@ -1,7 +1,7 @@
 # Mailouts: product requirements
 
-Draft 1, 2026-12-24. Based on a voice conversation with the product owner, the
-[design brief](mailouts.md) and the code on `main`. Nothing here is built.
+Draft 1, 2026-12-24. Build notes at the end added the same day. Based on a voice conversation with the product owner, the
+[design brief](mailouts.md) and the code on `main`.
 
 Items marked **Proposed** were not discussed. They are there to be accepted or
 struck out.
@@ -282,3 +282,33 @@ Groups on screen (call lists, totals), SMS, designed templates.
 6. Should a family without an email be stopped at the door, or let in with a
    warning?
 7. Who opens and pays for each customer's Lettermint account?
+
+## Build notes
+
+Added while building phase 1. The backend is in `backend/mailouts/` and
+`backend/notifications/bulk.py`; the screens wait for the mockup test above.
+
+Where the code made the plan change:
+
+- **A saved filter belongs to one event.** Its sessions and ticket types do.
+  The ready-made ones work for every event.
+- **There is no "place" fill-in**, since an event has no place in Tryggare. The
+  fill-ins are `{name}`, `{event}` and `{dates}`.
+- **A test mail goes to an address staff type in**, since staff accounts have no
+  email address.
+- **Extras can be filtered on, but not the choices within them.** Nothing marks
+  which choices hint at health, so none is offered. T-shirt size is lost too.
+- **Registrations with an unconfirmed address never get a mailout.** Anyone can
+  type somebody else's address.
+
+Settled provisionally, easy to change:
+
+- One adult per family, open question 2: the address given at registration, or
+  the first parent with an address if staff or an import added the family.
+- Coordinators and administrators can send, open question 3.
+- A mail that can't be sent within 24 hours is given up.
+- Mailouts have their own limit, 200 mails per 4 hours unless set otherwise.
+
+Not built yet: the screens, requiring an email when staff add a family (open
+question 6), and bounces reported back by Lettermint. Lettermint is reached over
+SMTP and has not been tried with a real account.

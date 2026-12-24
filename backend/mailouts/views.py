@@ -1,0 +1,217 @@
+"""The mailout API. The three steps of docs/roadmap/mailouts_prd.md:
+
+who     GET/POST /api/mailouts/events/<event>/audience/, /api/mailout-filters/
+what    /api/mailouts/ (drafts)
+send    /api/mailouts/<id>/preview|test|send|stop|recipients/
+"""
+
+from django.db import transaction
+from django.shortcuts import get_object_or_404
+from django.utils.translation import gettext as _
+from rest_framework import status, viewsets
+from rest_framework.decorators import action
+from rest_framework.exceptions import ValidationError
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from checkins.audit import log_audit
+from config.permissions import DjangoModelPermissionsWithView, model_permissions
+from events.models import Event
+from families.models import Attendee
+from notifications import bulk
+
+from . import audience, sending
+from .models import Mailout, SavedFilter
+from .serializers import (
+    AudienceRequestSerializer,
+    MailoutSerializer,
+    SavedFilterSerializer,
+    TestMailSerializer,
+)
+from .text import FILL_INS
+
+
+def _audience_payload(event, criteria) -> tuple[dict, audience.Audience]:
+    try:
+        found = audience.audience(event, criteria)
+        sentence = audience.sentence(event, criteria)
+    except audience.BrokenFilter as exc:
+        raise ValidationError({"criteria": [str(exc)]}) from exc
+    listed = [*found.reachable, *found.unreachable]
+    names = {
+        a.pk: str(a)
+        for a in Attendee.objects.filter(
+            pk__in={pk for r in listed for pk in r.attendee_ids}
+        )
+    }
+
+    def rows(entries):
+        return [
+            {
+                "name": r.name,
+                "email": r.email,
+                "people": sorted(names[pk] for pk in r.attendee_ids),
+            }
+            for r in entries
+        ]
+
+    return {
+        "sentence": sentence,
+        "people": found.people,
+        "addresses": len(found.reachable),
+        "reachable": rows(found.reachable),
+        "unreachable": rows(found.unreachable),
+        "token": found.token,
+    }, found
+
+
+class AudienceView(APIView):
+    """GET: the filter's fields for this event. POST: who a filter matches.
+
+    POST reads, but lists names and addresses, so it needs the right to make a
+    mailout (the verb's normal mapping).
+    """
+
+    permission_classes = [model_permissions(Mailout)]
+
+    def get(self, request, event_id):
+        event = get_object_or_404(Event, pk=event_id)
+        return Response(
+            {
+                "fields": audience.describe_fields(event),
+                "presets": audience.presets(event),
+                "fill_ins": FILL_INS,
+                "blocked": bulk.blocked_reason(),
+            }
+        )
+
+    def post(self, request, event_id):
+        event = get_object_or_404(Event, pk=event_id)
+        serializer = AudienceRequestSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        payload, _found = _audience_payload(
+            event, serializer.validated_data["criteria"]
+        )
+        return Response(payload)
+
+
+class SavedFilterViewSet(viewsets.ModelViewSet):
+    queryset = SavedFilter.objects.select_related("event")
+    serializer_class = SavedFilterSerializer
+    permission_classes = [DjangoModelPermissionsWithView]
+    filterset_fields = ["event"]
+
+    def perform_create(self, serializer):
+        serializer.save(created_by=self.request.user)
+
+
+class MailoutViewSet(viewsets.ModelViewSet):
+    queryset = Mailout.objects.select_related("event")
+    serializer_class = MailoutSerializer
+    permission_classes = [DjangoModelPermissionsWithView]
+    filterset_fields = ["event", "status"]
+
+    def _require_draft(self, mailout):
+        """Locks the row, so that saving cannot turn a mailout somebody just
+        sent back into a draft. Call inside a transaction."""
+        locked = Mailout.objects.select_for_update().get(pk=mailout.pk)
+        if locked.status != Mailout.Status.DRAFT:
+            raise ValidationError(
+                {"detail": _("The mailout has been sent and cannot be changed.")}
+            )
+
+    def perform_create(self, serializer):
+        serializer.save(created_by=self.request.user)
+
+    @transaction.atomic
+    def perform_update(self, serializer):
+        self._require_draft(serializer.instance)
+        serializer.save()
+
+    @transaction.atomic
+    def perform_destroy(self, instance):
+        # The record of who was told what stays.
+        self._require_draft(instance)
+        instance.delete()
+
+    @action(detail=True, methods=["post"])
+    def preview(self, request, pk=None):
+        """The audience, and the mail as its first recipient would get it."""
+        mailout = self.get_object()
+        payload, found = _audience_payload(mailout.event, mailout.criteria)
+        example = None
+        if found.reachable:
+            first = found.reachable[0]
+            subject, body = sending.filled_in(mailout, first.name, first.locale)
+            example = {"to": first.email, "subject": subject, "body": body}
+        return Response(
+            {**payload, "example": example, "blocked": bulk.blocked_reason()}
+        )
+
+    @action(detail=True, methods=["post"])
+    def test(self, request, pk=None):
+        """One mail, to an address staff type: staff accounts have none."""
+        mailout = self.get_object()
+        serializer = TestMailSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        if reason := bulk.blocked_reason():
+            return self._refuse(reason)
+        subject, body = sending.filled_in(
+            mailout, request.user.name or request.user.username, "sv"
+        )
+        try:
+            with bulk.BulkSender() as sender:
+                sender.send(serializer.validated_data["to"], subject, body)
+        except (bulk.NotSentYet, bulk.Refused, bulk.OutcomeUnknown):
+            return Response({"code": "failed"}, status=status.HTTP_502_BAD_GATEWAY)
+        return Response({"sent": True})
+
+    @action(detail=True, methods=["post"])
+    def send(self, request, pk=None):
+        mailout = self.get_object()
+        try:
+            mailout = sending.start(
+                mailout.pk, token=request.data.get("token"), user=request.user
+            )
+        except audience.BrokenFilter as exc:
+            raise ValidationError({"criteria": [str(exc)]}) from exc
+        except sending.CannotSend as exc:
+            return self._refuse(exc.code)
+        data = self.get_serializer(mailout).data
+        self._log(request, "mailout_sent", mailout, {"results": data["results"]})
+        return Response(data, status=status.HTTP_202_ACCEPTED)
+
+    @action(detail=True, methods=["post"])
+    def stop(self, request, pk=None):
+        mailout = sending.stop(self.get_object().pk)
+        self._log(request, "mailout_stopped", mailout)
+        return Response(self.get_serializer(mailout).data)
+
+    @action(detail=True, methods=["get"])
+    def recipients(self, request, pk=None):
+        """Name, address and result, for everyone the mailout was for."""
+        return Response(
+            [
+                {
+                    "name": r.name,
+                    "email": r.email,
+                    "status": r.status,
+                    "reason": r.get_reason_display(),
+                }
+                for r in self.get_object().recipients.all()
+            ]
+        )
+
+    @staticmethod
+    def _refuse(code):
+        return Response({"code": code}, status=status.HTTP_409_CONFLICT)
+
+    @staticmethod
+    def _log(request, action, mailout, details=None):
+        log_audit(
+            request,
+            action=action,
+            entity_type="Mailout",
+            entity_id=str(mailout.pk),
+            details={"event": str(mailout.event_id), **(details or {})},
+        )
