@@ -18,6 +18,7 @@
    */
   interface Props {
     userName?: string;
+    canViewRoster?: boolean;
     canViewReports?: boolean;
     canViewImports?: boolean;
     canOpenDjangoAdmin?: boolean;
@@ -29,6 +30,7 @@
 
   let {
     userName = 'User',
+    canViewRoster = false,
     canViewReports = false,
     canViewImports = false,
     canOpenDjangoAdmin = false,
@@ -108,6 +110,16 @@
         >
           {$t('nav.callList')}
         </a>
+        {#if canViewRoster}
+          <a
+            href="/roster"
+            class="px-3 py-2 rounded-button font-semibold transition-colors {isActive('/roster')
+              ? 'bg-primary-600 text-white'
+              : 'text-neutral-700 hover:bg-neutral-100'}"
+          >
+            {$t('roster.title')}
+          </a>
+        {/if}
         {#if canViewReports}
           <a
             href="/reports"
@@ -227,6 +239,17 @@
         >
           {$t('nav.callList')}
         </a>
+        {#if canViewRoster}
+          <a
+            href="/roster"
+            onclick={closeMobileMenu}
+            class="block px-3 py-2 rounded-button font-semibold {isActive('/roster')
+              ? 'bg-primary-600 text-white'
+              : 'text-neutral-700 hover:bg-neutral-100'}"
+          >
+            {$t('roster.title')}
+          </a>
+        {/if}
         {#if canViewReports}
           <a
             href="/reports"

@@ -24,6 +24,7 @@
          Django admin, which is the one thing `is_staff` still means. -->
     <TopNav
       userName={data.user.username}
+      canViewRoster={hasPermission(data.user, PERMISSION.viewRoster)}
       canViewReports={hasPermission(data.user, PERMISSION.viewReports)}
       canViewImports={hasPermission(data.user, PERMISSION.viewImportSources)}
       canOpenDjangoAdmin={data.user.is_staff ?? false}

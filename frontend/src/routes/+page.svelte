@@ -11,6 +11,7 @@
   // than rendering an error page. Without this notice that bounce is silent,
   // and a volunteer following a colleague's link just watches the URL change.
   const DENIAL_MESSAGES: Record<string, string> = {
+    roster: 'home.deniedRoster',
     reports: 'home.deniedReports',
     import: 'home.deniedImport'
   };

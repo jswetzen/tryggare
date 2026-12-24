@@ -16,6 +16,7 @@ from events.views import (
     SessionTicketViewSet,
     TicketViewSet,
 )
+from events.roster import EventRosterView
 from events.spec_views import (
     CreateView as EventSpecCreateView,
     EventSpecDiffView,
@@ -103,6 +104,11 @@ urlpatterns = [
         "api/events/<str:event_id>/spec/diff/",
         EventSpecDiffView.as_view(),
         name="event-spec-diff",
+    ),
+    path(
+        "api/events/<uuid:event_id>/roster/",
+        EventRosterView.as_view(),
+        name="event-roster",
     ),
     path("api/assistant/provider/", ProviderView.as_view(), name="llm-provider"),
     path(

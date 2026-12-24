@@ -9,6 +9,7 @@
  */
 import { describe, it, expect } from 'vitest';
 import { load as loadReports } from './+layout';
+import { load as loadRoster } from '../roster/+layout';
 import { load as loadImport } from '../import/+layout';
 import { PERMISSION, type SessionUser } from '$lib/auth/permissions';
 
@@ -70,6 +71,17 @@ describe('/reports guard', () => {
   it('honours a permission granted through a group this frontend never heard of', async () => {
     const composed = user([PERMISSION.viewReports], { roles: ['Kassör'] });
     expect(await redirectFrom(loadReports, composed)).toBeNull();
+  });
+});
+
+describe('/roster guard', () => {
+  it('lets a holder of the payment-ledger permission through', async () => {
+    expect(await redirectFrom(loadRoster, user([PERMISSION.viewRoster]))).toBeNull();
+  });
+
+  it('redirects a volunteer, who holds the door-payment permissions only', async () => {
+    const volunteer = user(['registrations.view_payment', 'registrations.change_registration']);
+    expect((await redirectFrom(loadRoster, volunteer))?.location).toBe('/?denied=roster');
   });
 });
 

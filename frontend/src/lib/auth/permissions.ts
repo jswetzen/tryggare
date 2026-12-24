@@ -45,12 +45,20 @@ export const PERMISSION = {
    * page must not offer a button that is going to 403.
    */
   addReports: 'reports.add_eventreport',
+  /**
+   * Opens /roster — every family on an event and what each one owes. The
+   * payment ledger is what separates Koordinator from Volontär, who takes
+   * payment at the door but does not browse everyone's finances.
+   */
+  viewRoster: 'registrations.view_paymentevent',
   /** Opens /import — configuring and running a booking-system import. */
   viewImportSources: 'imports.view_importsource',
   /** Edit a child's record, including the allergy/medical text. */
   changeChild: 'families.change_child',
   /** Edit a parent's record. Adults carry health fields too. */
   changeParent: 'families.change_parent',
+  /** Move someone to another ticket type (today only possible in Django admin). */
+  changeEventTicket: 'events.change_eventticket',
   /** The Django admin change page of a registration. Volontär and Koordinator hold this too. */
   changeRegistration: 'registrations.change_registration'
 } as const;
