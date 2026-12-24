@@ -68,8 +68,3 @@ body {
 .alert-success {
   @apply bg-success-50 text-success-700 border border-success-600;
 }
-
-/* Container */
-.container {
-  @apply max-w-7xl mx-auto px-4 sm:px-6 lg:px-8;
-}

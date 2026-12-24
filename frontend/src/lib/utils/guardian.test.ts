@@ -18,7 +18,7 @@ function row(overrides: Partial<ParentDraft> = {}): ParentDraft {
     relationship_type: '',
     allergies: '',
     notes: '',
-    healthInfoStatus: 'none',
+    healthInfoStatus: '',
     ticketTypeId: '',
     guardianOnly: false,
     extraSelections: {},
@@ -30,6 +30,7 @@ describe('parentRowTouched', () => {
   it('is false only for a wholly untouched row', () => {
     expect(parentRowTouched(row())).toBe(false);
     expect(parentRowTouched(row({ first_name: '   ', phone: ' ' }))).toBe(false);
+    expect(parentRowTouched(row({ healthInfoStatus: 'none' }))).toBe(false);
   });
 
   it.each([
