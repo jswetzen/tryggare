@@ -57,6 +57,7 @@ class SavedFilterSerializer(_FilteredSerializer):
 
 
 class MailoutSerializer(_FilteredSerializer):
+    event_name = serializers.CharField(source="event.name", read_only=True)
     results = serializers.SerializerMethodField()
 
     class Meta:
@@ -64,6 +65,7 @@ class MailoutSerializer(_FilteredSerializer):
         fields = [
             "id",
             "event",
+            "event_name",
             "criteria",
             "sentence",
             "subject",

@@ -285,7 +285,9 @@ Groups on screen (call lists, totals), SMS, designed templates.
 ## Build notes
 
 Added while building phase 1. The backend is in `backend/mailouts/` and
-`backend/notifications/bulk.py`; the screens wait for the mockup test above.
+`backend/notifications/bulk.py`, the screens in `frontend/src/routes/mailouts/`
+and `frontend/src/lib/mailouts/`. The product owner chose to build the screens
+before the mockup test above, so that test is still to be done, on the screens.
 
 Where the code made the plan change:
 
@@ -313,8 +315,8 @@ Found while making the mockup:
 - **A mailout can't include each family's payment link or the amount left to
   pay.** Only the automatic payment reminder has the link. Add a fill-in if
   staff are to send reminders by hand.
-- The fill-ins are English in the code. Show them in the staff member's own
-  language, such as `{namn}`.
+- The fill-ins are English in the code. The screens show them in the staff
+  member's own language, such as `{namn}`.
 
 Added to the mockup after the product owner's first look, 2026-12-24:
 
@@ -328,6 +330,14 @@ Added to the mockup after the product owner's first look, 2026-12-24:
   are behind "show all".
 - The continue button stays in view and carries the live count.
 
-Not built yet: the screens, requiring an email when staff add a family (open
+Added while building the screens:
+
+- A mailout is saved as a draft on the way to step 3, and when staff leave the
+  page with something written.
+- If the group changes between the check and the send, nothing is sent and staff
+  are asked to look again.
+- A finished mailout can be used as the start of a new one.
+
+Not built yet: requiring an email when staff add a family (open
 question 6), and bounces reported back by Lettermint. Lettermint is reached over
 SMTP and has not been tried with a real account.

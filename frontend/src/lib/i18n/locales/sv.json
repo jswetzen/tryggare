@@ -24,6 +24,7 @@
       "callList": "Ringlista",
       "printQueue": "Utskriftskö",
       "roster": "Deltagare",
+      "mailouts": "Utskick",
       "bookings": "Bokningar",
       "payments": "Betalningar",
       "families": "Familjer",
@@ -912,7 +913,8 @@
     "deniedImport": "Att importera bokningar är till för koordinatorer och administratörer. Du är tillbaka på startsidan — allt du behöver vid entrén finns här.",
     "tipLabel": "Tips: ",
     "tip": "Börja med Incheckning för att söka efter en familj med efternamn eller skanna deras QR-kod.",
-    "deniedEvents": "Evenemangens uppsättning är till för koordinatorer och administratörer. Du är tillbaka på startsidan — allt du behöver vid entrén finns här."
+    "deniedEvents": "Evenemangens uppsättning är till för koordinatorer och administratörer. Du är tillbaka på startsidan — allt du behöver vid entrén finns här.",
+    "deniedMailouts": "Utskick är till för koordinatorer och administratörer. Du är tillbaka på startsidan. Allt du behöver vid entrén finns här."
   },
   "reports": {
     "pageTitle": "Rapporter - Tryggare",
@@ -1183,5 +1185,153 @@
         "discarded": "Önskemål {id} slängt."
       }
     }
+  },
+  "mailouts": {
+    "pageTitle": "Utskick",
+    "title": "Utskick",
+    "loading": "Laddar...",
+    "loadError": "Det gick inte att hämta uppgifterna.",
+    "retry": "Försök igen",
+    "all": "Alla utskick",
+    "new": "Nytt utskick",
+    "drafts": "Utkast",
+    "sentList": "Skickade utskick",
+    "none": "Inga utskick än",
+    "noneHint": "Här kan du maila alla eller en del av dem som är anmälda till evenemanget.",
+    "noSubject": "Utan ämne",
+    "continueDraft": "Fortsätt",
+    "deleteDraft": "Ta bort",
+    "deleteDraftLabel": "Ta bort utkastet {name}",
+    "deleteError": "Det gick inte att ta bort.",
+    "sentCount": "{count, plural, one {# mail skickat} other {# mail skickade}}",
+    "sendingNow": "Skickas nu",
+    "stopped": "Stoppat",
+    "brokenFilter": "Filtret går inte att visa, för något i det har tagits bort.",
+    "blocked": {
+      "title": "Utskick kan inte skickas än",
+      "not_configured": "Ingen mailserver är inställd. Den som driftar Tryggare behöver lägga till en. Du kan förbereda utskick så länge.",
+      "bulk_not_allowed": "Mailservern är inte godkänd för utskick till många. Den som driftar Tryggare behöver välja en server som tillåter det. Du kan förbereda utskick så länge."
+    },
+    "edit": "Ändra",
+    "editLabel": "Ändra: {step}",
+    "who": {
+      "title": "Vilka ska få mailet?",
+      "startFrom": "Börja från",
+      "saved": "Sparade filter",
+      "manage": "Hantera",
+      "recent": "Senast använda",
+      "usedAt": "Skickat {date}",
+      "showAll": "Visa alla {count} sparade",
+      "needsAttention": "Behöver ses över. Något i filtret har tagits bort.",
+      "noneChosen": "Inget valt betyder alla.",
+      "addFilter": "Lägg till filter",
+      "choose": "Välj",
+      "removeFilter": "Ta bort filtret",
+      "removeFilterLabel": "Ta bort filtret {name}",
+      "noCancelled": "Avbokade är inte med.",
+      "continue": "Fortsätt med {count, plural, one {# person} other {# personer}}",
+      "nobody": "Ingen av dem har en mailadress. Ändra filtret.",
+      "broken": "Ett val i filtret finns inte längre. Välj på nytt vilka som ska få mailet.",
+      "countError": "Det gick inte att räkna ut vilka som får mailet."
+    },
+    "people": "{count, plural, one {# person} other {# personer}}",
+    "addresses": "{count, plural, one {# mailadress} other {# mailadresser}}",
+    "counts": {
+      "people": "{count, plural, one {person} other {personer}}",
+      "addresses": "{count, plural, one {adress} other {adresser}}",
+      "unreachable": "går inte att nå",
+      "sent": "{count, plural, one {skickat} other {skickade}}",
+      "failed": "{count, plural, one {misslyckat} other {misslyckade}}",
+      "noAddress": "saknar adress"
+    },
+    "lists": {
+      "people": "Personer",
+      "addresses": "Mailadresser",
+      "unreachable": "Går inte att nå",
+      "sent": "Skickade",
+      "failed": "Misslyckade",
+      "noAddress": "Saknar adress",
+      "empty": "Ingen",
+      "noEmail": "Ingen mailadress"
+    },
+    "save": {
+      "button": "Spara filtret",
+      "name": "Namn på filtret",
+      "save": "Spara",
+      "cancel": "Avbryt",
+      "saved": "”{name}” är sparat och finns under Sparade filter.",
+      "changed": "Du har ändrat ”{name}” för det här utskicket.",
+      "update": "Spara ändringen",
+      "asNew": "Spara som nytt",
+      "updated": "”{name}” är ändrat.",
+      "nameMissing": "Skriv ett namn.",
+      "error": "Det gick inte att spara filtret."
+    },
+    "manage": {
+      "title": "Sparade filter",
+      "rename": "Byt namn",
+      "renameLabel": "Byt namn på {name}",
+      "newName": "Nytt namn",
+      "delete": "Ta bort",
+      "deleteLabel": "Ta bort {name}",
+      "deleted": "”{name}” är borttaget.",
+      "undo": "Ångra",
+      "empty": "Inga sparade filter"
+    },
+    "what": {
+      "title": "Vad ska det stå?",
+      "about": "Information om evenemanget. Går bara till anmälda, så det behövs ingen länk för att avregistrera sig.",
+      "subject": "Ämne",
+      "body": "Text",
+      "insert": "Infoga i texten",
+      "insertHint": "Byts ut mot rätt uppgift i varje mail.",
+      "health": "Skriv inget om allergier eller hälsa. Mail är inte skyddade.",
+      "continue": "Fortsätt till kontroll",
+      "subjectMissing": "Skriv ett ämne.",
+      "bodyMissing": "Skriv en text.",
+      "unknown": "{name} går inte att fylla i. Använd knapparna under texten.",
+      "saveError": "Det gick inte att spara utkastet."
+    },
+    "fill": {
+      "name": "Namn",
+      "event": "Evenemang",
+      "dates": "Datum"
+    },
+    "token": {
+      "name": "namn",
+      "event": "evenemang",
+      "dates": "datum"
+    },
+    "check": {
+      "title": "Kontrollera och skicka",
+      "example": "Så här ser mailet ut för",
+      "to": "Till: {email}",
+      "testTo": "Skicka ett test till dig själv först",
+      "testPlaceholder": "Din mailadress",
+      "testSend": "Skicka test",
+      "testSent": "✓ Testet är skickat till {email}.",
+      "testInvalid": "Skriv din mailadress.",
+      "testError": "Testet gick inte att skicka.",
+      "send": "Skicka till {count, plural, one {# mailadress} other {# mailadresser}}",
+      "noUndo": "Det går inte att ångra ett mail som har skickats.",
+      "changed": "Vilka som får mailet har ändrats sedan du kontrollerade. Titta igen innan du skickar.",
+      "sendError": "Utskicket kunde inte skickas. Försök igen."
+    },
+    "result": {
+      "done": "Utskicket är klart",
+      "sending": "Skickar, {done} av {total}",
+      "sendingHint": "Du kan lämna sidan. Mailen fortsätter att skickas.",
+      "stopped": "Utskicket stoppades",
+      "contact": "Kontakta dem som inte fick mailet på annat sätt. Tryck på siffrorna för att se vilka det är.",
+      "stop": "Stoppa utskicket",
+      "stopQuestion": "Stoppa de mail som inte har skickats än?",
+      "stopYes": "Ja, stoppa",
+      "stopNo": "Fortsätt skicka",
+      "stopError": "Det gick inte att stoppa.",
+      "reuse": "Använd som nytt utskick",
+      "mail": "Mailet"
+    },
+    "event": "Evenemang",
+    "noEvents": "Det finns inga evenemang än."
   }
 }

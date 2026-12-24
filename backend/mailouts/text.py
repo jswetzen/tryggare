@@ -4,7 +4,6 @@ import re
 
 from django.utils import translation
 from django.utils.formats import date_format
-from django.utils.translation import gettext as _
 
 FILL_INS = ("name", "event", "dates")
 _FILL_IN = re.compile(r"\{([^{}\s]*)\}")
@@ -15,17 +14,26 @@ def unknown_fill_ins(text: str) -> list[str]:
     return [name for name in _FILL_IN.findall(text) if name not in FILL_INS]
 
 
+def _dates(start, end) -> str:
+    """ "22-24 februari 2027", without repeating a month or a year."""
+    last = date_format(end, "j F Y")
+    if start == end:
+        return last
+    if start.year != end.year:
+        first = "j F Y"
+    elif start.month != end.month:
+        first = "j F"
+    else:
+        return f"{start.day}\u2013{last}"
+    return f"{date_format(start, first)} \u2013 {last}"
+
+
 def fill_in(text: str, event, *, name: str, locale: str) -> str:
     with translation.override(locale):
-        start, end = (
-            date_format(d, "j F Y") for d in (event.start_date, event.end_date)
-        )
         values = {
             "name": name,
             "event": event.name,
-            "dates": start
-            if start == end
-            else _("%(start)s to %(end)s") % {"start": start, "end": end},
+            "dates": _dates(event.start_date, event.end_date),
         }
     return _FILL_IN.sub(lambda m: values.get(m[1], m[0]), text)
 

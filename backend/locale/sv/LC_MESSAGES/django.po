@@ -2922,10 +2922,6 @@ msgstr "%(field)s: ett val i filtret finns inte längre."
 msgid "%(first)s or %(last)s"
 msgstr "%(first)s eller %(last)s"
 
-#, python-format
-msgid "%(start)s to %(end)s"
-msgstr "%(start)s till %(end)s"
-
 msgid ", and who "
 msgstr ", och som "
 
@@ -3000,7 +2996,7 @@ msgid "The filter uses something that no longer exists."
 msgstr "Filtret använder något som inte finns längre."
 
 msgid "The mail server refused it"
-msgstr "Mejlservern tog inte emot det"
+msgstr "Mailservern tog inte emot det"
 
 msgid "The mailout has been sent and cannot be changed."
 msgstr "Utskicket är skickat och går inte att ändra."

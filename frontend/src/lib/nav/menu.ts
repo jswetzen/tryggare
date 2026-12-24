@@ -44,6 +44,7 @@ export const MENU: MenuGroup[] = [
     id: 'registrations',
     items: [
       { id: 'roster', href: '/roster', permission: PERMISSION.viewRoster },
+      { id: 'mailouts', href: '/mailouts', permission: PERMISSION.viewMailouts },
       { id: 'bookings', admin: '/admin/registrations/registration/', permission: 'registrations.view_registration' },
       { id: 'payments', admin: '/admin/registrations/payment/', permission: 'registrations.view_payment' },
       { id: 'families', admin: '/admin/families/family/', permission: 'families.view_family' },

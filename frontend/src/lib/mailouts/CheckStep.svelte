@@ -1,0 +1,107 @@
+<script lang="ts">
+  /** The last look: who, the mail as one of them gets it, a test, and the send button. */
+  import { t } from 'svelte-i18n';
+  import { Button, Input } from '$lib/components/ui';
+  import AudienceSummary from './AudienceSummary.svelte';
+  import BlockedNotice from './BlockedNotice.svelte';
+  import { fullName, mailoutApi, type Preview } from './mailouts';
+
+  interface Props {
+    draftId: string;
+    preview: Preview;
+    sending: boolean;
+    error: string;
+    onexample: (email: string) => void;
+    onsend: () => void;
+  }
+
+  let { draftId, preview, sending, error, onexample, onsend }: Props = $props();
+
+  let testTo = $state('');
+  let testing = $state(false);
+  let testError = $state('');
+  let testedTo = $state('');
+
+  async function sendTest(event: SubmitEvent) {
+    event.preventDefault();
+    const to = testTo.trim();
+    testedTo = testError = '';
+    if (!/^\S+@\S+\.\S+$/.test(to)) {
+      testError = $t('mailouts.check.testInvalid');
+      document.getElementById('test-to')?.focus();
+      return;
+    }
+    testing = true;
+    try {
+      await mailoutApi.test(draftId, to);
+      testedTo = to;
+    } catch {
+      testError = $t('mailouts.check.testError');
+    } finally {
+      testing = false;
+    }
+  }
+</script>
+
+<AudienceSummary audience={preview} />
+
+{#if preview.example}
+  <div>
+    <label for="example" class="block font-semibold mb-1.5">{$t('mailouts.check.example')}</label>
+    <select
+      id="example"
+      value={preview.example.to}
+      onchange={(event) => onexample(event.currentTarget.value)}
+      class="w-full min-h-12 rounded-input border-neutral-400 bg-white focus:ring-2 focus:ring-primary-500 focus:border-primary-600"
+    >
+      {#each preview.reachable as person (person.email)}
+        <option value={person.email}>{fullName(person)}</option>
+      {/each}
+    </select>
+  </div>
+  <div class="rounded-button border border-neutral-300 bg-white break-words">
+    <div class="px-4 py-3 border-b border-neutral-200">
+      <p class="text-sm text-neutral-600">{$t('mailouts.check.to', { values: { email: preview.example.to } })}</p>
+      <p class="font-semibold">{preview.example.subject}</p>
+    </div>
+    <p class="p-4 whitespace-pre-wrap" data-testid="example-body">{preview.example.body}</p>
+  </div>
+{/if}
+
+{#if preview.blocked}
+  <BlockedNotice reason={preview.blocked} />
+{:else}
+  <form onsubmit={sendTest} novalidate class="pt-4 space-y-3 border-t border-neutral-200">
+    <Input
+      id="test-to"
+      type="email"
+      size="lg"
+      label={$t('mailouts.check.testTo')}
+      placeholder={$t('mailouts.check.testPlaceholder')}
+      bind:value={testTo}
+    />
+    <Button type="submit" variant="ghost" fullWidth class="min-h-12 border border-neutral-400" loading={testing}>
+      {$t('mailouts.check.testSend')}
+    </Button>
+    {#if testError}<p role="alert" class="font-semibold text-danger-700">{testError}</p>{/if}
+    {#if testedTo}
+      <p role="status" class="px-3.5 py-2.5 rounded-button bg-success-100 text-success-800 font-semibold break-words">
+        {$t('mailouts.check.testSent', { values: { email: testedTo } })}
+      </p>
+    {/if}
+  </form>
+{/if}
+
+<div class="pt-4 space-y-2 border-t border-neutral-200">
+  {#if error}<p role="alert" class="font-semibold text-danger-700">{error}</p>{/if}
+  <Button
+    fullWidth
+    class="min-h-12"
+    loading={sending}
+    disabled={preview.blocked !== null || preview.addresses === 0}
+    onclick={onsend}
+  >
+    {$t('mailouts.check.send', { values: { count: preview.addresses } })}
+  </Button>
+  <p class="text-sm text-neutral-600">{$t('mailouts.check.noUndo')}</p>
+</div>

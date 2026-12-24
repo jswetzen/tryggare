@@ -1,7 +1,7 @@
 """Mailouts: who the filter picks, that nobody is mailed twice or by mistake."""
 
 import smtplib
-from datetime import timedelta
+from datetime import date, timedelta
 from decimal import Decimal
 from importlib import import_module
 from unittest.mock import patch
@@ -38,6 +38,7 @@ from registrations.models import (
 from . import audience
 from .models import Mailout, MailoutRecipient, SavedFilter
 from .sending import run_mailouts
+from .text import fill_in
 
 S = Registration.Status
 R = MailoutRecipient.Status
@@ -325,6 +326,20 @@ class SendingTests(MailoutTestCase):
             {"Bergförälder": "sent", "Utanförälder": "no_address"},
         )
         self.assertTrue(AuditLog.objects.filter(action="mailout_sent").exists())
+
+    def test_dates_do_not_repeat_themselves(self):
+        for start, end, expected in (
+            (date(2027, 2, 22), date(2027, 2, 22), "22 februari 2027"),
+            (date(2027, 2, 22), date(2027, 2, 24), "22\u201324 februari 2027"),
+            (date(2027, 2, 27), date(2027, 3, 1), "27 februari \u2013 1 mars 2027"),
+            (
+                date(2027, 12, 30),
+                date(2028, 1, 2),
+                "30 december 2027 \u2013 2 januari 2028",
+            ),
+        ):
+            event = Event(name="X", start_date=start, end_date=end)
+            self.assertEqual(fill_in("{dates}", event, name="", locale="sv"), expected)
 
     def test_cannot_be_sent_twice_or_changed_after(self):
         self.registered("Berg")

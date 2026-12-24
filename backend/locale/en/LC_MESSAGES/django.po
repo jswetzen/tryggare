@@ -2898,10 +2898,6 @@ msgstr "%(field)s: a choice in the filter no longer exists."
 msgid "%(first)s or %(last)s"
 msgstr "%(first)s or %(last)s"
 
-#, python-format
-msgid "%(start)s to %(end)s"
-msgstr "%(start)s to %(end)s"
-
 msgid ", and who "
 msgstr ", and who "
 
