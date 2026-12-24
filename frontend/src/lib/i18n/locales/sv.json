@@ -40,7 +40,8 @@
       "roles": "Roller",
       "printers": "Skrivare",
       "auditLog": "Händelselogg",
-      "allAdmin": "Hela Django admin"
+      "allAdmin": "Hela Django admin",
+      "mailProviders": "Mailleverantörer"
     }
   },
   "roster": {
@@ -1209,8 +1210,8 @@
     "brokenFilter": "Filtret går inte att visa, för något i det har tagits bort.",
     "blocked": {
       "title": "Utskick kan inte skickas än",
-      "not_configured": "Ingen mailserver är inställd. Den som driftar Tryggare behöver lägga till en. Du kan förbereda utskick så länge.",
-      "bulk_not_allowed": "Mailservern är inte godkänd för utskick till många. Den som driftar Tryggare behöver välja en server som tillåter det. Du kan förbereda utskick så länge."
+      "not_configured": "Ingen mailleverantör är vald för utskick. En administratör kan välja en under Inställningar, Mailleverantörer. Du kan förbereda utskick så länge.",
+      "bulk_not_allowed": "Mailleverantören är inte godkänd för utskick till många. En administratör kan ändra det under Inställningar, Mailleverantörer. Du kan förbereda utskick så länge."
     },
     "edit": "Ändra",
     "editLabel": "Ändra: {step}",

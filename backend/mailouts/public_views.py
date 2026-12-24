@@ -2,7 +2,6 @@
 
 import json
 
-from django.conf import settings
 from django.http import Http404, HttpResponse, HttpResponseForbidden
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_exempt
@@ -62,11 +61,11 @@ class UnsubscribePage(TemplateView):
 @csrf_exempt
 @require_POST
 def lettermint_webhook(request):
-    secret = settings.LETTERMINT_WEBHOOK_SECRET
-    if not secret:
+    secrets = lettermint.webhook_secrets()
+    if not secrets:
         raise Http404
     signature = request.headers.get("X-Lettermint-Signature", "")
-    if not lettermint.is_genuine(request.body, signature, secret):
+    if not any(lettermint.is_genuine(request.body, signature, s) for s in secrets):
         return HttpResponseForbidden()
     try:
         payload = json.loads(request.body)

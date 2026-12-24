@@ -32,31 +32,19 @@ services:
       - DEMO_MODE=${DEMO_MODE:-false}
       - SEED_DEMO_DATA=${SEED_DEMO_DATA:-false}
       - SEED_DEMO_RESET=${SEED_DEMO_RESET:-false}
-      # Email (SMTP) — optional, see notifications/providers.py. Leave
-      # EMAIL_HOST blank only with DEMO_MODE=true or EMAIL_DISABLED_ACK=true
-      # set below, or this deployment refuses to start (notifications/apps.py).
-      - EMAIL_PROVIDER=${EMAIL_PROVIDER:-smtp}
+      # Creates the first mail provider, at a start where there is none; after
+      # that Django admin decides (notifications/seeding.py).
       - EMAIL_HOST=${EMAIL_HOST:-}
       - EMAIL_PORT=${EMAIL_PORT:-587}
       - EMAIL_HOST_USER=${EMAIL_HOST_USER:-}
       - EMAIL_HOST_PASSWORD=${EMAIL_HOST_PASSWORD:-}
       - EMAIL_USE_TLS=${EMAIL_USE_TLS:-true}
       - DEFAULT_FROM_EMAIL=${DEFAULT_FROM_EMAIL:-}
-      # Mailouts; see .env.prod.example
       - EMAIL_ALLOWS_BULK=${EMAIL_ALLOWS_BULK:-false}
-      - MAILOUT_EMAIL_HOST=${MAILOUT_EMAIL_HOST:-}
-      - MAILOUT_EMAIL_PORT=${MAILOUT_EMAIL_PORT:-587}
-      - MAILOUT_EMAIL_HOST_USER=${MAILOUT_EMAIL_HOST_USER:-}
-      - MAILOUT_EMAIL_HOST_PASSWORD=${MAILOUT_EMAIL_HOST_PASSWORD:-}
-      - MAILOUT_EMAIL_USE_TLS=${MAILOUT_EMAIL_USE_TLS:-true}
-      - MAILOUT_FROM_EMAIL=${MAILOUT_FROM_EMAIL:-}
-      - MAILOUT_EMAIL_ALLOWS_BULK=${MAILOUT_EMAIL_ALLOWS_BULK:-false}
-      - LETTERMINT_TOKEN=${LETTERMINT_TOKEN:-}
-      - LETTERMINT_WEBHOOK_SECRET=${LETTERMINT_WEBHOOK_SECRET:-}
       - MAILOUT_SEND_LIMIT_MAX=${MAILOUT_SEND_LIMIT_MAX:-200}
       - MAILOUT_SEND_LIMIT_WINDOW_HOURS=${MAILOUT_SEND_LIMIT_WINDOW_HOURS:-4}
-      # Explicit "yes, I really am running this without email" acknowledgement
-      # (see notifications/apps.py). Never default this to true.
+      # Silences the error logged while no provider carries registration mail.
+      # Never default this to true.
       - EMAIL_DISABLED_ACK=${EMAIL_DISABLED_ACK:-false}
     ports:
       - "${WEB_HOST_PORT:-8080}:8000"

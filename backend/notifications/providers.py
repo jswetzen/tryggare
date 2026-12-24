@@ -10,8 +10,8 @@ SMTP relay (the first real provider):
 - This path is for transactional mail only (confirmations, receipts,
   consent-renewal notices). Simply's terms of service prohibit
   newsletters/bulk mail through smtp.simply.com and cap volume around
-  300 messages/4h — a bulk/marketing sender needs an entirely different
-  provider, not just a different call site.
+  300 messages/4h — mailouts go through bulk.py, and only through a provider
+  marked as allowing it.
 """
 
 from __future__ import annotations
@@ -21,7 +21,6 @@ from datetime import timedelta
 from typing import Protocol
 
 from django.conf import settings
-from django.core.exceptions import ImproperlyConfigured
 from django.core.mail import send_mail
 from django.utils import timezone
 
@@ -56,7 +55,10 @@ def can_send_in_bulk() -> bool:
 
 
 class SmtpProvider:
-    """Sends via Django's SMTP email backend, configured from EMAIL_* settings."""
+    """Sends through one MailProvider row, over SMTP."""
+
+    def __init__(self, provider):
+        self.provider = provider
 
     def send(self, to: str, subject: str, body: str) -> bool:
         from .models import EmailSendLog
@@ -79,8 +81,9 @@ class SmtpProvider:
         send_mail(
             subject=subject,
             message=body,
-            from_email=settings.DEFAULT_FROM_EMAIL or None,
+            from_email=self.provider.sender or None,
             recipient_list=[to],
+            connection=self.provider.connection(),
         )
         EmailSendLog.objects.create()
         return True
@@ -114,7 +117,7 @@ class DisabledProvider:
     """No-op provider for an *unconfigured* (non-demo) deployment.
 
     This is the production-safety fallback: DEMO_MODE is off but no
-    EMAIL_HOST was set. Unlike NullProvider, this must never log the body —
+    MailProvider carries registration mail. Unlike NullProvider, this must never log the body —
     it may contain a verification/payment link with a live, unguessable
     token, and logs are not a place that data belongs. We log only enough
     for an operator to notice and diagnose the drop: recipient and subject,
@@ -123,46 +126,23 @@ class DisabledProvider:
 
     def send(self, to: str, subject: str, body: str) -> bool:
         logger.error(
-            "Email is not configured (EMAIL_HOST is unset) and DEMO_MODE is "
-            "off; dropping message instead of sending it. To: %s Subject: %s "
-            "Set EMAIL_HOST (and related EMAIL_* settings) to enable sending, "
-            "or set EMAIL_DISABLED_ACK=true to confirm this deployment is "
-            "deliberately running without email.",
+            "No mail provider is used for registration mail; dropping message "
+            "instead of sending it. To: %s Subject: %s Add one in Django admin "
+            "under Mail providers.",
             to,
             subject,
         )
         return False
 
 
-_PROVIDERS: dict[str, type[NotificationProvider]] = {
-    "smtp": SmtpProvider,
-}
-
-
 def get_provider() -> NotificationProvider:
-    """
-    Dispatches to the right provider for the deployment's state. Two distinct
-    no-op states are kept explicit rather than conflated:
+    """What carries registration mail right now. Two distinct no-op states are
+    kept apart: DEMO_MODE is deliberate and logs the full body (NullProvider);
+    a deployment where none is chosen in Django admin does not
+    (DisabledProvider)."""
+    from .models import MailProvider
 
-    - DEMO_MODE: deliberate, logs the full body (see NullProvider).
-    - EMAIL_HOST unset (and not DEMO_MODE): treated as "email not configured
-      for this deployment" — see DisabledProvider, which does not log the
-      body/token. (Startup-time loud-refusal for this state lives in
-      NotificationsConfig.ready(), gated by EMAIL_DISABLED_ACK.)
-
-    Otherwise dispatches on EMAIL_PROVIDER; an unrecognised value fails
-    loudly here rather than silently falling back to a no-op.
-    """
     if settings.DEMO_MODE:
         return NullProvider()
-    if not settings.EMAIL_HOST:
-        return DisabledProvider()
-
-    try:
-        provider_cls = _PROVIDERS[settings.EMAIL_PROVIDER]
-    except KeyError:
-        raise ImproperlyConfigured(
-            f"Unknown EMAIL_PROVIDER {settings.EMAIL_PROVIDER!r}; "
-            f"expected one of {sorted(_PROVIDERS)}."
-        ) from None
-    return provider_cls()
+    provider = MailProvider.objects.filter(for_registrations=True).first()
+    return SmtpProvider(provider) if provider else DisabledProvider()

@@ -40,7 +40,8 @@
       "roles": "Roles",
       "printers": "Printers",
       "auditLog": "Audit log",
-      "allAdmin": "All of Django admin"
+      "allAdmin": "All of Django admin",
+      "mailProviders": "Mail providers"
     }
   },
   "roster": {
@@ -1209,8 +1210,8 @@
     "brokenFilter": "The filter can't be shown, because something in it has been deleted.",
     "blocked": {
       "title": "Mailouts can't be sent yet",
-      "not_configured": "No mail server is set up. Whoever runs Tryggare needs to add one. You can prepare mailouts in the meantime.",
-      "bulk_not_allowed": "The mail server is not approved for mail to many people. Whoever runs Tryggare needs to choose one that allows it. You can prepare mailouts in the meantime."
+      "not_configured": "No mail provider is chosen for mailouts. An administrator can choose one under Settings, Mail providers. You can prepare mailouts in the meantime.",
+      "bulk_not_allowed": "The mail provider is not approved for mail to many. An administrator can change that under Settings, Mail providers. You can prepare mailouts in the meantime."
     },
     "edit": "Change",
     "editLabel": "Change: {step}",

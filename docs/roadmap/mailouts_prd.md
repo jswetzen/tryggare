@@ -356,5 +356,18 @@ Changed when Lettermint was added, after the product owner asked for unsubscribi
 - The whole mail is in the language staff used while writing it, not the one each
   family registered in.
 
+Moved to Django admin at the product owner's request:
+
+- **Mail providers are rows in Django admin** ("Mailleverantörer"), for
+  registration mail as well as mailouts. "Allows bulk mail" is set per provider.
+  One provider carries registration mail and one the mailouts, possibly the same.
+- `EMAIL_*` in the environment only creates the first one, at a start where there
+  is none. Later changes there have no effect.
+- Passwords, tokens and webhook secrets are encrypted with a key from
+  `SECRET_KEY` and never shown again. A new `SECRET_KEY` means typing them again.
+- A deployment without a provider now starts and logs an error, since the
+  provider is added in the admin. It used to refuse to start.
+- Only superusers can open the page, as with the AI provider.
+
 Not built yet: requiring an email when staff add a family (open question 6).
 Lettermint has not been tried with a real account.

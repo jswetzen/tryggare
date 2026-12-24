@@ -1,26 +1,21 @@
 """Sending mailouts: one text to many people, through a server that allows it.
 
 Kept apart from providers.py, which carries the mail somebody is waiting for.
-Mailouts may use their own server (MAILOUT_EMAIL_*), always have their own send
-limit, and are refused outright unless the server is declared to allow bulk
-mail. Everything sent as a mailout counts as bulk, however few the recipients.
+Mailouts may use their own provider, always have their own send limit, and are
+refused outright unless the provider is marked as allowing bulk mail. Everything sent as a mailout counts as bulk, however few the recipients.
 """
 
 import logging
 import smtplib
-from dataclasses import dataclass
 from datetime import timedelta
 
 from django.conf import settings
-from django.core.mail import EmailMessage, get_connection
+from django.core.mail import EmailMessage
 from django.utils import timezone
 
-from .models import EmailSendLog
+from .models import EmailSendLog, MailProvider
 
 logger = logging.getLogger(__name__)
-
-# Their terms forbid bulk mail, so the setting cannot switch it on by mistake.
-FORBIDDEN_HOSTS = ("simply.com",)
 
 NOT_CONFIGURED = "not_configured"
 BULK_NOT_ALLOWED = "bulk_not_allowed"
@@ -38,64 +33,18 @@ class OutcomeUnknown(Exception):
     """The connection broke mid-message: it may have been delivered."""
 
 
-@dataclass(frozen=True)
-class BulkServer:
-    host: str
-    port: int
-    username: str
-    password: str
-    use_tls: bool
-    sender: str
-    allows_bulk: bool
-    lettermint_route: str = ""
-
-
-def bulk_server() -> BulkServer:
-    """Lettermint if it is set up, else the mailouts' own server, else the
-    deployment's own."""
-    if settings.LETTERMINT_TOKEN:
-        return BulkServer(
-            host="smtp.lettermint.co",
-            port=587,
-            username="lettermint",
-            password=settings.LETTERMINT_TOKEN,
-            use_tls=True,
-            sender=settings.MAILOUT_FROM_EMAIL or settings.DEFAULT_FROM_EMAIL,
-            allows_bulk=True,
-            lettermint_route=settings.LETTERMINT_ROUTE,
-        )
-    if settings.MAILOUT_EMAIL_HOST:
-        return BulkServer(
-            host=settings.MAILOUT_EMAIL_HOST,
-            port=settings.MAILOUT_EMAIL_PORT,
-            username=settings.MAILOUT_EMAIL_HOST_USER,
-            password=settings.MAILOUT_EMAIL_HOST_PASSWORD,
-            use_tls=settings.MAILOUT_EMAIL_USE_TLS,
-            sender=settings.MAILOUT_FROM_EMAIL or settings.DEFAULT_FROM_EMAIL,
-            allows_bulk=settings.MAILOUT_EMAIL_ALLOWS_BULK,
-        )
-    return BulkServer(
-        host=settings.EMAIL_HOST,
-        port=settings.EMAIL_PORT,
-        username=settings.EMAIL_HOST_USER,
-        password=settings.EMAIL_HOST_PASSWORD,
-        use_tls=settings.EMAIL_USE_TLS,
-        sender=settings.DEFAULT_FROM_EMAIL,
-        allows_bulk=settings.EMAIL_ALLOWS_BULK,
-    )
+def bulk_provider() -> MailProvider | None:
+    return MailProvider.objects.filter(for_mailouts=True).first()
 
 
 def blocked_reason() -> str | None:
     """Why no mailout can be sent from this deployment, or None."""
     if settings.DEMO_MODE:
         return None
-    server = bulk_server()
-    if not server.host:
+    provider = bulk_provider()
+    if provider is None:
         return NOT_CONFIGURED
-    host = server.host.lower().rstrip(".")
-    if not server.allows_bulk or any(
-        host == name or host.endswith(f".{name}") for name in FORBIDDEN_HOSTS
-    ):
+    if not provider.allows_bulk or provider.forbids_bulk:
         return BULK_NOT_ALLOWED
     return None
 
@@ -112,7 +61,7 @@ class BulkSender:
     """One connection, reused for a run of mails. Use as a context manager."""
 
     def __init__(self):
-        self.server = bulk_server()
+        self.provider = bulk_provider()
         self.connection = None
 
     def __enter__(self):
@@ -131,14 +80,7 @@ class BulkSender:
 
     def _open(self):
         if self.connection is None:
-            connection = get_connection(
-                host=self.server.host,
-                port=self.server.port,
-                username=self.server.username,
-                password=self.server.password,
-                use_tls=self.server.use_tls,
-                timeout=settings.EMAIL_TIMEOUT,
-            )
+            connection = self.provider.connection()
             connection.open()
             self.connection = connection
         return self.connection
@@ -149,8 +91,9 @@ class BulkSender:
             "List-Unsubscribe": f"<{unsubscribe}>",
             "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
         }
-        if self.server.lettermint_route:
-            headers["X-Lettermint-Route"] = self.server.lettermint_route
+        if self.provider.kind == MailProvider.Kind.LETTERMINT:
+            if self.provider.bulk_route:
+                headers["X-Lettermint-Route"] = self.provider.bulk_route
             if reference:
                 headers["X-LM-Metadata-recipient"] = reference
         return headers
@@ -184,7 +127,7 @@ class BulkSender:
         message = EmailMessage(
             subject=subject,
             body=body,
-            from_email=self.server.sender or None,
+            from_email=self.provider.sender or None,
             to=[to],
             headers=self._headers(unsubscribe, reference),
             connection=connection,

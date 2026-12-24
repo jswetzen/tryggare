@@ -6,14 +6,20 @@ Every change here can be made twice, so a report sent again does no harm.
 
 import hashlib
 import hmac
+import logging
 import re
 import time
 from uuid import UUID
 
 from django.db.models import Q
 
+from notifications.models import MailProvider
+from notifications.secrets import SecretUnreadable
+
 from . import optout
 from .models import MailoutRecipient
+
+logger = logging.getLogger(__name__)
 
 TOLERANCE_SECONDS = 300
 _SIGNATURE = re.compile(r"t=(\d{1,12}),v1=([0-9a-f]{64})")
@@ -23,6 +29,18 @@ Reason = MailoutRecipient.Reason
 
 NOT_DELIVERED = {"message.hard_bounced", "message.failed", "message.suppressed"}
 WANTS_NO_MORE = {"message.unsubscribed", "message.spam_complaint"}
+
+
+def webhook_secrets() -> list[str]:
+    secrets = []
+    for provider in MailProvider.objects.filter(
+        kind=MailProvider.Kind.LETTERMINT, webhook_secret_encrypted__isnull=False
+    ):
+        try:
+            secrets.append(provider.webhook_secret())
+        except SecretUnreadable:
+            logger.error("%s: the webhook secret cannot be read", provider)
+    return secrets
 
 
 def is_genuine(body: bytes, signature: str, secret: str) -> bool:

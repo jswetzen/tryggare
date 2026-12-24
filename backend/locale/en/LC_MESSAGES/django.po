@@ -3071,3 +3071,123 @@ msgstr "Has said no to mailouts"
 #, python-format
 msgid "You get this because you are registered for %(event)s. Here you can say no to more mailouts, without affecting your registration:"
 msgstr "You get this because you are registered for %(event)s. Here you can say no to more mailouts, without affecting your registration:"
+
+msgid "Add a webhook to this address in Lettermint to see bounces in the result of a mailout. Choose the events hard_bounced, failed, suppressed, spam_complaint and unsubscribed."
+msgstr "Add a webhook to this address in Lettermint to see bounces in the result of a mailout. Choose the events hard_bounced, failed, suppressed, spam_complaint and unsubscribed."
+
+msgid "Allows bulk mail"
+msgstr "Allows bulk mail"
+
+msgid "Confirmations, payment and consent. Replaces the provider used now."
+msgstr "Confirmations, payment and consent. Replaces the provider used now."
+
+msgid "Encrypted connection (STARTTLS)"
+msgstr "Encrypted connection (STARTTLS)"
+
+msgid "For example info@example.com. The provider must be allowed to send from that domain."
+msgstr "For example info@example.com. The provider must be allowed to send from that domain."
+
+msgid "Login"
+msgstr "Login"
+
+msgid "Mail provider"
+msgstr "Mail provider"
+
+msgid "Mail providers"
+msgstr "Mail providers"
+
+msgid "Mail server (SMTP)"
+msgstr "Mail server (SMTP)"
+
+#, python-format
+msgid "Mail through %(name)s works."
+msgstr "Mail through %(name)s works."
+
+msgid "Mail to many at an event. Replaces the provider used now."
+msgstr "Mail to many at an event. Replaces the provider used now."
+
+msgid "Mailouts are only sent while this is on. Read the provider's terms first. Lettermint allows it, Simply.com does not."
+msgstr "Mailouts are only sent while this is on. Read the provider's terms first. Lettermint allows it, Simply.com does not."
+
+msgid "Needed to log in to the server."
+msgstr "Needed to log in to the server."
+
+msgid "No mail is sent in demo mode."
+msgstr "No mail is sent in demo mode."
+
+msgid "No provider is used for registration mail, so none is sent."
+msgstr "No provider is used for registration mail, so none is sent."
+
+msgid "Nothing is stored."
+msgstr "Nothing is stored."
+
+msgid "Password or API token"
+msgstr "Password or API token"
+
+msgid "Port"
+msgstr "Port"
+
+msgid "Route for mailouts"
+msgstr "Route for mailouts"
+
+#, python-format
+msgid "Saved, but the test was not sent: %(error)s"
+msgstr "Saved, but the test was not sent: %(error)s"
+
+msgid "Saved, but the test was not sent: the send limit is reached."
+msgstr "Saved, but the test was not sent: the send limit is reached."
+
+msgid "Send a test to"
+msgstr "Send a test to"
+
+msgid "Sender"
+msgstr "Sender"
+
+msgid "Sent through this provider when you save."
+msgstr "Sent through this provider when you save."
+
+msgid "Server"
+msgstr "Server"
+
+msgid "Stored, and never shown again. Leave empty to keep it."
+msgstr "Stored, and never shown again. Leave empty to keep it."
+
+msgid "Test"
+msgstr "Test"
+
+msgid "Test from Tryggare"
+msgstr "Test from Tryggare"
+
+msgid "The route's short name in Lettermint."
+msgstr "The route's short name in Lettermint."
+
+#, python-format
+msgid "The test was sent to %(to)s."
+msgstr "The test was sent to %(to)s."
+
+msgid "This provider's terms forbid bulk mail."
+msgstr "This provider's terms forbid bulk mail."
+
+msgid "Type it again for the new server."
+msgstr "Type it again for the new server."
+
+msgid "Use for mailouts"
+msgstr "Use for mailouts"
+
+msgid "Use for registration mail"
+msgstr "Use for registration mail"
+
+msgid "Used for"
+msgstr "Used for"
+
+msgid "Webhook address"
+msgstr "Webhook address"
+
+msgid "Webhook secret"
+msgstr "Webhook secret"
+
+msgid "What is stored can no longer be read. Type it in again."
+msgstr "What is stored can no longer be read. Type it in again."
+
+msgid "Write the server's address."
+msgstr "Write the server's address."

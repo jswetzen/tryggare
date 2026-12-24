@@ -10,6 +10,7 @@ from importlib import import_module
 from unittest.mock import patch
 
 from django.core import mail
+from django.core.mail import get_connection
 from django.test import Client, TestCase, override_settings
 from django.utils import timezone, translation
 from rest_framework.test import APIClient
@@ -28,9 +29,9 @@ from events.models import (
 )
 from families.dsar import build_family_export, family_export_to_csv, scrub_family
 from families.models import Child, Family, Parent
-from notifications import bulk
-from notifications.models import EmailSendLog
+from notifications.models import EmailSendLog, MailProvider
 from notifications.providers import can_send_in_bulk
+from notifications.testing import mail_provider, with_mail
 from registrations.models import (
     Payment,
     PaymentEvent,
@@ -46,15 +47,7 @@ from .text import fill_in
 S = Registration.Status
 R = MailoutRecipient.Status
 
-BULK = override_settings(
-    DEMO_MODE=False,
-    EMAIL_HOST="smtp.example.com",
-    EMAIL_ALLOWS_BULK=True,
-    MAILOUT_EMAIL_HOST="",
-    LETTERMINT_TOKEN="",
-    DEFAULT_FROM_EMAIL="info@example.com",
-    EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend",
-)
+BULK = with_mail(allows_bulk=True)
 SEND = "django.core.mail.backends.locmem.EmailBackend.send_messages"
 OPEN = "django.core.mail.backends.locmem.EmailBackend.open"
 
@@ -263,7 +256,8 @@ class AudienceTests(MailoutTestCase):
         response = self.api.get(f"/api/mailout-filters/{saved.pk}/")
         self.assertIsNone(response.data["sentence"])
         self.assertEqual(self.post(mailout, "preview").status_code, 400)
-        with BULK:
+        mail_provider(allows_bulk=True)
+        with self.settings(DEMO_MODE=False):
             response = self.post(mailout, "send", {"token": "x"})
         self.assertEqual(response.status_code, 400)
         self.assertEqual(mailout.recipients.count(), 0)
@@ -487,32 +481,31 @@ class SendingTests(MailoutTestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn("Hej Kim!", mail.outbox[0].body)
 
-    def test_lettermint_and_other_separate_servers(self):
+    def test_the_mailouts_own_provider(self):
         self.registered("Berg")
-        own = {"EMAIL_ALLOWS_BULK": False, "MAILOUT_FROM_EMAIL": "ut@example.com"}
-        for settings, host, route in (
-            ({"LETTERMINT_TOKEN": "t"}, "smtp.lettermint.co", "broadcast"),
-            (
-                {
-                    "MAILOUT_EMAIL_HOST": "smtp.other.example",
-                    "MAILOUT_EMAIL_ALLOWS_BULK": True,
-                },
-                "smtp.other.example",
-                None,
-            ),
+        self.mail_provider.for_mailouts = False
+        self.mail_provider.save()
+        for fields, server, route in (
+            ({"kind": "lettermint"}, "smtp.lettermint.co", "broadcast"),
+            ({"host": "smtp.other.example"}, "smtp.other.example", None),
         ):
             mail.outbox.clear()
+            mail_provider(
+                sender="ut@example.com",
+                allows_bulk=True,
+                for_registrations=False,
+                **fields,
+            )
             with (
-                self.subTest(host),
-                override_settings(**own, **settings),
+                self.subTest(server),
                 patch(
-                    "notifications.bulk.get_connection", wraps=bulk.get_connection
+                    "notifications.models.get_connection", wraps=get_connection
                 ) as opened,
             ):
                 mailout = self.draft()
                 self.send(mailout)
                 run_mailouts()
-                self.assertEqual(opened.call_args.kwargs["host"], host)
+                self.assertEqual(opened.call_args.kwargs["host"], server)
                 sent = mail.outbox[0]
                 self.assertEqual(sent.from_email, "ut@example.com")
                 self.assertEqual(sent.extra_headers.get("X-Lettermint-Route"), route)
@@ -524,22 +517,25 @@ class SendingTests(MailoutTestCase):
     def test_bulk_is_refused_unless_allowed_and_always_through_simply(self):
         self.registered("Berg")
         mailout = self.draft()
-        for settings, code in (
-            ({"EMAIL_ALLOWS_BULK": False}, "bulk_not_allowed"),
-            ({"EMAIL_HOST": "smtp.simply.com"}, "bulk_not_allowed"),
-            ({"EMAIL_HOST": "SMTP.Simply.com."}, "bulk_not_allowed"),
-            ({"EMAIL_HOST": ""}, "not_configured"),
+        rows = MailProvider.objects.filter(pk=self.mail_provider.pk)
+        for change, code in (
+            ({"allows_bulk": False}, "bulk_not_allowed"),
+            ({"host": "smtp.simply.com"}, "bulk_not_allowed"),
+            ({"host": "SMTP.Simply.com."}, "bulk_not_allowed"),
+            ({"for_mailouts": False}, "not_configured"),
         ):
-            with self.subTest(settings), override_settings(**settings):
+            with self.subTest(change):
+                rows.update(**change)
                 self.assertEqual(self.post(mailout, "preview").data["blocked"], code)
                 self.assertEqual(self.send(mailout).data["code"], code)
                 self.assertEqual(
                     self.post(mailout, "test", {"to": "a@b.se"}).data["code"], code
                 )
+                self.mail_provider.save()
         # Switched off after sending began: what waits stays unsent.
         self.send(mailout)
-        with override_settings(EMAIL_ALLOWS_BULK=False):
-            run_mailouts()
+        rows.update(allows_bulk=False)
+        run_mailouts()
         self.assertEqual(mail.outbox, [])
 
 
@@ -751,11 +747,12 @@ class UnsubscribeTests(MailoutTestCase):
         self.assertTrue(body.strip().endswith("https://t.example/unsubscribe/\u2026"))
 
 
-@BULK
-@override_settings(LETTERMINT_TOKEN="t", LETTERMINT_WEBHOOK_SECRET="whsec_x")
+@with_mail(kind="lettermint", allows_bulk=True)
 class LettermintReportTests(MailoutTestCase):
     def setUp(self):
         super().setUp()
+        self.mail_provider.set_webhook_secret("whsec_x")
+        self.mail_provider.save()
         self.registered("Berg")
         self.mailout = self.draft()
         self.send(self.mailout)
@@ -817,8 +814,9 @@ class LettermintReportTests(MailoutTestCase):
     def test_only_genuine_and_recent_reports(self):
         self.assertEqual(self.report("message.hard_bounced", secret="other"), 403)
         self.assertEqual(self.report("message.hard_bounced", age=600), 403)
-        with override_settings(LETTERMINT_WEBHOOK_SECRET=""):
-            self.assertEqual(self.report("message.hard_bounced", secret=""), 404)
+        self.mail_provider.set_webhook_secret("")
+        self.mail_provider.save()
+        self.assertEqual(self.report("message.hard_bounced", secret=""), 404)
         self.assertEqual(self.row.status, "sent")
 
 

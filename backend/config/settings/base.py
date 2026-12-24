@@ -289,11 +289,9 @@ HEALTH_CONSENT_NOTICE_VERSION = os.getenv("HEALTH_CONSENT_NOTICE_VERSION", "v2-2
 # scheduler still reads the env var directly; this doesn't replace that.
 DEMO_MODE = os.getenv("DEMO_MODE", "false").lower() == "true"
 
-# Email sending (see notifications/providers.py). Deliberately optional —
-# leaving EMAIL_HOST unset is a supported "no email" deployment mode (e.g.
-# the public demo instance), not a misconfiguration. EMAIL_PROVIDER selects
-# the implementation; "smtp" is the only one that exists today.
-EMAIL_PROVIDER = os.getenv("EMAIL_PROVIDER", "smtp")
+# Mail providers are set up in Django admin. These only create the first one, at
+# a start where there is none (notifications/seeding.py). Afterwards they are not
+# read, so changing them here changes nothing.
 EMAIL_HOST = os.getenv("EMAIL_HOST", "")
 EMAIL_PORT = int(os.getenv("EMAIL_PORT", "587"))
 EMAIL_HOST_USER = os.getenv("EMAIL_HOST_USER", "")
@@ -303,14 +301,10 @@ EMAIL_USE_TLS = os.getenv("EMAIL_USE_TLS", "true").lower() == "true"
 # would otherwise let a retry reclaim the idempotency key mid-request.
 EMAIL_TIMEOUT = int(os.getenv("EMAIL_TIMEOUT", "15"))
 DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", "")
+EMAIL_ALLOWS_BULK = os.getenv("EMAIL_ALLOWS_BULK", "false").lower() == "true"
 
-# Escape hatch for NotificationsConfig.ready()'s startup check (see
-# notifications/apps.py): when DEMO_MODE is off and EMAIL_HOST is unset,
-# that's treated as a misconfigured production deployment and refused at
-# startup. Setting this to true is a deliberate operator acknowledgement —
-# "yes, I really am running this deployment without email" — that boots
-# normally but still logs a loud warning. Never default this to true
-# anywhere; it must be a conscious choice per deployment.
+# Silences the error logged at every start while no provider carries registration
+# mail. It must be a conscious choice per deployment, so never default it to true.
 EMAIL_DISABLED_ACK = os.getenv("EMAIL_DISABLED_ACK", "false").lower() == "true"
 
 # Base URL of the SvelteKit frontend, used to build links sent by email (e.g.
@@ -328,25 +322,8 @@ FRONTEND_BASE_URL = os.getenv("FRONTEND_BASE_URL", "http://localhost:5173")
 EMAIL_SEND_BUDGET_MAX = int(os.getenv("EMAIL_SEND_BUDGET_MAX", "200"))
 EMAIL_SEND_BUDGET_WINDOW_HOURS = int(os.getenv("EMAIL_SEND_BUDGET_WINDOW_HOURS", "4"))
 
-# Mailouts (see notifications/bulk.py). Off until the server they go through is
-# declared to allow bulk mail; many relays forbid it. Without a
-# MAILOUT_EMAIL_HOST they use the EMAIL_* server above.
-EMAIL_ALLOWS_BULK = os.getenv("EMAIL_ALLOWS_BULK", "false").lower() == "true"
-MAILOUT_EMAIL_HOST = os.getenv("MAILOUT_EMAIL_HOST", "")
-MAILOUT_EMAIL_PORT = int(os.getenv("MAILOUT_EMAIL_PORT") or "587")
-MAILOUT_EMAIL_HOST_USER = os.getenv("MAILOUT_EMAIL_HOST_USER", "")
-MAILOUT_EMAIL_HOST_PASSWORD = os.getenv("MAILOUT_EMAIL_HOST_PASSWORD", "")
-MAILOUT_EMAIL_USE_TLS = os.getenv("MAILOUT_EMAIL_USE_TLS", "true").lower() == "true"
-MAILOUT_FROM_EMAIL = os.getenv("MAILOUT_FROM_EMAIL", "")
-MAILOUT_EMAIL_ALLOWS_BULK = (
-    os.getenv("MAILOUT_EMAIL_ALLOWS_BULK", "false").lower() == "true"
-)
-# Lettermint instead of MAILOUT_EMAIL_HOST: a project token with SMTP enabled.
-# The webhook secret switches on /api/webhooks/lettermint/, which reports bounces.
-LETTERMINT_TOKEN = os.getenv("LETTERMINT_TOKEN", "")
-LETTERMINT_ROUTE = os.getenv("LETTERMINT_ROUTE") or "broadcast"
-LETTERMINT_WEBHOOK_SECRET = os.getenv("LETTERMINT_WEBHOOK_SECRET", "")
-# Their own limit, so that a mailout cannot use up the registration mail's.
+# Mailouts (notifications/bulk.py) have their own limit, so that one cannot use up
+# the registration mail's.
 MAILOUT_SEND_LIMIT_MAX = int(os.getenv("MAILOUT_SEND_LIMIT_MAX") or "200")
 MAILOUT_SEND_LIMIT_WINDOW_HOURS = int(
     os.getenv("MAILOUT_SEND_LIMIT_WINDOW_HOURS") or "4"

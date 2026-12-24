@@ -2103,7 +2103,7 @@ msgid "Import Runs"
 msgstr "Importkörningar"
 
 msgid "Notifications"
-msgstr "Utskick"
+msgstr "Mail"
 
 msgid "Token active"
 msgstr "Token aktiv"
@@ -3095,3 +3095,123 @@ msgstr "Har sagt nej till utskick"
 #, python-format
 msgid "You get this because you are registered for %(event)s. Here you can say no to more mailouts, without affecting your registration:"
 msgstr "Du får det här mailet för att du är anmäld till %(event)s. Här kan du säga nej till fler utskick, utan att din anmälan påverkas:"
+
+msgid "Add a webhook to this address in Lettermint to see bounces in the result of a mailout. Choose the events hard_bounced, failed, suppressed, spam_complaint and unsubscribed."
+msgstr "Lägg till en webhook till den här adressen i Lettermint för att se studsar i resultatet av ett utskick. Välj händelserna hard_bounced, failed, suppressed, spam_complaint och unsubscribed."
+
+msgid "Allows bulk mail"
+msgstr "Tillåter massutskick"
+
+msgid "Confirmations, payment and consent. Replaces the provider used now."
+msgstr "Bekräftelser, betalning och samtycke. Ersätter den som används nu."
+
+msgid "Encrypted connection (STARTTLS)"
+msgstr "Krypterad anslutning (STARTTLS)"
+
+msgid "For example info@example.com. The provider must be allowed to send from that domain."
+msgstr "Till exempel info@example.com. Leverantören måste få skicka från den domänen."
+
+msgid "Login"
+msgstr "Inloggning"
+
+msgid "Mail provider"
+msgstr "Mailleverantör"
+
+msgid "Mail providers"
+msgstr "Mailleverantörer"
+
+msgid "Mail server (SMTP)"
+msgstr "Mailserver (SMTP)"
+
+#, python-format
+msgid "Mail through %(name)s works."
+msgstr "Mail via %(name)s fungerar."
+
+msgid "Mail to many at an event. Replaces the provider used now."
+msgstr "Mail till många på ett evenemang. Ersätter den som används nu."
+
+msgid "Mailouts are only sent while this is on. Read the provider's terms first. Lettermint allows it, Simply.com does not."
+msgstr "Utskick skickas bara när det här är på. Läs leverantörens villkor först. Lettermint tillåter det, men inte Simply.com."
+
+msgid "Needed to log in to the server."
+msgstr "Behövs för att logga in på servern."
+
+msgid "No mail is sent in demo mode."
+msgstr "Inga mail skickas i demoläget."
+
+msgid "No provider is used for registration mail, so none is sent."
+msgstr "Ingen leverantör används för mail om anmälningar, så inga sådana skickas."
+
+msgid "Nothing is stored."
+msgstr "Inget är sparat."
+
+msgid "Password or API token"
+msgstr "Lösenord eller API-token"
+
+msgid "Port"
+msgstr "Port"
+
+msgid "Route for mailouts"
+msgstr "Route för utskick"
+
+#, python-format
+msgid "Saved, but the test was not sent: %(error)s"
+msgstr "Sparat, men testet skickades inte: %(error)s"
+
+msgid "Saved, but the test was not sent: the send limit is reached."
+msgstr "Sparat, men testet skickades inte: gränsen för antal mail är nådd."
+
+msgid "Send a test to"
+msgstr "Skicka ett test till"
+
+msgid "Sender"
+msgstr "Avsändare"
+
+msgid "Sent through this provider when you save."
+msgstr "Skickas via den här leverantören när du sparar."
+
+msgid "Server"
+msgstr "Server"
+
+msgid "Stored, and never shown again. Leave empty to keep it."
+msgstr "Sparat, och visas aldrig igen. Lämna tomt för att behålla det."
+
+msgid "Test"
+msgstr "Test"
+
+msgid "Test from Tryggare"
+msgstr "Test från Tryggare"
+
+msgid "The route's short name in Lettermint."
+msgstr "Routens kortnamn i Lettermint."
+
+#, python-format
+msgid "The test was sent to %(to)s."
+msgstr "Testet skickades till %(to)s."
+
+msgid "This provider's terms forbid bulk mail."
+msgstr "Leverantörens villkor förbjuder massutskick."
+
+msgid "Type it again for the new server."
+msgstr "Skriv det igen för den nya servern."
+
+msgid "Use for mailouts"
+msgstr "Använd för utskick"
+
+msgid "Use for registration mail"
+msgstr "Använd för mail om anmälningar"
+
+msgid "Used for"
+msgstr "Används till"
+
+msgid "Webhook address"
+msgstr "Webhookens adress"
+
+msgid "Webhook secret"
+msgstr "Webhookens hemlighet"
+
+msgid "What is stored can no longer be read. Type it in again."
+msgstr "Det som är sparat går inte längre att läsa. Skriv in det igen."
+
+msgid "Write the server's address."
+msgstr "Skriv serverns adress."
