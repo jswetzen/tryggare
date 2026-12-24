@@ -22,6 +22,7 @@
   const PARENT_TEXT_FIELDS = {
     last_name: {
       slug: 'last-name',
+      autocomplete: 'family-name',
       type: 'text',
       label: 'checkin.parentLastName',
       placeholder: 'checkin.parentLastNamePlaceholder',
@@ -29,6 +30,7 @@
     },
     phone: {
       slug: 'phone',
+      autocomplete: 'tel',
       type: 'tel',
       label: 'checkin.parentPhone',
       placeholder: 'register.parentPhonePlaceholder',
@@ -36,6 +38,7 @@
     },
     email: {
       slug: 'email',
+      autocomplete: 'email',
       type: 'email',
       label: 'checkin.parentEmail',
       placeholder: 'checkin.parentEmailPlaceholder',
@@ -101,9 +104,14 @@
   const hasProblem = (id: string) => problems.some((p) => p.id === id);
   const problemMessage = (id: string) => problems.find((p) => p.id === id)?.message ?? null;
 
-  const inputBase = 'w-full px-2 py-1.5 text-sm border rounded-button focus:outline-none focus:ring-2';
+  const inputBase = 'w-full min-h-11 sm:min-h-0 px-2 py-1.5 text-base sm:text-sm border rounded-button focus:outline-none focus:ring-2';
   const okBorder = 'border-neutral-300 focus:ring-primary-500';
   const badBorder = 'border-danger-600 focus:ring-danger-500 focus:border-danger-600';
+
+  // Only the first adult is likely to be the person filling in the form; the
+  // browser would offer that same person's details for everyone else.
+  const autofill = (token: 'given-name' | 'family-name' | 'tel' | 'email') =>
+    index === 0 ? token : 'off';
 
   const required = (key: string) => isFieldRequired(spec, group, key);
   // Förälder 1's first name is only asked for while there is a child to
@@ -160,6 +168,7 @@
     <input
       {id}
       type={f.type}
+      autocomplete={autofill(f.autocomplete)}
       bind:value={row[key]}
       oninput={() => onClearProblem(id)}
       placeholder={$t(f.placeholder)}
@@ -194,6 +203,7 @@
           <input
             id={`parent-first-name-${index}`}
             type="text"
+            autocomplete={autofill('given-name')}
             bind:value={row.first_name}
             oninput={() => {
               onClearProblem(`parent-first-name-${index}`);
@@ -232,7 +242,7 @@
             aria-required={required('relationship_type') ? 'true' : undefined}
             aria-invalid={relationshipMissing ? 'true' : 'false'}
             aria-describedby={relationshipMissing ? `parent-relationship-missing-${index}` : undefined}
-            class={`${inputBase} ${relationshipMissing ? badBorder : okBorder}`}
+            class={`${inputBase} pr-9 ${relationshipMissing ? badBorder : okBorder}`}
             data-testid={`parent-relationship-${index}`}
           >
             <option value="">{$t('register.relationshipPlaceholder')}</option>
@@ -245,7 +255,6 @@
             <p
               id={`parent-relationship-missing-${index}`}
               class="mt-1 text-xs text-danger-700"
-              role="alert"
               data-testid={`parent-relationship-missing-${index}`}
             >
               {$t('register.relationshipRequiredCaption')}
@@ -267,6 +276,7 @@
         <input
           id={`child-${isFirst ? 'first' : 'last'}-name-${index}`}
           type="text"
+          autocomplete="off"
           bind:value={row[nameKey]}
           oninput={() => onClearProblem(`child-info-${index}`)}
           placeholder={$t(isFirst ? 'checkin.childFirstNamePlaceholder' : 'checkin.childLastNamePlaceholder')}
@@ -302,7 +312,7 @@
           }`}
           required={required('birthdate')}
         />
-        <p class="mt-1 text-xs text-neutral-500">{$t('register.birthdateFormatHint')}</p>
+        <p class="mt-1 text-xs text-neutral-600">{$t('register.birthdateFormatHint')}</p>
         {#if row.birthdateRangeInvalid}
           <p
             id={`child-birthdate-invalid-${index}`}

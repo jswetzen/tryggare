@@ -47,10 +47,9 @@ vi.mock('svelte-i18n', () => {
     'checkin.children': 'Children',
     'checkin.childNumber': 'Child {number}',
     'checkin.addAnotherChild': 'Add another child',
-    'checkin.parentInfo': 'Parent info',
-    'checkin.addParent': 'Add parent',
-    'checkin.removeParent': 'Remove parent',
-    'checkin.removeChild': 'Remove child',
+    'register.guardiansHeading': 'Parent info',
+    'register.addGuardian': 'Add parent',
+    'register.removePerson': 'Remove person',
     'checkin.familyName': 'Family name',
     'register.contactEmail': 'Contact email',
     'register.introText': '',
@@ -618,7 +617,7 @@ describe('Register page — ticket composition (family ticket) rules', () => {
 
     // Remove the parent holding the only Familjebiljett — not a select
     // edit at all, the route this increment exists to cover.
-    const removeButtons = screen.getAllByText('Remove parent');
+    const removeButtons = screen.getAllByText('Remove person');
     await user.click(removeButtons[0]);
 
     // The child's member ticket is preserved, not silently cleared — and
@@ -2970,6 +2969,23 @@ describe('Register page — guardian-only adult', () => {
   });
 });
 
+describe('Register page — autofill hints', () => {
+  it('offers the browser details for the first adult only', async () => {
+    const user = userEvent.setup();
+    getEvent.mockResolvedValue(ticketlessEventInfo());
+    render(RegisterPage);
+    await screen.findByTestId('register-form');
+    await user.click(screen.getByText(/Add parent/));
+
+    const hint = (id: string) => document.getElementById(id)?.getAttribute('autocomplete');
+    expect(hint('contact-email')).toBe('email');
+    expect(hint('parent-first-name-0')).toBe('given-name');
+    expect(hint('parent-phone-0')).toBe('tel');
+    expect(hint('parent-first-name-1')).toBe('off');
+    expect(hint('child-first-name-0')).toBe('off');
+  });
+});
+
 describe('Register page — health question has no default', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -3171,7 +3187,7 @@ describe('Register page — person cards and summary order', () => {
     await user.click(screen.getByText(/Add parent/));
 
     const heading = screen.getByTestId('parent-heading-1');
-    const removeButton = screen.getAllByText('Remove parent')[1] as HTMLElement;
+    const removeButton = screen.getAllByText('Remove person')[1] as HTMLElement;
     expect(removeButton.parentElement).toBe(heading.parentElement);
     expect(removeButton.querySelector('svg')).not.toBeNull();
     // It is described by its own card's title, so identical buttons differ.
@@ -3190,6 +3206,20 @@ describe('Register page — person cards and summary order', () => {
     expect(await screen.findByTestId('register-error-item-guardian-required')).toHaveTextContent(
       'Parent 1: Add an adult guardian for the children.'
     );
+  });
+
+  it('asks for the rest of the first adult in the same round as the guardian line', async () => {
+    const user = userEvent.setup();
+    getEvent.mockResolvedValue(familyEventInfo());
+    render(RegisterPage);
+    await screen.findByTestId('register-form');
+    await user.click(screen.getByTestId('register-submit-button'));
+
+    expect(await screen.findByTestId('register-error-item-guardian-required')).toBeInTheDocument();
+    for (const field of ['relationship', 'phone', 'ticket-type', 'health']) {
+      expect(screen.getByTestId(`register-error-item-parent-${field}-0`)).toBeInTheDocument();
+    }
+    expect(screen.getByTestId('parent-relationship-missing-0')).toBeInTheDocument();
   });
 
   it('(b) does not show it when a second adult is touched but has no first name', async () => {
@@ -3315,7 +3345,7 @@ describe('Register page — summary on a flat-price event', () => {
     // Parent row (guardian-only) and the child row (attending).
     const guardian = screen.getByTestId('register-summary-guardian-only');
     expect(guardian.textContent?.trim()).toBe('Guardian – not attending');
-    expect(guardian.className).toContain('text-neutral-500');
+    expect(guardian.className).toContain('text-neutral-600');
     expect(summary.textContent).toContain('Attending');
     expect(summary.textContent).not.toContain('No ticket');
   });
@@ -3336,7 +3366,7 @@ describe('Register page — summary on a flat-price event', () => {
     expect(screen.getByTestId('register-summary-total').textContent).toContain('150.00');
     const priceLine = screen.getByTestId('register-summary-flat-price');
     expect(priceLine.textContent).toContain('Price for the whole registration');
-    expect(priceLine.textContent).toContain('150.00 SEK');
+    expect(priceLine.textContent).toContain('150.00 kr');
     expect(screen.queryByTestId('register-summary-discount')).not.toBeInTheDocument();
   });
 

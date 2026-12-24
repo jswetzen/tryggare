@@ -22,7 +22,7 @@
   <title>{$t('privacy.pageTitle')}</title>
 </svelte:head>
 
-<main class="container mx-auto p-6 max-w-2xl">
+<div class="mx-auto max-w-2xl sm:p-6">
   <div class="card">
     <h1 class="text-3xl font-bold mb-4">{$t('privacy.title')}</h1>
     <p class="text-neutral-700 mb-6">{$t('privacy.intro')}</p>
@@ -95,4 +95,4 @@
       {/if}
     </section>
   </div>
-</main>
+</div>

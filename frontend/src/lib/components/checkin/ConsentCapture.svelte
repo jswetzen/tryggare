@@ -182,8 +182,8 @@
     {$_(questionKey)}
     {#if required}<span class="text-danger-600" aria-hidden="true">*</span>{/if}
   </div>
-  <div class="flex flex-col gap-1">
-    <label class="flex items-center gap-2 text-sm">
+  <div class="flex flex-col sm:gap-1">
+    <label class="flex items-center gap-2 min-h-11 sm:min-h-0 text-sm">
       <input
         type="radio"
         name={`health-info-status-${idPrefix}`}
@@ -192,7 +192,7 @@
       />
       {$_('checkin.healthInfoNone')}
     </label>
-    <label class="flex items-center gap-2 text-sm">
+    <label class="flex items-center gap-2 min-h-11 sm:min-h-0 text-sm">
       <input
         type="radio"
         name={`health-info-status-${idPrefix}`}
@@ -201,7 +201,7 @@
       />
       {$_(consentLabelKey)}
     </label>
-    <label class="flex items-center gap-2 text-sm">
+    <label class="flex items-center gap-2 min-h-11 sm:min-h-0 text-sm">
       <input
         type="radio"
         name={`health-info-status-${idPrefix}`}
@@ -217,14 +217,14 @@
 </div>
 
 {#if status === 'consented'}
-  <div class="border border-primary-200 bg-primary-50 rounded p-3 space-y-3">
+  <div class="border border-primary-200 bg-primary-50 rounded-card mt-2 p-3 space-y-3">
     <p class="text-xs text-neutral-700">
       {$_(noticeKey)}
       {#if noticeLinkHref}
         <a href={noticeLinkHref} target="_blank" rel="noopener" class="text-primary-600 hover:underline">{$_(noticeLinkLabelKey)}</a>
       {/if}
     </p>
-    <label class="flex items-start gap-2 text-sm">
+    <label class="flex items-start gap-2 py-2 sm:py-0 text-sm">
       <input
         type="checkbox"
         class="mt-0.5"
@@ -237,34 +237,40 @@
     {#if showAllergies}
     <div>
       <label for={`${testIdPrefix}-allergies-${idPrefix}`} class="block text-xs text-neutral-600 mb-1">
-        {$_('checkin.childAllergies')} <span class="text-neutral-400 text-xs">({$_('checkin.optional')})</span>
+        {$_('checkin.childAllergies')} <span class="text-neutral-600 text-xs">({$_('checkin.optional')})</span>
       </label>
       <input
         id={`${testIdPrefix}-allergies-${idPrefix}`}
         type="text"
         bind:value={allergies}
-        placeholder={$_('checkin.childAllergiesPlaceholder')}
-        class="w-full px-2 py-1.5 text-sm border border-neutral-300 rounded focus:outline-none focus:ring-2 focus:ring-primary-500"
+        aria-describedby={`${testIdPrefix}-allergies-help-${idPrefix}`}
+        class="w-full px-2 py-1.5 text-base sm:text-sm border border-neutral-300 rounded-button focus:outline-none focus:ring-2 focus:ring-primary-500"
       />
+      <p id={`${testIdPrefix}-allergies-help-${idPrefix}`} class="mt-1 text-xs text-neutral-600">
+        {$_('checkin.childAllergiesHelp')}
+      </p>
     </div>
     {/if}
 
     {#if showNotes}
     <div>
       <label for={`${testIdPrefix}-notes-${idPrefix}`} class="block text-xs text-neutral-600 mb-1">
-        {$_('checkin.childNotes')} <span class="text-neutral-400 text-xs">({$_('checkin.optional')})</span>
+        {$_('checkin.childNotes')} <span class="text-neutral-600 text-xs">({$_('checkin.optional')})</span>
       </label>
       <textarea
         id={`${testIdPrefix}-notes-${idPrefix}`}
         bind:value={notes}
-        placeholder={$_('checkin.childNotesPlaceholder')}
+        aria-describedby={`${testIdPrefix}-notes-help-${idPrefix}`}
         rows="2"
-        class="w-full px-2 py-1.5 text-sm border border-neutral-300 rounded focus:outline-none focus:ring-2 focus:ring-primary-500"
+        class="w-full px-2 py-1.5 text-base sm:text-sm border border-neutral-300 rounded-button focus:outline-none focus:ring-2 focus:ring-primary-500"
       ></textarea>
+      <p id={`${testIdPrefix}-notes-help-${idPrefix}`} class="mt-1 text-xs text-neutral-600">
+        {$_('checkin.childNotesHelp')}
+      </p>
     </div>
     {/if}
   </div>
 {:else if status === 'declined'}
-  <p class="text-xs text-neutral-500 italic">{$_(declinedNoteKey)}</p>
+  <p class="text-xs text-neutral-600 italic">{$_(declinedNoteKey)}</p>
 {/if}
 {/if}

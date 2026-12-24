@@ -196,7 +196,7 @@
   <title>{$t('qr.pageTitle')}</title>
 </svelte:head>
 
-<main class="container mx-auto p-6 max-w-2xl">
+<div class="mx-auto max-w-2xl sm:p-6">
   {#if loading}
     <div class="card">
       <div class="text-center py-8">
@@ -434,7 +434,7 @@
       <a href="/privacy" class="text-primary-600 hover:underline">{$t('qr.privacyLink')}</a>
     </div>
   {/if}
-</main>
+</div>
 
 <!-- Checkout Modal -->
 {#if showCheckoutModal}
