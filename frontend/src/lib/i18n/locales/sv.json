@@ -113,7 +113,7 @@
       "startButton": "Beskriv evenemanget",
       "changeButton": "Ändra med AI-assistenten",
       "fix": "Be assistenten rätta",
-      "fixPrompt": "Rätta det här:",
+      "fixPrompt": "Rätta det här, men fråga mig först om det kan lösas på flera sätt:",
       "openBlocks": "Stäng anmälan ovan om du vill ändra uppsättningen med AI-assistenten.",
       "bookedBlocks": "AI-assistenten kan inte ändra uppsättningen när det finns anmälningar.",
       "off": "AI-assistenten är inte påslagen.",

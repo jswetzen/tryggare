@@ -101,6 +101,41 @@ class HistoryTests(RunnerTestCase):
         ask(self.event, self.staff, "second", model)
         self.assertEqual(len(calls[1][0]), 3)  # request, response, new request
 
+    def editing_model(self, field, value):
+        """A model that edits what get_current_spec returns and proposes the result."""
+
+        def fn(messages, info: AgentInfo):
+            last = messages[-1].parts[-1]
+            if isinstance(last, UserPromptPart):
+                return ModelResponse(parts=[ToolCallPart("get_current_spec", {})])
+            if last.tool_name == "get_current_spec":
+                spec = copy.deepcopy(last.content)
+                spec["ticket_types"][0][field] = value
+                return ModelResponse(
+                    parts=[ToolCallPart("propose_spec", {"spec": spec})]
+                )
+            return ModelResponse(parts=[TextPart("ok")])
+
+        return FunctionModel(fn)
+
+    def test_follow_up_keeps_the_unsaved_changes(self):
+        self.conv()
+        with at_now():
+            ask(self.event, self.staff, "x", self.editing_model("price", "777.00"))
+            ask(self.event, self.staff, "y", self.editing_model("capacity", 33))
+        ticket = AssistantConversation.objects.get().draft["spec"]["ticket_types"][0]
+        self.assertEqual((ticket["price"], ticket["capacity"]), ("777.00", 33))
+
+    def test_follow_up_starts_from_a_setup_saved_since_the_draft(self):
+        self.conv()
+        with at_now():
+            ask(self.event, self.staff, "x", self.editing_model("price", "777.00"))
+            Event.objects.filter(pk=self.event.pk).update(name="Renamed")
+            ask(self.event, self.staff, "y", self.editing_model("capacity", 33))
+        spec = AssistantConversation.objects.get().draft["spec"]
+        self.assertEqual(spec["event"]["name"], "Renamed")
+        self.assertNotEqual(spec["ticket_types"][0]["price"], "777.00")
+
     def test_no_system_prompt_stored_and_instructions_nulled(self):
         self.conv()
         ask(self.event, self.staff)

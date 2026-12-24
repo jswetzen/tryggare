@@ -113,7 +113,7 @@
       "startButton": "Describe the event",
       "changeButton": "Change with the AI assistant",
       "fix": "Ask the assistant to fix this",
-      "fixPrompt": "Fix this:",
+      "fixPrompt": "Fix this, but ask me first if there is more than one way to solve it:",
       "openBlocks": "Close registration above to change the setup with the AI assistant.",
       "bookedBlocks": "The AI assistant cannot change the setup once there are registrations.",
       "off": "The AI assistant is not switched on.",

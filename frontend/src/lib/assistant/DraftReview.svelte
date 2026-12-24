@@ -137,7 +137,7 @@
 
   // "200.00" reads as noise next to whole-krona prices.
   const money = (v: string) => v.replace(/\.00$/, '');
-  const lines = $derived(draft ? summariseDiff(draft.diff) : []);
+  const lines = $derived(draft ? summariseDiff(draft.diff, draft.spec) : []);
   const stale = $derived(!!draft && (draft.stale || pageStale));
 </script>
 

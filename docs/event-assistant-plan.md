@@ -637,6 +637,8 @@ per the project notes). Give agents this file's path rather than restating it.
   check-ins. Otherwise the `/events/<id>/setup` route lists the reasons.
 - One conversation per (event, user); two organizers on one event have separate chats and drafts, and the last apply
   wins. Apply never opens registration.
+- A follow-up request starts from the open draft (`get_current_spec` returns it), so earlier unsaved changes stay in the
+  next draft. If the saved setup changed since, it starts from what is saved.
 - The chat is mounted on two pages, by the same `mountChat`: the registration preview and the event page
   (`/events/<id>`). `EventTabs` moves between them. Conversation and draft are server-side, so nothing is lost on the
   way, and `GET /api/events/<id>/overview/` renders the draft just as the preview does: both pages show the draft

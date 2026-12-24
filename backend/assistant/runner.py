@@ -490,6 +490,7 @@ async def run_conversation(
                 lambda token, item: store(conv, token, item),
                 guard=_permission_guard(event.pk, user, conv),
                 on_filed=filed.append,
+                open_draft=conv.draft,
             )
             kinds = message_findings(text, known_text(event))
             return conv, toolset, trim_history(load_messages(conv.messages)), kinds
