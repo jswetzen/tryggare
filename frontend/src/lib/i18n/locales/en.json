@@ -7,12 +7,40 @@
     "checkin": "Check-In",
     "checkout": "Check-Out",
     "printQueue": "Print Queue",
-    "callList": "Call List",
     "logout": "Logout",
     "openMenu": "Open main menu",
     "changeLanguage": "Change language",
     "admin": "Admin",
-    "reports": "Reports"
+    "inAdmin": "(opens in Django admin)",
+    "group": {
+      "onSite": "On site",
+      "registrations": "Registrations",
+      "events": "Events",
+      "settings": "Settings"
+    },
+    "item": {
+      "checkin": "Check-In",
+      "checkout": "Check-Out",
+      "callList": "Call List",
+      "printQueue": "Print Queue",
+      "roster": "Participants",
+      "bookings": "Bookings",
+      "payments": "Payments",
+      "families": "Families",
+      "tickets": "Tickets",
+      "reports": "Reports",
+      "allEvents": "All events",
+      "sessions": "Sessions",
+      "ticketTypes": "Ticket types",
+      "extras": "Extras",
+      "promoCodes": "Promo codes",
+      "import": "Import",
+      "users": "Users",
+      "roles": "Roles",
+      "printers": "Printers",
+      "auditLog": "Audit log",
+      "allAdmin": "All of Django admin"
+    }
   },
   "roster": {
     "pageTitle": "Participants - Tryggare",

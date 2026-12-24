@@ -7,12 +7,40 @@
     "checkin": "Incheckning",
     "checkout": "Utcheckning",
     "printQueue": "Utskriftskö",
-    "callList": "Ringlista",
     "logout": "Logga ut",
     "openMenu": "Öppna huvudmeny",
     "changeLanguage": "Byt språk",
     "admin": "Admin",
-    "reports": "Rapporter"
+    "inAdmin": "(öppnas i Django admin)",
+    "group": {
+      "onSite": "På plats",
+      "registrations": "Anmälningar",
+      "events": "Evenemang",
+      "settings": "Inställningar"
+    },
+    "item": {
+      "checkin": "Incheckning",
+      "checkout": "Utcheckning",
+      "callList": "Ringlista",
+      "printQueue": "Utskriftskö",
+      "roster": "Deltagare",
+      "bookings": "Bokningar",
+      "payments": "Betalningar",
+      "families": "Familjer",
+      "tickets": "Biljetter",
+      "reports": "Rapporter",
+      "allEvents": "Alla evenemang",
+      "sessions": "Sessioner",
+      "ticketTypes": "Biljettyper",
+      "extras": "Tillval",
+      "promoCodes": "Rabattkoder",
+      "import": "Import",
+      "users": "Användare",
+      "roles": "Roller",
+      "printers": "Skrivare",
+      "auditLog": "Händelselogg",
+      "allAdmin": "Hela Django admin"
+    }
   },
   "roster": {
     "pageTitle": "Deltagare - Tryggare",

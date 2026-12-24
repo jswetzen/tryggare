@@ -4,7 +4,7 @@
   import { translationsReady } from '$lib/i18n/i18n';
   import { isLoading } from 'svelte-i18n';
   import TopNav from '$lib/components/TopNav.svelte';
-  import { PERMISSION, hasPermission } from '$lib/auth/permissions';
+  import { menuFor } from '$lib/nav/menu';
 
   interface LayoutData {
     user: App.Locals['user'];
@@ -20,15 +20,7 @@
   </div>
 {:else}
   {#if data.user}
-    <!-- Three separate questions, not one `is_staff`. Only the last is about
-         Django admin, which is the one thing `is_staff` still means. -->
-    <TopNav
-      userName={data.user.username}
-      canViewRoster={hasPermission(data.user, PERMISSION.viewRoster)}
-      canViewReports={hasPermission(data.user, PERMISSION.viewReports)}
-      canViewImports={hasPermission(data.user, PERMISSION.viewImportSources)}
-      canOpenDjangoAdmin={data.user.is_staff ?? false}
-    />
+    <TopNav userName={data.user.username} menu={menuFor(data.user)} />
   {/if}
 
   <main class="min-h-screen bg-neutral-100 p-5">
