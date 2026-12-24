@@ -1230,7 +1230,7 @@
       "removeFilterLabel": "Ta bort filtret {name}",
       "noCancelled": "Avbokade är inte med.",
       "continue": "Fortsätt med {count, plural, one {# person} other {# personer}}",
-      "nobody": "Ingen av dem har en mailadress. Ändra filtret.",
+      "nobody": "Ingen av dem går att nå med mail. Ändra filtret.",
       "broken": "Ett val i filtret finns inte längre. Välj på nytt vilka som ska få mailet.",
       "countError": "Det gick inte att räkna ut vilka som får mailet."
     },
@@ -1241,8 +1241,7 @@
       "addresses": "{count, plural, one {adress} other {adresser}}",
       "unreachable": "går inte att nå",
       "sent": "{count, plural, one {skickat} other {skickade}}",
-      "failed": "{count, plural, one {misslyckat} other {misslyckade}}",
-      "noAddress": "saknar adress"
+      "failed": "{count, plural, one {misslyckat} other {misslyckade}}"
     },
     "lists": {
       "people": "Personer",
@@ -1250,9 +1249,9 @@
       "unreachable": "Går inte att nå",
       "sent": "Skickade",
       "failed": "Misslyckade",
-      "noAddress": "Saknar adress",
       "empty": "Ingen",
-      "noEmail": "Ingen mailadress"
+      "noEmail": "Ingen mailadress",
+      "optedOut": "Har sagt nej till utskick"
     },
     "save": {
       "button": "Spara filtret",
@@ -1280,7 +1279,7 @@
     },
     "what": {
       "title": "Vad ska det stå?",
-      "about": "Information om evenemanget. Går bara till anmälda, så det behövs ingen länk för att avregistrera sig.",
+      "about": "Information om evenemanget. Går bara till anmälda. Längst ner i mailet får de en länk för att säga nej till fler utskick.",
       "subject": "Ämne",
       "body": "Text",
       "insert": "Infoga i texten",
@@ -1333,5 +1332,19 @@
     },
     "event": "Evenemang",
     "noEvents": "Det finns inga evenemang än."
+  },
+  "unsubscribe": {
+    "pageTitle": "Utskick från Tryggare",
+    "title": "Vill du inte ha fler utskick?",
+    "text": "Du slipper då information som skickas till många, från alla våra evenemang. Din anmälan påverkas inte, och du får fortfarande mail som gäller den, till exempel om betalning.",
+    "stop": "Sluta skicka utskick",
+    "stopped": "Du får inga fler utskick",
+    "stoppedText": "Din anmälan gäller fortfarande. Viktig information om evenemanget kan du behöva fråga arrangören om.",
+    "undo": "Ångra, jag vill ha utskick",
+    "resumed": "✓ Du får utskick igen.",
+    "invalid": "Länken fungerar inte. Kontrollera att hela länken från mailet kom med.",
+    "error": "Det gick inte. Försök igen.",
+    "retry": "Försök igen",
+    "loading": "Laddar..."
   }
 }

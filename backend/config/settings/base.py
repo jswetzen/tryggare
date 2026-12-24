@@ -341,16 +341,11 @@ MAILOUT_FROM_EMAIL = os.getenv("MAILOUT_FROM_EMAIL", "")
 MAILOUT_EMAIL_ALLOWS_BULK = (
     os.getenv("MAILOUT_EMAIL_ALLOWS_BULK", "false").lower() == "true"
 )
-# Extra headers the relay needs, as "Name: value; Name: value". Lettermint picks
-# its bulk route with "X-Lettermint-Route: broadcast".
-MAILOUT_EMAIL_HEADERS = {
-    name.strip(): value.strip()
-    for name, _sep, value in (
-        part.partition(":")
-        for part in os.getenv("MAILOUT_EMAIL_HEADERS", "").split(";")
-    )
-    if name.strip()
-}
+# Lettermint instead of MAILOUT_EMAIL_HOST: a project token with SMTP enabled.
+# The webhook secret switches on /api/webhooks/lettermint/, which reports bounces.
+LETTERMINT_TOKEN = os.getenv("LETTERMINT_TOKEN", "")
+LETTERMINT_ROUTE = os.getenv("LETTERMINT_ROUTE") or "broadcast"
+LETTERMINT_WEBHOOK_SECRET = os.getenv("LETTERMINT_WEBHOOK_SECRET", "")
 # Their own limit, so that a mailout cannot use up the registration mail's.
 MAILOUT_SEND_LIMIT_MAX = int(os.getenv("MAILOUT_SEND_LIMIT_MAX") or "200")
 MAILOUT_SEND_LIMIT_WINDOW_HOURS = int(

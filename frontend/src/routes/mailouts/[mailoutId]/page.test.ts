@@ -41,7 +41,12 @@ it('follows a mailout until it is done, then shows who missed it and why', async
   const get = vi.spyOn(mailoutApi, 'get').mockResolvedValueOnce(mailout('sending')).mockResolvedValue(mailout('sent'));
   vi.spyOn(mailoutApi, 'recipients')
     .mockResolvedValueOnce([person('Eva', 'sent'), person('Ola', 'pending'), person('Pia', 'no_address')])
-    .mockResolvedValue([person('Eva', 'sent'), person('Ola', 'failed', 'Nekad'), person('Pia', 'no_address')]);
+    .mockResolvedValue([
+      person('Eva', 'sent'),
+      person('Ola', 'failed', 'Nekad'),
+      person('Pia', 'no_address'),
+      person('Siv', 'opted_out')
+    ]);
   show();
   expect(await screen.findByText('Skickar, 1 av 2')).toBeInTheDocument();
   expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Snart Lägret');
@@ -50,6 +55,9 @@ it('follows a mailout until it is done, then shows who missed it and why', async
   await user.click(screen.getByRole('button', { name: /misslyckat/ }));
   expect(screen.getByRole('dialog')).toHaveTextContent('Ola Berg');
   expect(screen.getByRole('dialog')).toHaveTextContent('Nekad');
+  await user.click(screen.getByRole('button', { name: 'Stäng' }));
+  await user.click(screen.getByRole('button', { name: /^2 går inte att nå/ }));
+  expect(screen.getByRole('dialog')).toHaveTextContent(/Pia Berg.*Ingen mailadress.*Siv Berg.*Har sagt nej till utskick/);
   await vi.advanceTimersByTimeAsync(9000);
   expect(get).toHaveBeenCalledTimes(2);
 });

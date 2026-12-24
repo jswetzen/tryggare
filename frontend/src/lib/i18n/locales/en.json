@@ -1230,7 +1230,7 @@
       "removeFilterLabel": "Remove the filter {name}",
       "noCancelled": "Cancelled registrations are left out.",
       "continue": "Continue with {count, plural, one {# person} other {# people}}",
-      "nobody": "None of them has an email address. Change the filter.",
+      "nobody": "None of them can be reached by email. Change the filter.",
       "broken": "A choice in the filter no longer exists. Choose again who should get the mail.",
       "countError": "Could not work out who gets the mail."
     },
@@ -1241,8 +1241,7 @@
       "addresses": "{count, plural, one {address} other {addresses}}",
       "unreachable": "can't be reached",
       "sent": "sent",
-      "failed": "failed",
-      "noAddress": "no address"
+      "failed": "failed"
     },
     "lists": {
       "people": "People",
@@ -1250,9 +1249,9 @@
       "unreachable": "Can't be reached",
       "sent": "Sent",
       "failed": "Failed",
-      "noAddress": "No address",
       "empty": "Nobody",
-      "noEmail": "No email address"
+      "noEmail": "No email address",
+      "optedOut": "Has said no to mailouts"
     },
     "save": {
       "button": "Save the filter",
@@ -1280,7 +1279,7 @@
     },
     "what": {
       "title": "What should it say?",
-      "about": "Information about the event. It only goes to people who are registered, so no unsubscribe link is needed.",
+      "about": "Information about the event. It only goes to people who are registered. At the end of the mail they get a link for saying no to more mailouts.",
       "subject": "Subject",
       "body": "Text",
       "insert": "Insert in the text",
@@ -1333,5 +1332,19 @@
     },
     "event": "Event",
     "noEvents": "There are no events yet."
+  },
+  "unsubscribe": {
+    "pageTitle": "Mailouts from Tryggare",
+    "title": "No more mailouts?",
+    "text": "You will no longer get information sent to many people, from any of our events. Your registration is not affected, and you still get mail about it, such as payment details.",
+    "stop": "Stop sending mailouts",
+    "stopped": "You won't get any more mailouts",
+    "stoppedText": "Your registration is still valid. You may need to ask the organizer for important information about the event.",
+    "undo": "Undo, I want mailouts",
+    "resumed": "✓ You will get mailouts again.",
+    "invalid": "The link doesn't work. Check that the whole link from the mail was included.",
+    "error": "That didn't work. Try again.",
+    "retry": "Try again",
+    "loading": "Loading..."
   }
 }

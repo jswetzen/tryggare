@@ -67,6 +67,7 @@ def build_family_export(family) -> dict:
     data["tickets"] = _export_tickets(family)
     data["registrations"] = _export_registrations(family)
     data["mailouts"] = _export_mailouts(family)
+    data["unsubscribed_addresses"] = _unsubscribed_addresses(family)
 
     checkins = (
         CheckInRecord.objects.filter(attendee__family=family)
@@ -193,6 +194,19 @@ def _export_mailouts(family) -> list[dict]:
             "mailout__queued_at"
         )
     ]
+
+
+def _unsubscribed_addresses(family) -> list[str]:
+    from mailouts.optout import opted_out
+
+    return sorted(
+        opted_out(
+            {
+                *(p.email for p in family.parents.all()),
+                *(r.contact_email for r in family.registrations.all()),
+            }
+        )
+    )
 
 
 def _export_payment(payment) -> dict | None:
@@ -353,6 +367,11 @@ def family_export_to_csv(export: dict) -> str:
     writer.writerow(["mailout_" + column for column in mailout_columns])
     for mailout in export.get("mailouts", []):
         writer.writerow([mailout[column] for column in mailout_columns])
+
+    writer.writerow([])
+    writer.writerow(["unsubscribed_address"])
+    for address in export.get("unsubscribed_addresses", []):
+        writer.writerow([address])
 
     writer.writerow([])
     writer.writerow(

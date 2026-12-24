@@ -36,6 +36,8 @@ export interface Person {
   name: string;
   family: string;
   email: string;
+  /** Has unsubscribed from mailouts. */
+  opted_out?: boolean;
   /** Who in the family the mail is about. */
   people?: string[];
 }
@@ -55,7 +57,7 @@ export interface Preview extends Audience {
   blocked: AudienceSetup['blocked'];
 }
 
-export type RecipientStatus = 'pending' | 'sending' | 'sent' | 'failed' | 'no_address';
+export type RecipientStatus = 'pending' | 'sending' | 'sent' | 'failed' | 'no_address' | 'opted_out';
 
 export interface Mailout {
   id: string;

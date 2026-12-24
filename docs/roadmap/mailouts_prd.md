@@ -338,6 +338,23 @@ Added while building the screens:
   are asked to look again.
 - A finished mailout can be used as the start of a new one.
 
-Not built yet: requiring an email when staff add a family (open
-question 6), and bounces reported back by Lettermint. Lettermint is reached over
-SMTP and has not been tried with a real account.
+Changed when Lettermint was added, after the product owner asked for unsubscribing:
+
+- **Every mailout can be unsubscribed from, event information too.** This
+  replaces the "No" in the table under Mail types. It covers all mailouts from
+  the deployment, never mail about the family's own registration or payment.
+  Staff see who has unsubscribed, to tell them in another way.
+- **Tryggare handles it itself for every provider:** the link, the page, the mail
+  program's one-click button and the list. Lettermint's documentation says it
+  [adds its own link only when a mail has none](https://lettermint.co/docs/platform/emails/newsletters-and-bulk-email).
+  Check that with a test mail when the account exists.
+- The list holds hashes of addresses, so it outlives erased and anonymized
+  families. The links depend on `SECRET_KEY`: changing it breaks those in mails
+  already sent.
+- Lettermint reports bounces, complaints and unsubscribes to
+  `/api/webhooks/lettermint/`. Complaints count as unsubscribing.
+- The whole mail is in the language staff used while writing it, not the one each
+  family registered in.
+
+Not built yet: requiring an email when staff add a family (open question 6).
+Lettermint has not been tried with a real account.

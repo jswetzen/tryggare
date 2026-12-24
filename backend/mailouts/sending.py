@@ -19,9 +19,10 @@ from notifications.bulk import (
     blocked_reason,
 )
 
+from . import optout
 from .audience import audience
 from .models import Mailout, MailoutRecipient
-from .text import fill_in, one_line
+from .text import fill_in, footer, one_line
 
 logger = logging.getLogger(__name__)
 
@@ -69,8 +70,13 @@ def start(mailout_id, *, token, user) -> Mailout:
                 family_id=r.family_id,
                 name=r.name,
                 email=r.email,
-                locale=r.locale,
-                status=R.PENDING if r.email else R.NO_ADDRESS,
+                status=(
+                    R.OPTED_OUT
+                    if r.opted_out
+                    else R.PENDING
+                    if r.email
+                    else R.NO_ADDRESS
+                ),
             )
             for r in [*found.reachable, *found.unreachable]
         )
@@ -125,12 +131,18 @@ def _run(mailout, now) -> None:
                 pk=recipient.pk, status=R.PENDING
             ).update(status=R.SENDING, attempted_at=timezone.now()):
                 continue
+            if optout.opted_out([recipient.email]):  # Since the mailout started.
+                _record(recipient, {"status": R.OPTED_OUT})
+                continue
             outcome = {"status": R.SENT}
             keep_going = True
+            link = optout.link(recipient.email)
             try:
                 sender.send(
                     recipient.email,
-                    *filled_in(mailout, recipient.name, recipient.locale),
+                    *filled_in(mailout, recipient.name, link),
+                    unsubscribe=link,
+                    reference=str(recipient.pk),
                 )
             except NotSentYet as exc:
                 logger.warning("Mailout %s waits: %s", mailout.pk, exc)
@@ -171,10 +183,12 @@ def _finish(mailout) -> None:
             locked.save(update_fields=["status", "finished_at"])
 
 
-def filled_in(mailout, name, locale) -> tuple[str, str]:
+def filled_in(mailout, name, unsubscribe) -> tuple[str, str]:
     """Subject and text as one recipient gets them."""
     subject, body = (
-        fill_in(text, mailout.event, name=name, locale=locale)
+        fill_in(text, mailout.event, name=name, language=mailout.language)
         for text in (mailout.subject, mailout.body)
     )
-    return one_line(subject), body
+    return one_line(subject), body + footer(
+        mailout.event, unsubscribe, mailout.language
+    )

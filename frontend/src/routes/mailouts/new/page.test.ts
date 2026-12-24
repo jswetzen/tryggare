@@ -137,7 +137,7 @@ describe('who', () => {
     api.audience.mockResolvedValue(audience({ addresses: 0, reachable: [], unreachable: [{ ...berg, email: '' }] }));
     show();
     await user.click(await screen.findByRole('button', { name: 'Fortsätt med 1 person' }));
-    expect(screen.getByRole('alert')).toHaveTextContent('Ingen av dem har en mailadress');
+    expect(screen.getByRole('alert')).toHaveTextContent('Ingen av dem går att nå');
     expect(screen.queryByLabelText('Ämne')).toBeNull();
   });
 

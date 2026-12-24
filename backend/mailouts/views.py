@@ -7,6 +7,7 @@ send    /api/mailouts/<id>/preview|test|send|stop|recipients/
 
 from django.db import transaction
 from django.shortcuts import get_object_or_404
+from django.utils.translation import get_language
 from django.utils.translation import gettext as _
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
@@ -20,7 +21,7 @@ from events.models import Event
 from families.models import Attendee
 from notifications import bulk
 
-from . import audience, sending
+from . import audience, optout, sending
 from .models import Mailout, SavedFilter
 from .serializers import (
     AudienceRequestSerializer,
@@ -94,6 +95,7 @@ def _audience_payload(event, criteria) -> tuple[dict, audience.Audience]:
                 "name": r.name,
                 "family": r.family_name,
                 "email": r.email,
+                "opted_out": r.opted_out,
                 "people": sorted(names[pk] for pk in r.attendee_ids),
             }
             for r in entries
@@ -149,6 +151,10 @@ class SavedFilterViewSet(viewsets.ModelViewSet):
         serializer.save(created_by=self.request.user)
 
 
+def _language() -> str:
+    return (get_language() or "sv")[:2]
+
+
 class MailoutViewSet(viewsets.ModelViewSet):
     queryset = Mailout.objects.select_related("event")
     serializer_class = MailoutSerializer
@@ -165,12 +171,12 @@ class MailoutViewSet(viewsets.ModelViewSet):
             )
 
     def perform_create(self, serializer):
-        serializer.save(created_by=self.request.user)
+        serializer.save(created_by=self.request.user, language=_language())
 
     @transaction.atomic
     def perform_update(self, serializer):
         self._require_draft(serializer.instance)
-        serializer.save()
+        serializer.save(language=_language())
 
     @transaction.atomic
     def perform_destroy(self, instance):
@@ -190,7 +196,9 @@ class MailoutViewSet(viewsets.ModelViewSet):
             shown = next(
                 (r for r in found.reachable if r.email == to), found.reachable[0]
             )
-            subject, body = sending.filled_in(mailout, shown.name, shown.locale)
+            subject, body = sending.filled_in(
+                mailout, shown.name, optout.example_link()
+            )
             example = {"to": shown.email, "subject": subject, "body": body}
         return Response(
             {**payload, "example": example, "blocked": bulk.blocked_reason()}
@@ -204,12 +212,14 @@ class MailoutViewSet(viewsets.ModelViewSet):
         serializer.is_valid(raise_exception=True)
         if reason := bulk.blocked_reason():
             return self._refuse(reason)
+        to = serializer.validated_data["to"]
+        link = optout.link(to)
         subject, body = sending.filled_in(
-            mailout, request.user.name or request.user.username, "sv"
+            mailout, request.user.name or request.user.username, link
         )
         try:
             with bulk.BulkSender() as sender:
-                sender.send(serializer.validated_data["to"], subject, body)
+                sender.send(to, subject, body, unsubscribe=link)
         except (bulk.NotSentYet, bulk.Refused, bulk.OutcomeUnknown):
             return Response({"code": "failed"}, status=status.HTTP_502_BAD_GATEWAY)
         return Response({"sent": True})

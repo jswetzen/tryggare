@@ -10,7 +10,8 @@
   const row = (person: Person) => ({
     title: fullName(person),
     detail: person.email || $t('mailouts.lists.noEmail'),
-    people: person.people
+    people: person.people,
+    note: person.opted_out ? $t('mailouts.lists.optedOut') : undefined
   });
   const counts = $derived([
     {
@@ -22,7 +23,7 @@
         .flatMap((person) =>
           (person.people ?? []).map((name) => ({
             title: name,
-            note: person.email ? undefined : $t('mailouts.lists.unreachable')
+            note: person.email && !person.opted_out ? undefined : $t('mailouts.lists.unreachable')
           }))
         )
         .sort((a, b) => a.title.localeCompare(b.title, 'sv'))

@@ -77,16 +77,17 @@
 
   const withStatus = (...statuses: RecipientStatus[]) => recipients.filter((person) => statuses.includes(person.status));
   const waiting = $derived(withStatus('pending', 'sending'));
-  const missed = $derived(withStatus('failed', 'no_address'));
-  const total = $derived(recipients.length - withStatus('no_address').length);
+  const unreachable = $derived(withStatus('no_address', 'opted_out'));
+  const missed = $derived(withStatus('failed', 'no_address', 'opted_out'));
+  const total = $derived(recipients.length - unreachable.length);
   const done = $derived(total - waiting.length);
 
   const row = (person: Recipient) => ({
     title: fullName(person),
     detail: person.email || $t('mailouts.lists.noEmail'),
-    note: person.reason || undefined
+    note: person.status === 'opted_out' ? $t('mailouts.lists.optedOut') : person.reason || undefined
   });
-  const count = (id: 'sent' | 'failed' | 'noAddress' | 'waiting', list: Recipient[], tone?: 'good' | 'bad') => ({
+  const count = (id: 'sent' | 'failed' | 'unreachable', list: Recipient[], tone?: 'good' | 'bad') => ({
     id,
     count: list.length,
     label: $t(`mailouts.counts.${id}`, { values: { count: list.length } }),
@@ -97,7 +98,7 @@
   const counts = $derived([
     count('sent', withStatus('sent'), 'good'),
     count('failed', withStatus('failed'), 'bad'),
-    count('noAddress', withStatus('no_address'), 'bad')
+    count('unreachable', unreachable, 'bad')
   ]);
   const HEADINGS = { sent: 'done', stopped: 'stopped' } as const;
 </script>

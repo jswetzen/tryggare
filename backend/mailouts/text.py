@@ -4,6 +4,7 @@ import re
 
 from django.utils import translation
 from django.utils.formats import date_format
+from django.utils.translation import gettext as _
 
 FILL_INS = ("name", "event", "dates")
 _FILL_IN = re.compile(r"\{([^{}\s]*)\}")
@@ -28,14 +29,23 @@ def _dates(start, end) -> str:
     return f"{date_format(start, first)} \u2013 {last}"
 
 
-def fill_in(text: str, event, *, name: str, locale: str) -> str:
-    with translation.override(locale):
+def fill_in(text: str, event, *, name: str, language: str) -> str:
+    with translation.override(language):
         values = {
             "name": name,
             "event": event.name,
             "dates": _dates(event.start_date, event.end_date),
         }
     return _FILL_IN.sub(lambda m: values.get(m[1], m[0]), text)
+
+
+def footer(event, unsubscribe: str, language: str) -> str:
+    with translation.override(language):
+        text = _(
+            "You get this because you are registered for %(event)s. Here you can say "
+            "no to more mailouts, without affecting your registration:"
+        ) % {"event": event.name}
+    return f"\n\n--\n{text}\n{unsubscribe}\n"
 
 
 def one_line(text: str) -> str:

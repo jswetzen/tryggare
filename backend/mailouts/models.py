@@ -45,7 +45,7 @@ class Mailout(models.Model):
     """One text sent once to the people a filter matched when it was sent.
 
     Event information only: it always belongs to an event and can only reach
-    that event's people, which is why it needs no unsubscribe link.
+    that event's people, except those who have unsubscribed (OptOut).
     """
 
     class Status(models.TextChoices):
@@ -64,6 +64,8 @@ class Mailout(models.Model):
     criteria = models.JSONField(default=dict, blank=True, verbose_name=_("Filter"))
     subject = models.CharField(max_length=200, blank=True, verbose_name=_("Subject"))
     body = models.TextField(max_length=20000, blank=True, verbose_name=_("Text"))
+    # Of the fill-ins and the footer: the one staff used while writing.
+    language = models.CharField(max_length=2, default="sv", editable=False)
     status = models.CharField(
         max_length=20,
         choices=Status.choices,
@@ -115,12 +117,14 @@ class MailoutRecipient(models.Model):
         SENT = "sent", _("Sent")
         FAILED = "failed", _("Failed")
         NO_ADDRESS = "no_address", _("No address")
+        OPTED_OUT = "opted_out", _("Has said no to mailouts")
 
     class Reason(models.TextChoices):
         REFUSED = "refused", _("The mail server refused it")
         UNKNOWN = "unknown", _("The connection broke, so it may have arrived")
         EXPIRED = "expired", _("It could not be sent in time")
         STOPPED = "stopped", _("The mailout was stopped")
+        BOUNCED = "bounced", _("It bounced, so the address may be wrong")
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     mailout = models.ForeignKey(
@@ -131,7 +135,6 @@ class MailoutRecipient(models.Model):
     )
     name = models.CharField(max_length=255)
     email = models.EmailField(blank=True)
-    locale = models.CharField(max_length=2)
     status = models.CharField(
         max_length=20, choices=Status.choices, default=Status.PENDING
     )
@@ -146,3 +149,14 @@ class MailoutRecipient(models.Model):
 
     def __str__(self) -> str:
         return self.name
+
+
+class OptOut(models.Model):
+    """An address that wants no more mailouts, from any event. Mail about its
+    own registration still goes out. See optout.py for why it is a hash."""
+
+    address_hash = models.CharField(max_length=43, unique=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self) -> str:
+        return self.address_hash

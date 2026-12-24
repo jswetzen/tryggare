@@ -3061,3 +3061,13 @@ msgstr "Not checked in"
 
 msgid "There is already a filter with that name."
 msgstr "There is already a filter with that name."
+
+msgid "It bounced, so the address may be wrong"
+msgstr "It bounced, so the address may be wrong"
+
+msgid "Has said no to mailouts"
+msgstr "Has said no to mailouts"
+
+#, python-format
+msgid "You get this because you are registered for %(event)s. Here you can say no to more mailouts, without affecting your registration:"
+msgstr "You get this because you are registered for %(event)s. Here you can say no to more mailouts, without affecting your registration:"

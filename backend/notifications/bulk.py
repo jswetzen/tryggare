@@ -8,7 +8,7 @@ mail. Everything sent as a mailout counts as bulk, however few the recipients.
 
 import logging
 import smtplib
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from datetime import timedelta
 
 from django.conf import settings
@@ -47,11 +47,23 @@ class BulkServer:
     use_tls: bool
     sender: str
     allows_bulk: bool
-    headers: dict = field(default_factory=dict)
+    lettermint_route: str = ""
 
 
 def bulk_server() -> BulkServer:
-    """The mailouts' own server if one is set, else the deployment's own."""
+    """Lettermint if it is set up, else the mailouts' own server, else the
+    deployment's own."""
+    if settings.LETTERMINT_TOKEN:
+        return BulkServer(
+            host="smtp.lettermint.co",
+            port=587,
+            username="lettermint",
+            password=settings.LETTERMINT_TOKEN,
+            use_tls=True,
+            sender=settings.MAILOUT_FROM_EMAIL or settings.DEFAULT_FROM_EMAIL,
+            allows_bulk=True,
+            lettermint_route=settings.LETTERMINT_ROUTE,
+        )
     if settings.MAILOUT_EMAIL_HOST:
         return BulkServer(
             host=settings.MAILOUT_EMAIL_HOST,
@@ -61,7 +73,6 @@ def bulk_server() -> BulkServer:
             use_tls=settings.MAILOUT_EMAIL_USE_TLS,
             sender=settings.MAILOUT_FROM_EMAIL or settings.DEFAULT_FROM_EMAIL,
             allows_bulk=settings.MAILOUT_EMAIL_ALLOWS_BULK,
-            headers=settings.MAILOUT_EMAIL_HEADERS,
         )
     return BulkServer(
         host=settings.EMAIL_HOST,
@@ -132,9 +143,30 @@ class BulkSender:
             self.connection = connection
         return self.connection
 
-    def send(self, to: str, subject: str, body: str) -> None:
+    def _headers(self, unsubscribe: str, reference: str) -> dict:
+        headers = {
+            # One click in the mail program itself (RFC 8058).
+            "List-Unsubscribe": f"<{unsubscribe}>",
+            "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+        }
+        if self.server.lettermint_route:
+            headers["X-Lettermint-Route"] = self.server.lettermint_route
+            if reference:
+                headers["X-LM-Metadata-recipient"] = reference
+        return headers
+
+    def send(
+        self,
+        to: str,
+        subject: str,
+        body: str,
+        *,
+        unsubscribe: str,
+        reference: str = "",
+    ) -> None:
         """Returns when the server has accepted the mail; otherwise raises one
-        of the three exceptions above."""
+        of the three exceptions above. ``reference`` comes back in Lettermint's
+        reports about the mail."""
         if blocked_reason():
             raise NotSentYet("mailouts are not allowed")
         if settings.DEMO_MODE:
@@ -154,7 +186,7 @@ class BulkSender:
             body=body,
             from_email=self.server.sender or None,
             to=[to],
-            headers=self.server.headers,
+            headers=self._headers(unsubscribe, reference),
             connection=connection,
         )
         try:

@@ -12,7 +12,7 @@ This project uses [Semantic Versioning](https://semver.org/) and is currently in
 ### Added
 - `rescrub_anonymized_families` command: reports, and with `--apply` clears, personal data that earlier versions left on already anonymised families.
 - Guardians get an email when their registration goes to staff review, and when it is cancelled, by staff or for lack of payment. Emails about a registration are written in the language it was made in.
-- Mailouts, under Anmälningar in the menu and on each event's page: mail a filtered group of an event's people, with saved filters, a preview, background sending and a result per recipient. Off until the mail server is declared to allow bulk mail (`EMAIL_ALLOWS_BULK`, or a separate `MAILOUT_EMAIL_*` server).
+- Mailouts, under Anmälningar in the menu and on each event's page: mail a filtered group of an event's people, with saved filters, a preview, background sending and a result per recipient. Off until the mail server is declared to allow bulk mail (`EMAIL_ALLOWS_BULK`, or Lettermint with `LETTERMINT_TOKEN`, or a separate `MAILOUT_EMAIL_*` server). Every mailout has an unsubscribe link, which does not affect mail about the registration.
 - The payment email and payment status page state the deadline, and guardians who have not paid get one reminder two days before it.
 
 ### Fixed

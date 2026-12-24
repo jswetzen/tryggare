@@ -3085,3 +3085,13 @@ msgstr "Inte incheckad"
 
 msgid "There is already a filter with that name."
 msgstr "Det finns redan ett filter med det namnet."
+
+msgid "It bounced, so the address may be wrong"
+msgstr "Mailet studsade, så adressen kan vara fel"
+
+msgid "Has said no to mailouts"
+msgstr "Har sagt nej till utskick"
+
+#, python-format
+msgid "You get this because you are registered for %(event)s. Here you can say no to more mailouts, without affecting your registration:"
+msgstr "Du får det här mailet för att du är anmäld till %(event)s. Här kan du säga nej till fler utskick, utan att din anmälan påverkas:"

@@ -26,6 +26,8 @@ from events.models import Event, EventTicket, SessionTicket
 from families.models import Family, Parent
 from registrations.models import Payment, Registration, RegistrationExtra
 
+from .optout import opted_out
+
 S = Registration.Status
 
 # The value for tickets staff added or an import brought in.
@@ -347,9 +349,9 @@ class Recipient:
     family_id: object
     name: str
     email: str
-    locale: str
     family_name: str
     attendee_ids: set = field(default_factory=set)
+    opted_out: bool = False
 
 
 def _usable(email) -> str:
@@ -393,16 +395,12 @@ def recipients(event, holdings) -> list[Recipient]:
         }
         adults = parents[family_id]
         contacts = [
-            (email, registration.locale)
+            email
             for registration in (list(matched.values()) or registered[family_id])
             if (email := _usable(registration.contact_email))
-        ] or [
-            (_usable(p.email), Registration.Locale.SV)
-            for p in adults
-            if _usable(p.email)
-        ][:1]
+        ] or [_usable(p.email) for p in adults if _usable(p.email)][:1]
         attendees = {h.attendee_id for h in by_family[family_id]}
-        for email, locale in contacts or [("", Registration.Locale.SV)]:
+        for email in contacts or [""]:
             adult = next(
                 (
                     p
@@ -418,11 +416,13 @@ def recipients(event, holdings) -> list[Recipient]:
                     family_id,
                     name or "",
                     email,
-                    locale,
                     families[family_id].last_name or "",
                 ),
             )
             entry.attendee_ids |= attendees
+    unwanted = opted_out(r.email for r in found.values())
+    for r in found.values():
+        r.opted_out = r.email in unwanted
     return list(found.values())
 
 
@@ -445,6 +445,6 @@ def audience(event: Event, criteria) -> Audience:
     found = recipients(event, holdings)
     return Audience(
         people=len({h.attendee_id for h in holdings}),
-        reachable=[r for r in found if r.email],
-        unreachable=[r for r in found if not r.email],
+        reachable=[r for r in found if r.email and not r.opted_out],
+        unreachable=[r for r in found if not r.email or r.opted_out],
     )

@@ -1,13 +1,16 @@
 """Mailouts: who the filter picks, that nobody is mailed twice or by mistake."""
 
+import hmac
+import json
 import smtplib
+import time
 from datetime import date, timedelta
 from decimal import Decimal
 from importlib import import_module
 from unittest.mock import patch
 
 from django.core import mail
-from django.test import TestCase, override_settings
+from django.test import Client, TestCase, override_settings
 from django.utils import timezone, translation
 from rest_framework.test import APIClient
 
@@ -35,8 +38,8 @@ from registrations.models import (
     RegistrationExtra,
 )
 
-from . import audience
-from .models import Mailout, MailoutRecipient, SavedFilter
+from . import audience, optout
+from .models import Mailout, MailoutRecipient, OptOut, SavedFilter
 from .sending import run_mailouts
 from .text import fill_in
 
@@ -48,6 +51,7 @@ BULK = override_settings(
     EMAIL_HOST="smtp.example.com",
     EMAIL_ALLOWS_BULK=True,
     MAILOUT_EMAIL_HOST="",
+    LETTERMINT_TOKEN="",
     DEFAULT_FROM_EMAIL="info@example.com",
     EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend",
 )
@@ -315,7 +319,9 @@ class SendingTests(MailoutTestCase):
         self.assertEqual(
             (sent.to, sent.from_email), (["berg@example.com"], "info@example.com")
         )
-        self.assertEqual(sent.body, preview["example"]["body"])
+        # All but the link, which the preview does not give away.
+        shown, _sep, _link = preview["example"]["body"].rpartition("/")
+        self.assertEqual(sent.body.rpartition("/")[0], shown)
         self.assertIn("Hej Bergförälder!", sent.body)
         data = self.api.get(f"/api/mailouts/{mailout.pk}/").data
         self.assertEqual(data["status"], "sent")
@@ -339,7 +345,9 @@ class SendingTests(MailoutTestCase):
             ),
         ):
             event = Event(name="X", start_date=start, end_date=end)
-            self.assertEqual(fill_in("{dates}", event, name="", locale="sv"), expected)
+            self.assertEqual(
+                fill_in("{dates}", event, name="", language="sv"), expected
+            )
 
     def test_cannot_be_sent_twice_or_changed_after(self):
         self.registered("Berg")
@@ -460,32 +468,58 @@ class SendingTests(MailoutTestCase):
         run_mailouts()
         self.assertEqual([m.to for m in mail.outbox], [["kvar@example.com"]])
 
+    def test_the_whole_mail_is_in_the_language_it_was_written_in(self):
+        self.registered("Berg").__class__.objects.update(locale="en")
+        fields = {"event": str(self.event.pk), "subject": "Hej", "body": "{dates}"}
+        for language, expected in (("sv", "Du får det här"), ("en", "You get this")):
+            created = self.api.post(
+                "/api/mailouts/",
+                fields,
+                format="json",
+                headers={"Accept-Language": language},
+            )
+            self.send(Mailout.objects.get(pk=created.data["id"]))
+            run_mailouts()
+            self.assertIn(expected, mail.outbox[-1].body)
+
     def test_test_mail(self):
         response = self.post(self.draft(), "test", {"to": "me@example.com"})
         self.assertEqual(response.status_code, 200)
         self.assertIn("Hej Kim!", mail.outbox[0].body)
 
-    def test_the_mailouts_own_server_and_headers(self):
+    def test_lettermint_and_other_separate_servers(self):
         self.registered("Berg")
-        with (
-            override_settings(
-                EMAIL_ALLOWS_BULK=False,
-                MAILOUT_EMAIL_HOST="smtp.lettermint.co",
-                MAILOUT_EMAIL_ALLOWS_BULK=True,
-                MAILOUT_FROM_EMAIL="ut@example.com",
-                MAILOUT_EMAIL_HEADERS={"X-Lettermint-Route": "broadcast"},
+        own = {"EMAIL_ALLOWS_BULK": False, "MAILOUT_FROM_EMAIL": "ut@example.com"}
+        for settings, host, route in (
+            ({"LETTERMINT_TOKEN": "t"}, "smtp.lettermint.co", "broadcast"),
+            (
+                {
+                    "MAILOUT_EMAIL_HOST": "smtp.other.example",
+                    "MAILOUT_EMAIL_ALLOWS_BULK": True,
+                },
+                "smtp.other.example",
+                None,
             ),
-            patch(
-                "notifications.bulk.get_connection", wraps=bulk.get_connection
-            ) as opened,
         ):
-            self.send(self.draft())
-            run_mailouts()
-        self.assertEqual(opened.call_args.kwargs["host"], "smtp.lettermint.co")
-        self.assertEqual(mail.outbox[0].from_email, "ut@example.com")
-        self.assertEqual(
-            mail.outbox[0].extra_headers, {"X-Lettermint-Route": "broadcast"}
-        )
+            mail.outbox.clear()
+            with (
+                self.subTest(host),
+                override_settings(**own, **settings),
+                patch(
+                    "notifications.bulk.get_connection", wraps=bulk.get_connection
+                ) as opened,
+            ):
+                mailout = self.draft()
+                self.send(mailout)
+                run_mailouts()
+                self.assertEqual(opened.call_args.kwargs["host"], host)
+                sent = mail.outbox[0]
+                self.assertEqual(sent.from_email, "ut@example.com")
+                self.assertEqual(sent.extra_headers.get("X-Lettermint-Route"), route)
+                self.assertEqual(
+                    sent.extra_headers.get("X-LM-Metadata-recipient"),
+                    route and str(mailout.recipients.get().pk),
+                )
 
     def test_bulk_is_refused_unless_allowed_and_always_through_simply(self):
         self.registered("Berg")
@@ -634,6 +668,151 @@ class ApiTests(MailoutTestCase):
         ):
             with self.subTest(url):
                 self.assertEqual(getattr(self.api, method)(url).status_code, 403)
+
+
+@BULK
+@override_settings(FRONTEND_BASE_URL="https://t.example")
+class UnsubscribeTests(MailoutTestCase):
+    def sent_link(self):
+        """The link as it stands in the mail that was sent."""
+        self.send(self.draft())
+        run_mailouts()
+        link = mail.outbox[-1].body.strip().splitlines()[-1]
+        self.assertTrue(link.startswith("https://t.example/unsubscribe/"))
+        return link
+
+    def test_the_page_and_changing_ones_mind(self):
+        self.registered("Berg", "Berg@example.com")
+        token = self.sent_link().rsplit("/", 1)[1]
+        url, visitor = f"/api/unsubscribe/{token}/", APIClient()
+        self.assertEqual(visitor.get(url).data, {"opted_out": False})
+        for opted_out, reached in ((True, set()), (False, {"Berg@example.com"})):
+            visitor.post(url, {"opted_out": opted_out}, format="json")
+            self.assertEqual(visitor.get(url).data, {"opted_out": opted_out})
+            self.assertEqual(self.emails(), reached)
+
+    def test_one_click_from_the_mail_program(self):
+        self.registered("Berg")
+        link = self.sent_link()
+        headers = mail.outbox[0].message()
+        self.assertEqual(headers["List-Unsubscribe"], f"<{link}>")
+        self.assertEqual(headers["List-Unsubscribe-Post"], "List-Unsubscribe=One-Click")
+        # The mail program holds no cookie, and must not be asked for one.
+        response = Client(enforce_csrf_checks=True).post(
+            link.removeprefix("https://t.example"), {"List-Unsubscribe": "One-Click"}
+        )
+        self.assertEqual(response.status_code, 200)
+        found = audience.audience(self.event, {})
+        self.assertEqual((found.reachable, found.people), ([], 1))
+        self.assertTrue(found.unreachable[0].opted_out)
+
+    def test_forged_links_do_nothing(self):
+        for token in ("x", "x.y", optout.link("a@b.se").rsplit("/", 1)[1] + "x"):
+            self.assertEqual(
+                self.api.get(f"/api/unsubscribe/{token}/").status_code, 404
+            )
+            self.assertEqual(self.api.post(f"/unsubscribe/{token}").status_code, 404)
+        self.assertFalse(OptOut.objects.exists())
+
+    def test_unsubscribed_before_or_during_a_mailout(self):
+        for name in ("Innan", "Under", "Kvar"):
+            self.registered(name)
+        optout.opt_out("innan@example.com")
+        mailout = self.draft()
+        self.assertEqual(self.send(mailout).status_code, 202)
+        optout.opt_out("UNDER@example.com ")
+        run_mailouts()
+        self.assertEqual([m.to for m in mail.outbox], [["kvar@example.com"]])
+        self.assertEqual(mailout.recipients.filter(status=R.OPTED_OUT).count(), 2)
+        mailout.refresh_from_db()
+        self.assertEqual(mailout.status, "sent")
+
+    def test_survives_erasure_and_is_exported(self):
+        registration = self.registered("Berg")
+        optout.opt_out("berg@example.com")
+        export = build_family_export(registration.family)
+        self.assertEqual(export["unsubscribed_addresses"], ["berg@example.com"])
+        self.assertIn("unsubscribed_address", family_export_to_csv(export))
+        registration.family.delete()
+        self.registered("Berg")
+        self.assertEqual(self.emails(), set())
+        self.assertNotIn("berg", OptOut.objects.get().address_hash)
+
+    def test_staff_cannot_unsubscribe_someone_from_the_preview(self):
+        self.registered("Berg")
+        body = self.post(self.draft(), "preview").data["example"]["body"]
+        self.assertTrue(body.strip().endswith("https://t.example/unsubscribe/\u2026"))
+
+
+@BULK
+@override_settings(LETTERMINT_TOKEN="t", LETTERMINT_WEBHOOK_SECRET="whsec_x")
+class LettermintReportTests(MailoutTestCase):
+    def setUp(self):
+        super().setUp()
+        self.registered("Berg")
+        self.mailout = self.draft()
+        self.send(self.mailout)
+        run_mailouts()
+        self.row = self.mailout.recipients.get()
+
+    def report(self, event, *, age=0, secret="whsec_x", **data):
+        body = json.dumps(
+            {
+                "id": "1",
+                "event": event,
+                "data": {
+                    "recipient": "berg@example.com",
+                    "metadata": {"recipient": str(self.row.pk)},
+                    **data,
+                },
+            }
+        )
+        at = int(time.time()) - age
+        digest = hmac.new(secret.encode(), f"{at}.{body}".encode(), "sha256")
+        response = Client(enforce_csrf_checks=True).post(
+            "/api/webhooks/lettermint/",
+            body,
+            content_type="application/json",
+            headers={"X-Lettermint-Signature": f"t={at},v1={digest.hexdigest()}"},
+        )
+        self.row.refresh_from_db()
+        return response.status_code
+
+    def test_bounce(self):
+        for _twice in range(2):
+            self.assertEqual(self.report("message.hard_bounced"), 204)
+            self.assertEqual((self.row.status, self.row.reason), ("failed", "bounced"))
+        self.assertFalse(OptOut.objects.exists())
+
+    def test_unsubscribed_or_complained_there(self):
+        for event in ("message.unsubscribed", "message.spam_complaint"):
+            with self.subTest(event):
+                OptOut.objects.all().delete()
+                self.assertEqual(self.report(event), 204)
+                self.assertEqual(self.row.status, "sent")
+                self.assertEqual(self.emails(), set())
+
+    def test_held_back_there_because_unsubscribed(self):
+        self.report("message.suppressed", reason="unsubscribe")
+        self.assertEqual(self.row.status, "opted_out")
+        self.assertEqual(self.emails(), set())
+
+    def test_what_is_not_about_a_recipient_is_ignored(self):
+        for data in (
+            {"metadata": {}},
+            {"metadata": []},
+            {"metadata": {"recipient": 1}},
+        ):
+            self.assertEqual(self.report("message.hard_bounced", **data), 204)
+        self.assertEqual(self.report("message.delivered"), 204)
+        self.assertEqual(self.row.status, "sent")
+
+    def test_only_genuine_and_recent_reports(self):
+        self.assertEqual(self.report("message.hard_bounced", secret="other"), 403)
+        self.assertEqual(self.report("message.hard_bounced", age=600), 403)
+        with override_settings(LETTERMINT_WEBHOOK_SECRET=""):
+            self.assertEqual(self.report("message.hard_bounced", secret=""), 404)
+        self.assertEqual(self.row.status, "sent")
 
 
 @BULK
