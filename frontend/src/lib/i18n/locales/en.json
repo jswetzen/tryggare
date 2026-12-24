@@ -1081,6 +1081,7 @@
     "send": "Send",
     "cancel": "Stop",
     "working": "Working on it…",
+    "workingHint": "This can take a few minutes. You can switch views or leave the page meanwhile.",
     "retry": "Try again",
     "you": "You",
     "assistant": "Assistant",

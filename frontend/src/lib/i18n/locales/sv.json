@@ -1081,6 +1081,7 @@
     "send": "Skicka",
     "cancel": "Avbryt",
     "working": "Jobbar på det…",
+    "workingHint": "Det kan ta några minuter. Du kan byta vy eller lämna sidan under tiden.",
     "retry": "Försök igen",
     "you": "Du",
     "assistant": "Assistenten",

@@ -370,6 +370,7 @@
         {#if s.running}
           <div class="working" data-testid="assistant-working">
             <p><span class="pulse" aria-hidden="true"></span>{$t('assistant.working')}</p>
+            <p class="wait">{$t('assistant.workingHint')}</p>
             <ToolProgress tools={s.tools} />
           </div>
         {/if}
@@ -707,6 +708,9 @@
     margin: 0;
     font-size: var(--type-body-sm);
     color: var(--ink-soft);
+  }
+  .working .wait {
+    font-size: var(--type-caption);
   }
   .pulse {
     width: 8px;

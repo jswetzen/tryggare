@@ -75,6 +75,14 @@ class RunnerTestCase(TestCase):
 
 
 class HistoryTests(RunnerTestCase):
+    def test_reasoning_before_a_bare_think_tag_is_not_stored(self):
+        reply = ModelResponse(parts=[TextPart("Utkast.\n</think>\n\nKlart.")])
+        with self.assertLogs("assistant.agent", "WARNING"):
+            conv = AssistantConversation(messages=runner.dump_messages([reply]))
+        self.assertEqual(
+            runner.transcript(conv), [{"role": "assistant", "text": "Klart."}]
+        )
+
     def test_round_trip_and_transcript(self):
         self.conv()
         ask(self.event, self.staff, "first")
