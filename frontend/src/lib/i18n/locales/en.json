@@ -364,6 +364,7 @@
     "contactEmailHelp": "We'll send a confirmation link to this address. Please use an email you can check.",
     "contactEmailRequired": "A valid email address is required.",
     "consentAttest": "I've read this notice and I consent to recording these details.",
+    "healthInfoRequired": "Answer the health question for {name}.",
     "adultHealthInfoQuestion": "Do you have allergies, dietary needs, or a medical condition catering or first-aid staff should know about?",
     "adultHealthInfoConsent": "Yes — I consent to recording these details",
     "adultHealthInfoDecline": "Yes — I decline to have these details recorded",

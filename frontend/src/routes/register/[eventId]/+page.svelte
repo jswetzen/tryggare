@@ -37,7 +37,7 @@
     RegistrationSubmitPayload,
     RegistrationTicketType
   } from '$lib/api/types';
-  import ConsentCapture, { type HealthInfoStatus } from '$lib/components/checkin/ConsentCapture.svelte';
+  import type { HealthInfoAnswer } from '$lib/components/checkin/ConsentCapture.svelte';
   import EyebrowLabel from '$lib/components/ui/EyebrowLabel.svelte';
   import Button from '$lib/components/ui/Button.svelte';
   import Icon from '$lib/components/ui/Icon.svelte';
@@ -83,7 +83,7 @@
     relationship_type: string;
     allergies: string;
     notes: string;
-    healthInfoStatus: HealthInfoStatus;
+    healthInfoStatus: HealthInfoAnswer;
     consentNoticeShared: boolean;
     ticketTypeId: string;
     // "No ticket, guardian only" (owner decision eb5d26f4, 2026-09-29): this
@@ -120,7 +120,7 @@
     birthdateRangeInvalid: boolean;
     allergies: string;
     notes: string;
-    healthInfoStatus: HealthInfoStatus;
+    healthInfoStatus: HealthInfoAnswer;
     consentNoticeShared: boolean;
     ticketTypeId: string;
     // See ParentRow.promoReset above — same purpose, same clearing rule.
@@ -280,7 +280,8 @@
       relationship_type: '',
       allergies: '',
       notes: '',
-      healthInfoStatus: 'none',
+      // No default: a skipped question must not be saved as "no".
+      healthInfoStatus: '',
       consentNoticeShared: false,
       ticketTypeId: '',
       guardianOnly: false,
@@ -297,7 +298,8 @@
       birthdateRangeInvalid: false,
       allergies: '',
       notes: '',
-      healthInfoStatus: 'none',
+      // No default: a skipped question must not be saved as "no".
+      healthInfoStatus: '',
       consentNoticeShared: false,
       ticketTypeId: '',
       promoReset: false,
@@ -1152,7 +1154,7 @@
     row.ticketTypeId = '';
     row.promoReset = false;
     row.extraSelections = {};
-    row.healthInfoStatus = 'none';
+    row.healthInfoStatus = '';
     row.allergies = '';
     row.notes = '';
     row.consentNoticeShared = false;
@@ -1160,6 +1162,7 @@
     clearSubmitProblem(`parent-ticket-type-${index}`);
     clearSubmitProblem(`parent-guardian-only-${index}`);
     clearSubmitProblem(`parent-consent-${index}`);
+    clearSubmitProblem(`parent-health-${index}`);
     for (const problem of [...submitProblems]) {
       if (problem.id.startsWith('parent-extra-') && problem.id.endsWith(`-${index}`)) {
         clearSubmitProblem(problem.id);
@@ -1816,6 +1819,15 @@
           focusSelector: `#child-${missing[0][2]}-${index}`
         });
       }
+      if (isFieldVisible(spec, 'child', 'health_consent_status') && !child.healthInfoStatus) {
+        problems.push({
+          id: `child-health-${index}`,
+          message: $t('register.healthInfoRequired', {
+            values: { name: childAttendeeLabel(child, index) }
+          }),
+          focusSelector: `input[name="health-info-status-${index}"]`
+        });
+      }
       if (child.healthInfoStatus === 'consented' && !child.consentNoticeShared) {
         problems.push({
           id: `child-consent-${index}`,
@@ -1907,6 +1919,19 @@
             focusSelector: `#parent-${key === 'last_name' ? 'last-name' : key}-${index}`
           });
         }
+      }
+      if (
+        isFieldVisible(spec, 'parent', 'health_consent_status') &&
+        !parentGuardianOnly(p) &&
+        !p.healthInfoStatus
+      ) {
+        problems.push({
+          id: `parent-health-${index}`,
+          message: $t('register.healthInfoRequired', {
+            values: { name: parentAttendeeLabel(p, index) }
+          }),
+          focusSelector: `input[name="health-info-status-parent-${index}"]`
+        });
       }
       if (!parentGuardianOnly(p) && p.healthInfoStatus === 'consented' && !p.consentNoticeShared) {
         problems.push({
@@ -2021,7 +2046,9 @@
       return;
     }
 
-    const statusMap: Record<HealthInfoStatus, HealthConsentStatus> = {
+    const statusMap: Record<HealthInfoAnswer, HealthConsentStatus> = {
+      // Only reachable when the event hides the question.
+      '': 'not_applicable',
       none: 'not_applicable',
       consented: 'granted',
       declined: 'declined'
@@ -3218,7 +3245,7 @@
                                   extra,
                                   (e.currentTarget as HTMLSelectElement).value
                                 )}
-                              class="px-2 py-1 text-sm border border-neutral-300 rounded-button"
+                              class="max-w-full px-2 py-1 text-sm border border-neutral-300 rounded-button"
                             >
                               <option value="">{$t('register.extraChoicePlaceholder')}</option>
                               {#each extra.choices as choice (choice.id)}
@@ -3463,7 +3490,7 @@
                                     extra,
                                     (e.currentTarget as HTMLSelectElement).value
                                   )}
-                                class="px-2 py-1 text-sm border border-neutral-300 rounded-button"
+                                class="max-w-full px-2 py-1 text-sm border border-neutral-300 rounded-button"
                               >
                                 <option value="">{$t('register.extraChoicePlaceholder')}</option>
                                 {#each extra.choices as choice (choice.id)}
@@ -3573,7 +3600,7 @@
                         extra,
                         (e.currentTarget as HTMLSelectElement).value
                       )}
-                    class="px-2 py-1 text-sm border border-neutral-300 rounded-button"
+                    class="max-w-full px-2 py-1 text-sm border border-neutral-300 rounded-button"
                   >
                     <option value="">{$t('register.extraChoicePlaceholder')}</option>
                     {#each extra.choices as choice (choice.id)}
@@ -3682,7 +3709,7 @@
                 placeholder={$t('register.promoCodePlaceholder')}
                 aria-invalid={promoCodeError ? 'true' : 'false'}
                 aria-describedby={promoCodeError ? 'promo-code-error' : undefined}
-                class={`flex-1 px-3 py-2 text-sm border rounded-button focus:outline-none focus:ring-2 ${
+                class={`flex-1 min-w-0 px-3 py-2 text-sm border rounded-button focus:outline-none focus:ring-2 ${
                   promoCodeError
                     ? 'border-danger-600 focus:ring-danger-500 focus:border-danger-600'
                     : 'border-neutral-300 focus:ring-primary-500'
@@ -3774,7 +3801,7 @@
 
     <div class="text-center text-xs text-neutral-500 mt-6">
       {$t('register.privacyNotice')}
-      <a href="/privacy" class="text-primary-600 hover:underline">{$t('register.privacyLink')}</a>
+      <a href="/privacy" target="_blank" rel="noopener" class="text-primary-600 hover:underline">{$t('register.privacyLink')}</a>
     </div>
   {/if}
 </main>

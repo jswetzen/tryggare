@@ -1,5 +1,5 @@
 <script lang="ts" module>
-  import type { HealthInfoStatus } from '$lib/components/checkin/ConsentCapture.svelte';
+  import type { HealthInfoAnswer } from '$lib/components/checkin/ConsentCapture.svelte';
 
   // The row fields PersonFields reads and writes; ParentRow and ChildRow on
   // the register page both satisfy it.
@@ -13,7 +13,7 @@
     birthdateRangeInvalid?: boolean;
     allergies: string;
     notes: string;
-    healthInfoStatus: HealthInfoStatus;
+    healthInfoStatus: HealthInfoAnswer;
     consentNoticeShared: boolean;
   }
 
@@ -141,6 +141,9 @@
     noticeKey={group === 'parent' ? 'register.adultHealthConsentNotice' : undefined}
     declinedNoteKey={group === 'parent' ? 'register.adultHealthInfoDeclinedNote' : undefined}
     noticeLinkHref={group === 'parent' ? '/privacy' : undefined}
+    required
+    problem={problemMessage(`${group}-health-${index}`)}
+    onAnswer={() => onClearProblem(`${group}-health-${index}`)}
     showAllergies={isFieldVisible(spec, group, 'allergies')}
     showNotes={isFieldVisible(spec, group, 'notes')}
   />
@@ -323,7 +326,7 @@
 {/snippet}
 
 {#if group === 'parent'}
-  <div class="grid grid-cols-2 gap-2">
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
     {@render personFields()}
   </div>
   {@render middle?.()}

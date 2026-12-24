@@ -56,7 +56,9 @@ export function parentRowTouched(p: ParentDraft): boolean {
     p.relationship_type !== '' ||
     p.allergies.trim() !== '' ||
     p.notes.trim() !== '' ||
-    p.healthInfoStatus !== 'none' ||
+    // "No" holds no data, and a radio can't be un-clicked, so it alone
+    // doesn't bring a blank spare row into play.
+    (p.healthInfoStatus !== '' && p.healthInfoStatus !== 'none') ||
     p.ticketTypeId !== '' ||
     p.guardianOnly ||
     Object.keys(p.extraSelections).length > 0
@@ -121,6 +123,7 @@ export function problemDomRank(id: string): [number, number, number] {
     'parent-email-',
     'parent-ticket-type-',
     'parent-extra-',
+    'parent-health-',
     'parent-consent-',
     'parent-guardian-only-',
     'server-parent-'
@@ -131,6 +134,7 @@ export function problemDomRank(id: string): [number, number, number] {
     'child-info-',
     'child-ticket-type-',
     'child-extra-',
+    'child-health-',
     'child-consent-',
     'server-child-'
   ];
