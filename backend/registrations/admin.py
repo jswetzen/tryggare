@@ -11,13 +11,14 @@ from django.utils.translation import gettext_lazy as _
 
 from checkins.audit import log_audit
 
+from .emails import send_cancellation_email
 from .models import Payment, PaymentEvent, Registration, RegistrationExtra
 from .services import (
     InvalidPaymentTransition,
+    cancel_registration,
     confirm_registration_despite_balance,
     mark_payment_paid,
     record_payment_event,
-    release_promo_code_use,
     resolve_pending_review,
 )
 
@@ -84,6 +85,19 @@ def render_balance(amount: Decimal | None):
     )
 
 
+def warn_unsent_emails(request, count: int) -> None:
+    """The change itself is saved; only the mail to the guardian is missing."""
+    if count:
+        messages.warning(
+            request,
+            _(
+                "The change is saved, but %(count)d email(s) could not be sent. "
+                "Contact the family another way."
+            )
+            % {"count": count},
+        )
+
+
 class RecoverableChangelistMixin:
     """A hand-edited changelist URL (a bookmarked/typed filter on a field
     that isn't in ``list_filter``/``search_fields``) raises
@@ -110,14 +124,16 @@ class RecoverableChangelistMixin:
 def _mark_paid_action(method, description):
     @admin.action(description=description)
     def action(self, request, queryset):
-        paid = skipped = 0
+        paid = skipped = unsent = 0
         for registration in queryset.select_related("payment"):
             payment = getattr(registration, "payment", None)
             if payment is None:
                 skipped += 1
                 continue
             try:
-                mark_payment_paid(payment, method=method, marked_by=request.user)
+                email_sent = mark_payment_paid(
+                    payment, method=method, marked_by=request.user
+                )
             except InvalidPaymentTransition:
                 skipped += 1
                 continue
@@ -133,11 +149,13 @@ def _mark_paid_action(method, description):
                 },
             )
             paid += 1
+            unsent += email_sent is False
         self.message_user(
             request,
             _("%(paid)d marked paid, %(skipped)d skipped (not pending payment).")
             % {"paid": paid, "skipped": skipped},
         )
+        warn_unsent_emails(request, unsent)
 
     return action
 
@@ -214,6 +232,7 @@ class RegistrationAdmin(RecoverableChangelistMixin, admin.ModelAdmin):
         "event",
         "family",
         "contact_email",
+        "locale",
         "promo_code",
         "discount_amount",
         "created_new_family",
@@ -221,6 +240,7 @@ class RegistrationAdmin(RecoverableChangelistMixin, admin.ModelAdmin):
         "verified_at",
         "verification_sent_at",
         "expires_at",
+        "payment_reminder_sent_at",
         "verification_token_hash",
         "id",
     )
@@ -233,6 +253,7 @@ class RegistrationAdmin(RecoverableChangelistMixin, admin.ModelAdmin):
         "verified_at",
         "verification_sent_at",
         "expires_at",
+        "payment_reminder_sent_at",
         "created_new_family",
         # B1: status now transitions only through service functions (this
         # admin's actions, or the public verify/payment endpoints) — a raw
@@ -304,25 +325,27 @@ class RegistrationAdmin(RecoverableChangelistMixin, admin.ModelAdmin):
 
     @admin.action(description=_("Cancel selected registrations"))
     def cancel_registrations(self, request, queryset):
-        registrations = list(
-            queryset.exclude(status=Registration.Status.CANCELLED).select_related(
-                "payment"
+        updated = unsent = 0
+        for registration in queryset.exclude(status=Registration.Status.CANCELLED):
+            if not cancel_registration(registration):
+                continue
+            unsent += send_cancellation_email(registration, unpaid=False) is False
+            log_audit(
+                request,
+                action="registration_cancelled",
+                entity_type="Registration",
+                entity_id=str(registration.id),
+                details={
+                    "reference_code": registration.reference_code,
+                    "reason": "staff",
+                },
             )
-        )
-        updated = 0
-        for registration in registrations:
-            registration.status = Registration.Status.CANCELLED
-            registration.save(update_fields=["status"])
-            payment = getattr(registration, "payment", None)
-            if payment is not None and payment.status == Payment.Status.PENDING:
-                payment.status = Payment.Status.CANCELLED
-                payment.save(update_fields=["status"])
-            release_promo_code_use(registration)
             updated += 1
         self.message_user(
             request,
             _("%(count)d registration(s) cancelled.") % {"count": updated},
         )
+        warn_unsent_emails(request, unsent)
 
     mark_paid_swish = _mark_paid_action(
         Payment.Method.SWISH, _("Mark selected as paid (Swish)")
@@ -336,7 +359,7 @@ class RegistrationAdmin(RecoverableChangelistMixin, admin.ModelAdmin):
 
     @admin.action(description=_("Confirm despite outstanding balance"))
     def confirm_despite_balance(self, request, queryset):
-        confirmed = skipped = 0
+        confirmed = skipped = unsent = 0
         for registration in queryset.select_related("payment"):
             payment = getattr(registration, "payment", None)
             if (
@@ -347,7 +370,7 @@ class RegistrationAdmin(RecoverableChangelistMixin, admin.ModelAdmin):
                 continue
             outstanding = payment.balance
             try:
-                confirm_registration_despite_balance(
+                email_sent = confirm_registration_despite_balance(
                     registration, confirmed_by=request.user
                 )
             except InvalidPaymentTransition:
@@ -368,17 +391,19 @@ class RegistrationAdmin(RecoverableChangelistMixin, admin.ModelAdmin):
                 },
             )
             confirmed += 1
+            unsent += not email_sent
         self.message_user(
             request,
             _("%(confirmed)d confirmed, %(skipped)d skipped (not pending payment).")
             % {"confirmed": confirmed, "skipped": skipped},
         )
+        warn_unsent_emails(request, unsent)
 
     def _resolve_pending_review(self, request, queryset, *, action, audit_action):
-        resolved = skipped = 0
+        resolved = skipped = unsent = 0
         for registration in queryset.select_related("payment"):
             try:
-                resolve_pending_review(
+                email_sent = resolve_pending_review(
                     registration, action=action, resolved_by=request.user
                 )
             except InvalidPaymentTransition:
@@ -392,11 +417,13 @@ class RegistrationAdmin(RecoverableChangelistMixin, admin.ModelAdmin):
                 details={"reference_code": registration.reference_code},
             )
             resolved += 1
+            unsent += email_sent is False
         self.message_user(
             request,
             _("%(resolved)d resolved, %(skipped)d skipped (not pending review).")
             % {"resolved": resolved, "skipped": skipped},
         )
+        warn_unsent_emails(request, unsent)
 
     @admin.action(description=_("Resolve pending review: confirm"))
     def resolve_pending_review_confirm(self, request, queryset):
@@ -519,10 +546,12 @@ class PaymentAdmin(admin.ModelAdmin):
         return obj.balance if annotated is None else annotated
 
     def _mark_paid(self, request, queryset, method):
-        paid = skipped = 0
+        paid = skipped = unsent = 0
         for payment in queryset.select_related("registration"):
             try:
-                mark_payment_paid(payment, method=method, marked_by=request.user)
+                email_sent = mark_payment_paid(
+                    payment, method=method, marked_by=request.user
+                )
             except InvalidPaymentTransition:
                 skipped += 1
                 continue
@@ -538,11 +567,13 @@ class PaymentAdmin(admin.ModelAdmin):
                 },
             )
             paid += 1
+            unsent += email_sent is False
         self.message_user(
             request,
             _("%(paid)d marked paid, %(skipped)d skipped (not pending payment).")
             % {"paid": paid, "skipped": skipped},
         )
+        warn_unsent_emails(request, unsent)
 
     @admin.action(description=_("Mark selected as paid (Swish)"))
     def mark_paid_swish(self, request, queryset):
@@ -602,6 +633,7 @@ class PaymentEventAdmin(admin.ModelAdmin):
         # UUID that was never persisted (UUIDField assigns its default
         # at instantiation, not at save).
         obj.id = event.id
+        warn_unsent_emails(request, event.confirmation_email_sent is False)
         log_audit(
             request,
             action="payment_event_recorded",

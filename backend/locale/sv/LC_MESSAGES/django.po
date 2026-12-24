@@ -2789,3 +2789,123 @@ msgstr "Vem är skulden hos?"
 # Admin chrome language switcher - templates/admin/language_switcher.html
 msgid "Change admin language"
 msgstr "Byt adminspråk"
+
+# Email that could not be sent - registrations/admin.py, registrations/views.py
+#, python-format
+msgid ""
+"The change is saved, but %(count)d email(s) could not be sent. Contact "
+"the family another way."
+msgstr ""
+"Ändringen är sparad, men %(count)d mejl kunde inte skickas. Kontakta "
+"familjen på annat sätt."
+
+msgid ""
+"A registration for this email is already waiting for confirmation, but we "
+"could not send the confirmation email. Please try again in a few minutes. "
+"Any changes you just made were not saved."
+msgstr ""
+"Det finns redan en anmälan för den här e-postadressen som väntar på "
+"bekräftelse, men vi kunde inte skicka bekräftelsemejlet. Försök igen om "
+"några minuter. Ändringar du nyss gjorde har inte sparats."
+
+msgid ""
+"Your registration is saved, but we could not send the confirmation email. "
+"Please try again in a few minutes."
+msgstr ""
+"Din anmälan är sparad, men vi kunde inte skicka bekräftelsemejlet. Försök "
+"igen om några minuter."
+
+# Email language, review and cancellation emails - registrations/emails.py
+msgid "Email Language"
+msgstr "Språk för mejl"
+
+msgid "The language of the emails sent about this registration."
+msgstr "Språket i de mejl som skickas om anmälan."
+
+#, python-format
+msgid "We are reviewing your registration: %(event)s"
+msgstr "Vi granskar din anmälan: %(event)s"
+
+#, python-format
+msgid ""
+"Thanks for confirming your email address. The organiser needs to review "
+"your registration for %(event)s before it is complete. You do not need to "
+"do anything now, we will contact you.\n"
+"\n"
+"Your reference code is %(code)s."
+msgstr ""
+"Tack för att du bekräftade din e-postadress. Arrangören behöver granska "
+"din anmälan till %(event)s innan den är klar. Du behöver inte göra något "
+"nu, vi hör av oss.\n"
+"\n"
+"Din referenskod är %(code)s."
+
+#, python-format
+msgid "Registration cancelled: %(event)s"
+msgstr "Anmälan avbokad: %(event)s"
+
+#, python-format
+msgid ""
+"Your registration for %(event)s has been cancelled, because we had not "
+"received the full payment in time. Your reference code was %(code)s.\n"
+"\n"
+"If you have paid, or still want to take part, please contact the "
+"organiser."
+msgstr ""
+"Din anmälan till %(event)s har avbokats, eftersom vi inte hade fått hela "
+"betalningen i tid. Din referenskod var %(code)s.\n"
+"\n"
+"Kontakta arrangören om du har betalat eller fortfarande vill delta."
+
+#, python-format
+msgid ""
+"The organiser has cancelled your registration for %(event)s. Your "
+"reference code was %(code)s.\n"
+"\n"
+"If you have questions, for example about a payment, please contact the "
+"organiser."
+msgstr ""
+"Arrangören har avbokat din anmälan till %(event)s. Din referenskod var "
+"%(code)s.\n"
+"\n"
+"Kontakta arrangören om du har frågor, till exempel om en betalning."
+
+# Registration.Locale - registrations/models.py
+msgid "Swedish"
+msgstr "Svenska"
+
+msgid "English"
+msgstr "Engelska"
+
+# Payment deadline and reminder - registrations/emails.py, registrations/models.py
+msgid "Payment Reminder Sent At"
+msgstr "Betalningspåminnelse skickad"
+
+#, python-format
+msgid "%(date)s at %(time)s (Swedish time)"
+msgstr "%(date)s kl. %(time)s (svensk tid)"
+
+#, python-format
+msgid ""
+"Pay by %(deadline)s. After that the registration is cancelled "
+"automatically."
+msgstr "Betala senast %(deadline)s. Därefter avbokas anmälan automatiskt."
+
+#, python-format
+msgid ""
+"We have not yet received the full payment for your registration for "
+"%(event)s. %(amount)s %(currency)s is left to pay."
+msgstr ""
+"Vi har ännu inte fått hela betalningen för din anmälan till %(event)s. "
+"Det återstår %(amount)s %(currency)s att betala."
+
+msgid ""
+"If you have just paid, you can ignore this email. It can take a few days "
+"before the organiser sees the payment."
+msgstr ""
+"Om du nyss har betalat kan du bortse från det här mejlet. Det kan ta "
+"några dagar innan arrangören ser betalningen."
+
+#, python-format
+msgid "Reminder: payment needed for %(event)s"
+msgstr "Påminnelse: betalning behövs för %(event)s"

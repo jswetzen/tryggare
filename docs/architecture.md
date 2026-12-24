@@ -479,6 +479,15 @@ DPA notes, breach process) that operators customise.
   on families inactive past the retention window; run automatically every day
   at 03:00 by an in-app scheduler (`families/apps.py`), no operator cron entry
   required. Supports `--dry-run`, `--days`, and `--include-audit-logs`
+- Inactivity counts from the latest check-in, registration, or end of an event
+  the family had a ticket or registration for (`families/retention.py`).
+  Families with an open check-in, or a ticket or live registration for an event
+  that has not ended, are never anonymised
+- The same run strips the source file and names from import runs older than
+  `IMPORT_RUN_RETENTION_DAYS` (defaults to `DATA_RETENTION_DAYS`)
+- Anonymisation keeps registration reference codes, amounts and the payment
+  ledger. `PaymentEvent.note` and the health-consent fields are also kept,
+  pending an owner decision
 - DSAR: right-to-access export and right-to-erasure via `FamilyViewSet`
   `export`/`erase` actions and the matching Django Admin actions
 - Legitimate interest as legal basis (document it with the LIA template)

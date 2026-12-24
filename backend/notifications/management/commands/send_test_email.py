@@ -1,4 +1,4 @@
-from django.core.management.base import BaseCommand
+from django.core.management.base import BaseCommand, CommandError
 
 from notifications.providers import DisabledProvider, NullProvider, get_provider
 
@@ -27,9 +27,14 @@ class Command(BaseCommand):
             )
             return
 
-        provider.send(
+        sent = provider.send(
             to=to,
             subject="Tryggare Moln test email",
             body="This is a test email confirming SMTP sending is configured correctly.",
         )
+        if not sent:
+            raise CommandError(
+                f"The email to {to} was not sent: the send budget is used up "
+                "(EMAIL_SEND_BUDGET_MAX). Try again later."
+            )
         self.stdout.write(self.style.SUCCESS(f"Sent test email to {to}."))

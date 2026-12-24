@@ -42,6 +42,11 @@ REGISTRATION_TTL_HOURS = 48
 # cancel over a bank transfer that takes a couple of days to clear."
 PAYMENT_TTL_DAYS = 7
 
+# The unpaid reminder goes out this long before that deadline, and not when
+# less than PAYMENT_REMINDER_MIN_HOURS remain: "pay within the hour" helps no one.
+PAYMENT_REMINDER_HOURS = 48
+PAYMENT_REMINDER_MIN_HOURS = 6
+
 
 def default_expires_at():
     return timezone.now() + timedelta(hours=REGISTRATION_TTL_HOURS)
@@ -82,6 +87,10 @@ class Registration(models.Model):
         PENDING_REVIEW = "pending_review", _("Pending staff review")
         CANCELLED = "cancelled", _("Cancelled")
 
+    class Locale(models.TextChoices):
+        SV = "sv", _("Swedish")
+        EN = "en", _("English")
+
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     event = models.ForeignKey(
         "events.Event",
@@ -110,6 +119,16 @@ class Registration(models.Model):
         help_text=_("Short code shown to the guardian for support lookups."),
     )
     contact_email = models.EmailField(verbose_name=_("Contact Email"))
+    # Taken from the page the guardian registered on. Every mail uses it: a
+    # scheduled job has no request to read a language from, and a staff action
+    # has the wrong person's.
+    locale = models.CharField(
+        max_length=2,
+        choices=Locale.choices,
+        default=Locale.SV,
+        verbose_name=_("Email Language"),
+        help_text=_("The language of the emails sent about this registration."),
+    )
     verification_token_hash = models.CharField(
         max_length=64,
         unique=True,
@@ -136,6 +155,9 @@ class Registration(models.Model):
             "deadline is extended once the guardian confirms their email "
             "address, to give them time to pay."
         ),
+    )
+    payment_reminder_sent_at = models.DateTimeField(
+        null=True, blank=True, verbose_name=_("Payment Reminder Sent At")
     )
     created_new_family = models.BooleanField(
         default=True,

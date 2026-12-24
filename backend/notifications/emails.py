@@ -4,8 +4,19 @@ constraints on what belongs in a message body and what this path may be
 used for.
 """
 
+import logging
+
 from .providers import get_provider
 
+logger = logging.getLogger(__name__)
 
-def send_transactional_email(to: str, subject: str, body: str) -> None:
-    get_provider().send(to, subject, body)
+
+def send_transactional_email(to: str, subject: str, body: str) -> bool:
+    """True only when the provider accepted the message (see
+    NotificationProvider.send). Callers must not report a mail as sent on
+    anything else."""
+    if not to or to.lower().endswith(".invalid"):
+        # The placeholder address of an anonymised person (families/dsar.py).
+        logger.warning("Refusing to send %r to a placeholder address", subject)
+        return False
+    return bool(get_provider().send(to, subject, body))

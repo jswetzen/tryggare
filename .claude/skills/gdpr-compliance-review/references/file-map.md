@@ -64,7 +64,7 @@ the repo boundary is safe.
 ## D. Backend — DSAR (data subject access/erasure requests)
 
 - `backend/families/dsar.py` — `build_family_export`, `family_export_to_csv`,
-  `scrub_family`, `scrub_audit_logs_for_children`.
+  `scrub_family`, `scrub_family_audit_logs`.
 - `backend/families/views.py` — `FamilyViewSet` export/erase actions.
 - `backend/families/tests_gdpr.py` — the GDPR-specific test suite.
 

@@ -264,7 +264,7 @@ export const checkinApi = {
    * received, confirming it so the check-in gate opens.
    */
   markRegistrationPaid: (registrationId: string, method: 'swish' | 'bankgiro' | 'manual_other') =>
-    apiClient.post<{ status: string; reference_code: string }>(
+    apiClient.post<{ status: string; reference_code: string; email_sent?: boolean | null }>(
       `/registrations/${registrationId}/mark-paid/`,
       { method }
     ),
@@ -275,7 +275,7 @@ export const checkinApi = {
    * outstanding balance — a deliberate, audited judgment call.
    */
   confirmRegistrationDespiteBalance: (registrationId: string) =>
-    apiClient.post<{ status: string; reference_code: string }>(
+    apiClient.post<{ status: string; reference_code: string; email_sent?: boolean | null }>(
       `/registrations/${registrationId}/confirm-despite-balance/`
     ),
 };

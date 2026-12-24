@@ -56,7 +56,11 @@ from checkins.audit import log_audit
 # the same reason the registrations.services import below is: admin modules
 # only load at autodiscover, well after every app's models are ready, and
 # registrations.admin does not import events.admin (no cycle).
-from registrations.admin import format_balance, format_signed_amount
+from registrations.admin import (
+    format_balance,
+    format_signed_amount,
+    warn_unsent_emails,
+)
 from registrations.services import (
     AGE_MISMATCH_Q,
     UNCHECKABLE_AGE_FIT_Q,
@@ -922,10 +926,10 @@ class EventTicketAdmin(TicketTriageMixin, TicketTypeGuardMixin, admin.ModelAdmin
                         messages.ERROR,
                     )
                 else:
-                    changed = skipped = 0
+                    changed = skipped = unsent = 0
                     for plan in plans:
                         try:
-                            change_attendee_ticket_type(
+                            executed = change_attendee_ticket_type(
                                 plan.ticket,
                                 new_ticket_type=new_ticket_type,
                                 changed_by=request.user,
@@ -948,6 +952,7 @@ class EventTicketAdmin(TicketTriageMixin, TicketTypeGuardMixin, admin.ModelAdmin
                             entity_id=str(plan.ticket.id),
                             details={
                                 "attendee": str(plan.ticket.attendee),
+                                "attendee_id": str(plan.ticket.attendee_id),
                                 "event": event.name,
                                 "from_ticket_type": (
                                     plan.old_ticket_type.name
@@ -994,12 +999,14 @@ class EventTicketAdmin(TicketTriageMixin, TicketTypeGuardMixin, admin.ModelAdmin
                             },
                         )
                         changed += 1
+                        unsent += executed.confirmation_email_sent is False
                     self.message_user(
                         request,
                         _("%(changed)d ticket(s) changed, %(skipped)d skipped.")
                         % {"changed": changed, "skipped": skipped + len(rejections)},
                         messages.SUCCESS if changed else messages.WARNING,
                     )
+                    warn_unsent_emails(request, unsent)
                     return None
         else:
             needs_acknowledgement = False

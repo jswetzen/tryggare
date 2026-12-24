@@ -1,6 +1,7 @@
 import uuid
 
 from django.db import models
+from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
 
@@ -96,6 +97,11 @@ class Family(models.Model):
         help_text=_(
             "Set when GDPR retention anonymization scrubbed this family's PII."
         ),
+    )
+    # Starts the retention clock of a family that never checks in. Families
+    # older than the field carry the time of the migration that added it.
+    created_at = models.DateTimeField(
+        default=timezone.now, editable=False, verbose_name=_("Created At")
     )
 
     class Meta:

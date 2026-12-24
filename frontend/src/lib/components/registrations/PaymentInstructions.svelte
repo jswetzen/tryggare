@@ -5,8 +5,9 @@
    * the payment-status recovery page (looked up later by reference code +
    * email, since the verify link is single-use).
    */
-  import { t } from 'svelte-i18n';
+  import { locale, t } from 'svelte-i18n';
   import type { PaymentInstructionsPayload } from '$lib/api/types';
+  import { currencyLabel, formatPrice } from '$lib/utils/currency';
 
   let {
     amount,
@@ -14,14 +15,31 @@
     reference_code: referenceCode,
     swish_url: swishUrl,
     swish_qr_data_url: swishQrDataUrl,
-    bankgiro_number: bankgiroNumber
+    bankgiro_number: bankgiroNumber,
+    payment_deadline: paymentDeadline = null
   }: PaymentInstructionsPayload = $props();
+
+  // Swedish time wherever the guardian is, as in the payment email.
+  const deadline = $derived(
+    paymentDeadline
+      ? new Intl.DateTimeFormat($locale === 'en' ? 'en-GB' : 'sv-SE', {
+          dateStyle: 'long',
+          timeStyle: 'short',
+          timeZone: 'Europe/Stockholm'
+        }).format(new Date(paymentDeadline))
+      : null
+  );
 </script>
 
 <div class="text-left">
   <p class="text-neutral-700 mb-4">
-    {$t('register.paymentAmountLabel', { values: { amount, currency } })}
+    {$t('register.paymentAmountLabel', { values: { amount: formatPrice(amount, $locale), currency: currencyLabel(currency) } })}
   </p>
+  {#if deadline}
+    <p class="text-neutral-700 mb-4" data-testid="payment-deadline">
+      {$t('register.paymentDeadline', { values: { deadline } })}
+    </p>
+  {/if}
 
   {#if swishUrl}
     <div class="border border-neutral-200 rounded-card p-4 bg-neutral-50 mb-3 text-center">
@@ -35,7 +53,7 @@
       {/if}
       <a
         href={swishUrl}
-        class="inline-block px-4 py-2 bg-primary-600 text-white font-semibold rounded-button hover:bg-primary-700 transition-colors"
+        class="inline-flex items-center min-h-11 sm:min-h-0 px-4 py-2 bg-primary-600 text-white font-semibold rounded-button hover:bg-primary-700 transition-colors"
       >
         {$t('register.paymentOpenSwish')}
       </a>
@@ -51,7 +69,7 @@
     </div>
   {/if}
 
-  <p class="text-sm text-neutral-500">
+  <p class="text-sm text-neutral-600">
     {$t('register.referenceCode', { values: { code: referenceCode } })}
   </p>
 </div>

@@ -2761,3 +2761,127 @@ msgstr "Who owes money?"
 # Admin chrome language switcher - templates/admin/language_switcher.html
 msgid "Change admin language"
 msgstr "Change admin language"
+
+# Email that could not be sent - registrations/admin.py, registrations/views.py
+#, python-format
+msgid ""
+"The change is saved, but %(count)d email(s) could not be sent. Contact "
+"the family another way."
+msgstr ""
+"The change is saved, but %(count)d email(s) could not be sent. Contact "
+"the family another way."
+
+msgid ""
+"A registration for this email is already waiting for confirmation, but we "
+"could not send the confirmation email. Please try again in a few minutes. "
+"Any changes you just made were not saved."
+msgstr ""
+"A registration for this email is already waiting for confirmation, but we "
+"could not send the confirmation email. Please try again in a few minutes. "
+"Any changes you just made were not saved."
+
+msgid ""
+"Your registration is saved, but we could not send the confirmation email. "
+"Please try again in a few minutes."
+msgstr ""
+"Your registration is saved, but we could not send the confirmation email. "
+"Please try again in a few minutes."
+
+# Email language, review and cancellation emails - registrations/emails.py
+msgid "Email Language"
+msgstr "Email Language"
+
+msgid "The language of the emails sent about this registration."
+msgstr "The language of the emails sent about this registration."
+
+#, python-format
+msgid "We are reviewing your registration: %(event)s"
+msgstr "We are reviewing your registration: %(event)s"
+
+#, python-format
+msgid ""
+"Thanks for confirming your email address. The organiser needs to review "
+"your registration for %(event)s before it is complete. You do not need to "
+"do anything now, we will contact you.\n"
+"\n"
+"Your reference code is %(code)s."
+msgstr ""
+"Thanks for confirming your email address. The organiser needs to review "
+"your registration for %(event)s before it is complete. You do not need to "
+"do anything now, we will contact you.\n"
+"\n"
+"Your reference code is %(code)s."
+
+#, python-format
+msgid "Registration cancelled: %(event)s"
+msgstr "Registration cancelled: %(event)s"
+
+#, python-format
+msgid ""
+"Your registration for %(event)s has been cancelled, because we had not "
+"received the full payment in time. Your reference code was %(code)s.\n"
+"\n"
+"If you have paid, or still want to take part, please contact the "
+"organiser."
+msgstr ""
+"Your registration for %(event)s has been cancelled, because we had not "
+"received the full payment in time. Your reference code was %(code)s.\n"
+"\n"
+"If you have paid, or still want to take part, please contact the "
+"organiser."
+
+#, python-format
+msgid ""
+"The organiser has cancelled your registration for %(event)s. Your "
+"reference code was %(code)s.\n"
+"\n"
+"If you have questions, for example about a payment, please contact the "
+"organiser."
+msgstr ""
+"The organiser has cancelled your registration for %(event)s. Your "
+"reference code was %(code)s.\n"
+"\n"
+"If you have questions, for example about a payment, please contact the "
+"organiser."
+
+# Registration.Locale - registrations/models.py
+msgid "Swedish"
+msgstr "Swedish"
+
+msgid "English"
+msgstr "English"
+
+# Payment deadline and reminder - registrations/emails.py, registrations/models.py
+msgid "Payment Reminder Sent At"
+msgstr "Payment Reminder Sent At"
+
+#, python-format
+msgid "%(date)s at %(time)s (Swedish time)"
+msgstr "%(date)s at %(time)s (Swedish time)"
+
+#, python-format
+msgid ""
+"Pay by %(deadline)s. After that the registration is cancelled "
+"automatically."
+msgstr ""
+"Pay by %(deadline)s. After that the registration is cancelled "
+"automatically."
+
+#, python-format
+msgid ""
+"We have not yet received the full payment for your registration for "
+"%(event)s. %(amount)s %(currency)s is left to pay."
+msgstr ""
+"We have not yet received the full payment for your registration for "
+"%(event)s. %(amount)s %(currency)s is left to pay."
+
+msgid ""
+"If you have just paid, you can ignore this email. It can take a few days "
+"before the organiser sees the payment."
+msgstr ""
+"If you have just paid, you can ignore this email. It can take a few days "
+"before the organiser sees the payment."
+
+#, python-format
+msgid "Reminder: payment needed for %(event)s"
+msgstr "Reminder: payment needed for %(event)s"
