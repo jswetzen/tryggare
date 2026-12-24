@@ -412,12 +412,17 @@ export interface PaymentInstructionsPayload {
   swish_url: string | null;
   swish_qr_data_url: string | null;
   bankgiro_number: string | null;
+  /** When an unpaid registration is cancelled (ISO); null once it isn't waiting for payment. */
+  payment_deadline?: string | null;
 }
 
 export interface RegistrationVerifyResponse extends Partial<PaymentInstructionsPayload> {
   status: RegistrationStatus;
   reference_code: string;
   event_name: string;
+  // False when the follow-up mail (confirmation or payment instructions)
+  // could not be sent. The verification itself still counts.
+  email_sent?: boolean;
 }
 
 export interface RegistrationPaymentStatusResponse extends PaymentInstructionsPayload {

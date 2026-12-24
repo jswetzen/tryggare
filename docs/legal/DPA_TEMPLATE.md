@@ -210,6 +210,8 @@ and remediating the breach.
 |---|---|---|
 | Active family/child records | Until `DATA_RETENTION_DAYS` ({{value}}, default 1095 days) of inactivity | `anonymize_expired_data` scrubs PII in place |
 | Audit logs | `AUDIT_LOG_RETENTION_DAYS` ({{value}}, default 1095 days) | Pruned automatically by the daily scheduled run (`--include-audit-logs` is always passed); the flag exists for manual/ad-hoc invocations of the command |
+| Import runs | `IMPORT_RUN_RETENTION_DAYS` ({{value}}, defaults to `DATA_RETENTION_DAYS`) | The same daily run removes the source file and names, and keeps the counts |
+| Families with an upcoming event | Never auto-anonymised while they hold a ticket or a live registration for an event that has not ended | Checked per family by the same daily run |
 | Checked-in children | Never auto-anonymised while actively checked in | Safeguarding — always resolvable during an event |
 | Backups | {{CONFIRM: state the actual maximum age a backup can reach under your rotation — daily/weekly/monthly tiers compound to a longer ceiling than any single number suggests; compute and state it explicitly}} | {{CONFIRM: rotation/pruning mechanism, e.g. keep-daily/weekly/monthly tiers plus the garbage-collection step that actually reclaims space}} |
 

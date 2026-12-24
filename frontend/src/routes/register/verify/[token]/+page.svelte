@@ -75,6 +75,7 @@
         swish_url={result.swish_url ?? null}
         swish_qr_data_url={result.swish_qr_data_url ?? null}
         bankgiro_number={result.bankgiro_number ?? null}
+        payment_deadline={result.payment_deadline}
       />
       <p class="text-xs text-neutral-600 mt-4">
         {$t('register.paymentStatusLinkHint')}
@@ -89,6 +90,15 @@
       </p>
       <p class="text-sm text-neutral-600">
         {$t('register.referenceCode', { values: { code: result.reference_code } })}
+      </p>
+    {/if}
+    {#if result?.email_sent === false}
+      <p
+        class="text-sm text-warning-800 bg-warning-50 border border-warning-200 rounded-card px-4 py-3 mt-4 text-left"
+        role="status"
+        data-testid="verify-email-not-sent"
+      >
+        {$t('register.verifyEmailNotSent')}
       </p>
     {/if}
   </div>

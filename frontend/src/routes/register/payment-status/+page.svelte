@@ -70,6 +70,7 @@
           swish_url={result.swish_url}
           swish_qr_data_url={result.swish_qr_data_url}
           bankgiro_number={result.bankgiro_number}
+          payment_deadline={result.payment_deadline}
         />
       {:else}
         <p class="text-neutral-700 text-center">

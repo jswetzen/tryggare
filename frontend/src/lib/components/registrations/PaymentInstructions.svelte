@@ -15,14 +15,31 @@
     reference_code: referenceCode,
     swish_url: swishUrl,
     swish_qr_data_url: swishQrDataUrl,
-    bankgiro_number: bankgiroNumber
+    bankgiro_number: bankgiroNumber,
+    payment_deadline: paymentDeadline = null
   }: PaymentInstructionsPayload = $props();
+
+  // Swedish time wherever the guardian is, as in the payment email.
+  const deadline = $derived(
+    paymentDeadline
+      ? new Intl.DateTimeFormat($locale === 'en' ? 'en-GB' : 'sv-SE', {
+          dateStyle: 'long',
+          timeStyle: 'short',
+          timeZone: 'Europe/Stockholm'
+        }).format(new Date(paymentDeadline))
+      : null
+  );
 </script>
 
 <div class="text-left">
   <p class="text-neutral-700 mb-4">
     {$t('register.paymentAmountLabel', { values: { amount: formatPrice(amount, $locale), currency: currencyLabel(currency) } })}
   </p>
+  {#if deadline}
+    <p class="text-neutral-700 mb-4" data-testid="payment-deadline">
+      {$t('register.paymentDeadline', { values: { deadline } })}
+    </p>
+  {/if}
 
   {#if swishUrl}
     <div class="border border-neutral-200 rounded-card p-4 bg-neutral-50 mb-3 text-center">

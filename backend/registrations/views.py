@@ -9,8 +9,8 @@ from django.db.models import F, Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
-from django.utils.translation import gettext as _
 from django.utils.translation import get_language
+from django.utils.translation import gettext as _
 from rest_framework import status
 from rest_framework.decorators import api_view, permission_classes, throttle_classes
 from rest_framework.exceptions import ValidationError
@@ -36,6 +36,7 @@ from families.services import create_family_with_members
 from .emails import (
     send_confirmation_email,
     send_payment_instructions_email,
+    send_under_review_email,
     send_verification_email,
 )
 from .form_spec import (
@@ -491,6 +492,14 @@ def _store_extra(*, registration, extra, choice, quantity, attendee):
         reg_extra.save(update_fields=["quantity"])
 
 
+def _mail_locale() -> str:
+    """The language of the page being submitted (LocaleMiddleware reads the
+    cookie the frontend sets on every switch)."""
+    language = (get_language() or "")[:2]
+    locales = Registration.Locale
+    return language if language in locales.values else locales.SV
+
+
 def _create_registration(
     *,
     event,
@@ -517,6 +526,7 @@ def _create_registration(
         event=event,
         family=family,
         contact_email=contact_email,
+        locale=_mail_locale(),
         verification_token_hash=hash_token(token),
         verification_sent_at=timezone.now(),
     )
@@ -876,6 +886,17 @@ def _idempotency_fingerprint(raw_payload) -> str:
     return hashlib.sha256(encoded.encode("utf-8")).hexdigest()
 
 
+def _send_verification_email(registration, token) -> bool:
+    """Sends, and lifts the resend cooldown when nothing left: otherwise the
+    guardian's next try within ten minutes is answered as if a mail were
+    already on its way."""
+    sent = send_verification_email(registration, token)
+    if not sent:
+        registration.verification_sent_at = None
+        registration.save(update_fields=["verification_sent_at"])
+    return sent
+
+
 def _lock_pending_registration(event, email):
     """Serialize the pending-registration check-then-create per (event,
     email); an advisory lock leaves other families of the event unblocked."""
@@ -990,7 +1011,7 @@ def _execute_submit_registration(request, data):
                 status.HTTP_200_OK,
                 registration,
             )
-        email_sent = send_verification_email(registration, token)
+        email_sent = _send_verification_email(registration, token)
         log_audit(
             request,
             action="registration_resent",
@@ -1011,13 +1032,20 @@ def _execute_submit_registration(request, data):
                     "A registration for this email is already waiting for "
                     "confirmation. We've sent a fresh confirmation email — "
                     "any changes you just made were not saved."
+                )
+                if email_sent
+                else _(
+                    "A registration for this email is already waiting for "
+                    "confirmation, but we could not send the confirmation "
+                    "email. Please try again in a few minutes. Any changes "
+                    "you just made were not saved."
                 ),
             },
             status.HTTP_201_CREATED,
             registration,
         )
 
-    email_sent = send_verification_email(registration, token)
+    email_sent = _send_verification_email(registration, token)
 
     log_audit(
         request,
@@ -1034,7 +1062,12 @@ def _execute_submit_registration(request, data):
         {
             "reference_code": registration.reference_code,
             "email_sent": email_sent,
-            "message": _("Thanks — check your email to confirm."),
+            "message": _("Thanks — check your email to confirm.")
+            if email_sent
+            else _(
+                "Your registration is saved, but we could not send the "
+                "confirmation email. Please try again in a few minutes."
+            ),
         },
         status.HTTP_201_CREATED,
         registration,
@@ -1379,6 +1412,14 @@ def submit_registration(request):
     return Response(body, status=response_status)
 
 
+def _payment_deadline(registration):
+    """When the registration is cancelled if still unpaid, or None when no
+    payment is being waited for."""
+    if registration.status != Registration.Status.PENDING_PAYMENT:
+        return None
+    return registration.expires_at
+
+
 @api_view(["GET"])
 @permission_classes([AllowAny])
 def verify_registration(request, token):
@@ -1461,6 +1502,8 @@ def verify_registration(request, token):
         email_sent = send_confirmation_email(registration)
     elif registration.status == Registration.Status.PENDING_PAYMENT:
         email_sent = send_payment_instructions_email(registration)
+    elif registration.status == Registration.Status.PENDING_REVIEW:
+        email_sent = send_under_review_email(registration)
 
     response_data = {
         "status": registration.status,
@@ -1473,6 +1516,7 @@ def verify_registration(request, token):
     }
     if payment is not None:
         response_data.update(payment_instructions(payment))
+        response_data["payment_deadline"] = _payment_deadline(registration)
 
     return Response(response_data)
 
@@ -1498,6 +1542,8 @@ def registration_payment_status(request):
         Registration.objects.select_related("event", "payment"),
         reference_code=reference_code,
         contact_email__iexact=contact_email,
+        # Scrubbed registrations all share one placeholder address.
+        family__anonymized_at__isnull=True,
     )
 
     # A Payment row's existence, not Event.is_paid, is the real signal: an
@@ -1519,6 +1565,7 @@ def registration_payment_status(request):
             "status": registration.status,
             "event_name": registration.event.name,
             **payment_instructions(registration.payment),
+            "payment_deadline": _payment_deadline(registration),
         }
     )
 
@@ -1550,7 +1597,7 @@ def mark_registration_paid(request, registration_id):
         )
 
     try:
-        mark_payment_paid(payment, method=method, marked_by=request.user)
+        email_sent = mark_payment_paid(payment, method=method, marked_by=request.user)
     except InvalidPaymentTransition as exc:
         return Response({"error": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
 
@@ -1573,7 +1620,11 @@ def mark_registration_paid(request, registration_id):
     )
 
     return Response(
-        {"status": registration.status, "reference_code": registration.reference_code}
+        {
+            "status": registration.status,
+            "reference_code": registration.reference_code,
+            "email_sent": email_sent,
+        }
     )
 
 
@@ -1590,7 +1641,9 @@ def confirm_registration_despite_balance_view(request, registration_id):
     )
 
     try:
-        confirm_registration_despite_balance(registration, confirmed_by=request.user)
+        email_sent = confirm_registration_despite_balance(
+            registration, confirmed_by=request.user
+        )
     except InvalidPaymentTransition as exc:
         return Response({"error": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
 
@@ -1606,5 +1659,9 @@ def confirm_registration_despite_balance_view(request, registration_id):
     )
 
     return Response(
-        {"status": registration.status, "reference_code": registration.reference_code}
+        {
+            "status": registration.status,
+            "reference_code": registration.reference_code,
+            "email_sent": email_sent,
+        }
     )

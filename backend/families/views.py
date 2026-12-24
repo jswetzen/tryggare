@@ -15,7 +15,7 @@ from registrations.models import Registration
 from .dsar import (
     build_family_export,
     family_export_to_csv,
-    scrub_audit_logs_for_children,
+    scrub_family_audit_logs,
 )
 from .models import Child, Family, Parent
 from .serializers import (
@@ -400,7 +400,7 @@ class FamilyViewSet(viewsets.ModelViewSet):
     @action(detail=True, methods=["post"])
     def erase(self, request, pk=None):
         """
-        GDPR right-to-erasure: export the family's data, scrub its children's
+        GDPR right-to-erasure: export the family's data, scrub its
         audit-log PII, then hard-delete the family (cascades to parents,
         children and their check-in records).
 
@@ -422,7 +422,7 @@ class FamilyViewSet(viewsets.ModelViewSet):
                 "child_count": len(child_ids),
             },
         )
-        scrub_audit_logs_for_children(child_ids)
+        scrub_family_audit_logs(family)
         family.delete()
 
         return Response({"erased": True, "export": export})

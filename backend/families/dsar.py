@@ -5,8 +5,9 @@ Two distinct operations share PII logic here:
 
 * Right to access / portability: ``build_family_export`` produces a complete
   JSON dump of everything Tryggare holds about a family (parents, children,
-  check-in history, and the audit-log entries that touch those children).
-* Right to erasure / retention: ``scrub_family`` and ``scrub_audit_logs_for_children``
+  tickets, registrations with payments, check-in history, and the audit-log
+  entries about any of them).
+* Right to erasure / retention: ``scrub_family`` and ``scrub_family_audit_logs``
   redact PII in place. Retention (``anonymize_expired_data``) calls these to
   anonymise inactive families while keeping rows for aggregate/safeguarding
   integrity; DSAR erasure scrubs the audit trail before hard-deleting the
@@ -23,8 +24,21 @@ from django.utils import timezone
 
 REDACTED = "REDACTED"
 
-# Keys inside AuditLog.details that embed child PII (written by checkins/views.py).
-_AUDIT_PII_KEYS = ("child_name", "picked_up_by")
+# Stands in for a scrubbed Registration.contact_email, which cannot be blank.
+# ".invalid" is reserved (RFC 2606): no such address can ever receive mail.
+ANONYMIZED_EMAIL = "anonymized@anonymized.invalid"
+
+# Keys inside AuditLog.details that embed a member's name (written by
+# checkins/views.py, events/signals.py, events/views.py and events/admin.py).
+_AUDIT_PII_KEYS = ("child_name", "picked_up_by", "attendee_name", "attendee")
+
+
+# Consent columns repeated for parents and children in the CSV export.
+_CSV_CONSENT = (
+    "health_consent_status",
+    "health_consent_at",
+    "health_consent_notice_version",
+)
 
 
 def build_family_export(family) -> dict:
@@ -32,17 +46,26 @@ def build_family_export(family) -> dict:
     Build a complete export of everything held about ``family``.
 
     Reuses the existing nested serializer for family/parent/child PII and
-    appends check-in history and audit-log entries that reference the family's
-    children. The result is JSON-serializable (DRF ``Response`` or
+    appends tickets, registrations, check-in history and audit-log entries
+    that reference the family. The result is JSON-serializable (DRF ``Response`` or
     ``json.dumps``).
     """
     # Imported here to avoid a circular import (serializers import models).
-    from checkins.models import AuditLog, CheckInRecord
+    from checkins.models import CheckInRecord
     from .serializers import FamilyDetailSerializer
 
     data = dict(FamilyDetailSerializer(family).data)
 
-    child_ids = [str(c.id) for c in family.children.all()]
+    # The serializers mask health text for viewers who may not change it. This
+    # export is gated on its own permission and must be complete.
+    for key, people in (("parents", family.parents), ("children", family.children)):
+        text = {str(p.pk): p for p in people.all()}
+        for row in data[key]:
+            row["allergies"] = text[row["id"]].allergies
+            row["notes"] = text[row["id"]].notes
+
+    data["tickets"] = _export_tickets(family)
+    data["registrations"] = _export_registrations(family)
 
     checkins = (
         CheckInRecord.objects.filter(attendee__family=family)
@@ -65,25 +88,122 @@ def build_family_export(family) -> dict:
         for r in checkins
     ]
 
-    audit_logs = AuditLog.objects.filter(
-        Q(entity_type="CheckInRecord", details__child_id__in=child_ids)
-        | Q(entity_type="Family", entity_id=str(family.id))
-        | Q(entity_type="Child", entity_id__in=child_ids)
-    ).order_by("timestamp")
     data["audit_logs"] = [
         {
             "timestamp": log.timestamp.isoformat() if log.timestamp else None,
             "action": log.action,
             "entity_type": log.entity_type,
             "entity_id": log.entity_id,
-            "details": log.details,
+            # granted_by is a staff member's username, not the family's data.
+            "details": {
+                key: value
+                for key, value in (log.details or {}).items()
+                if key != "granted_by"
+            },
             "source_ip": log.source_ip,
         }
-        for log in audit_logs
+        for log in family_audit_logs(family).order_by("timestamp")
     ]
 
     data["exported_at"] = timezone.now().isoformat()
     return data
+
+
+def _export_tickets(family) -> list[dict]:
+    from events.models import EventTicket, SessionTicket
+
+    def rows(model, target):
+        return [
+            {
+                "id": str(t.id),
+                "attendee_id": str(t.attendee_id),
+                "attendee_name": str(t.attendee),
+                "event": (t.event if target == "event" else t.session.event).name,
+                "session": t.session.name if target == "session" else None,
+                "ticket_type": t.ticket_type.name if t.ticket_type else None,
+                "external_ticket_code": t.external_ticket_code,
+                "price_at_registration": _text(t.price_at_registration),
+                "registration_id": _text(t.registration_id),
+            }
+            for t in model.objects.filter(attendee__family=family).select_related(
+                "attendee",
+                "ticket_type",
+                "event" if target == "event" else "session__event",
+            )
+        ]
+
+    return rows(EventTicket, "event") + rows(SessionTicket, "session")
+
+
+def _export_registrations(family) -> list[dict]:
+    registrations = (
+        family.registrations.select_related("event", "promo_code", "payment")
+        .prefetch_related(
+            "guardian_only_parents",
+            "extras__extra",
+            "extras__choice",
+            "payment__events",
+        )
+        .order_by("submitted_at")
+    )
+    return [
+        {
+            "id": str(r.id),
+            "reference_code": r.reference_code,
+            "event": r.event.name,
+            "status": r.status,
+            "contact_email": r.contact_email,
+            "submitted_at": _iso(r.submitted_at),
+            "verified_at": _iso(r.verified_at),
+            "expires_at": _iso(r.expires_at),
+            "promo_code": r.promo_code.code if r.promo_code else None,
+            "discount_amount": str(r.discount_amount),
+            "guardian_only_parent_ids": [
+                str(p.pk) for p in r.guardian_only_parents.all()
+            ],
+            "extras": [
+                {
+                    "name": e.extra.name,
+                    "choice": e.choice.label if e.choice else None,
+                    "attendee_id": _text(e.attendee_id),
+                    "quantity": e.quantity,
+                    "price_at_registration": str(e.price_at_registration),
+                }
+                for e in r.extras.all()
+            ],
+            "payment": _export_payment(getattr(r, "payment", None)),
+        }
+        for r in registrations
+    ]
+
+
+def _export_payment(payment) -> dict | None:
+    if payment is None:
+        return None
+    return {
+        "amount": str(payment.amount),
+        "currency": payment.currency,
+        "method": payment.method,
+        "status": payment.status,
+        "paid_at": _iso(payment.paid_at),
+        "events": [
+            {
+                "kind": e.kind,
+                "amount": str(e.amount),
+                "note": e.note,
+                "created_at": _iso(e.created_at),
+            }
+            for e in sorted(payment.events.all(), key=lambda e: e.created_at)
+        ],
+    }
+
+
+def _iso(value) -> str | None:
+    return value.isoformat() if value else None
+
+
+def _text(value) -> str | None:
+    return None if value is None else str(value)
 
 
 def family_export_to_csv(export: dict) -> str:
@@ -99,7 +219,17 @@ def family_export_to_csv(export: dict) -> str:
         writer.writerow(["family", field, export.get(field, "")])
 
     writer.writerow([])
-    writer.writerow(["parent_name", "relationship", "phone", "email"])
+    writer.writerow(
+        [
+            "parent_name",
+            "relationship",
+            "phone",
+            "email",
+            "allergies",
+            "notes",
+            *_CSV_CONSENT,
+        ]
+    )
     for parent in export.get("parents", []):
         writer.writerow(
             [
@@ -107,12 +237,22 @@ def family_export_to_csv(export: dict) -> str:
                 parent.get("relationship_type", ""),
                 parent.get("phone", ""),
                 parent.get("email", ""),
+                parent.get("allergies", ""),
+                parent.get("notes", ""),
+                *(parent.get(key, "") for key in _CSV_CONSENT),
             ]
         )
 
     writer.writerow([])
     writer.writerow(
-        ["child_first_name", "child_last_name", "birthdate", "allergies", "notes"]
+        [
+            "child_first_name",
+            "child_last_name",
+            "birthdate",
+            "allergies",
+            "notes",
+            *_CSV_CONSENT,
+        ]
     )
     for child in export.get("children", []):
         writer.writerow(
@@ -122,8 +262,73 @@ def family_export_to_csv(export: dict) -> str:
                 child.get("birthdate", ""),
                 child.get("allergies", ""),
                 child.get("notes", ""),
+                *(child.get(key, "") for key in _CSV_CONSENT),
             ]
         )
+
+    writer.writerow([])
+    ticket_columns = (
+        "attendee_name",
+        "event",
+        "session",
+        "ticket_type",
+        "external_ticket_code",
+        "price_at_registration",
+    )
+    writer.writerow(["ticket_" + column for column in ticket_columns])
+    for ticket in export.get("tickets", []):
+        writer.writerow([ticket[column] for column in ticket_columns])
+
+    writer.writerow([])
+    registration_columns = (
+        "reference_code",
+        "event",
+        "status",
+        "contact_email",
+        "submitted_at",
+        "verified_at",
+        "promo_code",
+        "discount_amount",
+    )
+    writer.writerow(["registration_" + column for column in registration_columns])
+    for registration in export.get("registrations", []):
+        writer.writerow([registration[column] for column in registration_columns])
+
+    writer.writerow([])
+    writer.writerow(["extra_reference_code", "extra", "choice", "quantity", "price"])
+    for registration in export.get("registrations", []):
+        for extra in registration["extras"]:
+            writer.writerow(
+                [
+                    registration["reference_code"],
+                    extra["name"],
+                    extra["choice"],
+                    extra["quantity"],
+                    extra["price_at_registration"],
+                ]
+            )
+
+    writer.writerow([])
+    writer.writerow(
+        ["payment_reference_code", "kind", "amount", "currency", "date", "note"]
+    )
+    for registration in export.get("registrations", []):
+        payment = registration["payment"]
+        if payment is None:
+            continue
+        code, currency = registration["reference_code"], payment["currency"]
+        writer.writerow([code, "total", payment["amount"], currency, "", ""])
+        for event in payment["events"]:
+            writer.writerow(
+                [
+                    code,
+                    event["kind"],
+                    event["amount"],
+                    currency,
+                    event["created_at"],
+                    event["note"],
+                ]
+            )
 
     writer.writerow([])
     writer.writerow(
@@ -146,14 +351,19 @@ def family_export_to_csv(export: dict) -> str:
 def scrub_family(family, *, when=None) -> None:
     """
     Redact all PII on ``family`` and its parents/children in place, and scrub
-    PII embedded in related check-in records. Keeps rows, UUIDs, timestamps and
-    foreign keys intact so aggregate/safeguarding history stays referentially
-    sound. Sets ``anonymized_at`` so the operation is idempotent.
+    PII embedded in related check-in records, tickets and registrations. Keeps
+    rows, UUIDs, timestamps and foreign keys intact so aggregate/safeguarding
+    history stays referentially sound, and reference codes, amounts and the
+    payment ledger so the bookkeeping does. Sets ``anonymized_at`` so the
+    operation is idempotent.
 
-    Does NOT touch audit logs — call ``scrub_audit_logs_for_children`` for that
-    (separated so callers can choose, and so the child id list is gathered once).
+    Left alone on purpose, pending an owner decision: ``PaymentEvent.note``
+    (may be bookkeeping material) and the health-consent fields (evidence).
+
+    Does NOT touch audit logs — call ``scrub_family_audit_logs`` for that.
     """
     from checkins.models import CheckInRecord
+    from events.models import EventTicket, SessionTicket
 
     when = when or timezone.now()
 
@@ -167,7 +377,20 @@ def scrub_family(family, *, when=None) -> None:
         parent.last_name = REDACTED
         parent.phone = None
         parent.email = None
-        parent.save(update_fields=["first_name", "last_name", "phone", "email"])
+        parent.allergies = None
+        parent.notes = None
+        parent.anonymized_at = when
+        parent.save(
+            update_fields=[
+                "first_name",
+                "last_name",
+                "phone",
+                "email",
+                "allergies",
+                "notes",
+                "anonymized_at",
+            ]
+        )
 
     for child in family.children.all():
         child.first_name = REDACTED
@@ -190,33 +413,61 @@ def scrub_family(family, *, when=None) -> None:
     CheckInRecord.objects.filter(
         attendee__family=family, picked_up_by__isnull=False
     ).update(picked_up_by=REDACTED)
+    for ticket_model in (EventTicket, SessionTicket):
+        ticket_model.objects.filter(attendee__family=family).update(
+            external_ticket_code=None
+        )
+    family.registrations.update(contact_email=ANONYMIZED_EMAIL)
 
 
-def scrub_audit_logs_for_children(child_ids) -> int:
-    """
-    Redact PII (``child_name``, ``picked_up_by``) embedded in ``AuditLog.details``
-    for the given child ids. Returns the number of log rows modified.
-
-    ``child_ids`` may be UUIDs or strings; they are normalised to strings to
-    match the JSON-stored ``details.child_id``.
-    """
+def family_audit_logs(family):
+    """Every AuditLog row about ``family``, its members, or their tickets,
+    registrations and payments. Reads the ids live, so ask before deleting."""
     from checkins.models import AuditLog
+    from events.models import EventTicket, SessionTicket
 
-    child_ids = [str(cid) for cid in child_ids]
-    if not child_ids:
-        return 0
+    def ids(queryset, field="pk"):
+        return [str(pk) for pk in queryset.values_list(field, flat=True)]
 
-    logs = AuditLog.objects.filter(details__child_id__in=child_ids)
+    # child_id also holds a parent's id: adults check in through the same view.
+    attendees = ids(family.attendees)
+    registrations = ids(family.registrations)
+    payments = ids(family.registrations.filter(payment__isnull=False), "payment__pk")
+    tickets = ids(EventTicket.objects.filter(attendee__family=family)) + ids(
+        SessionTicket.objects.filter(attendee__family=family)
+    )
+    return AuditLog.objects.filter(
+        Q(details__child_id__in=attendees)
+        | Q(details__attendee_id__in=attendees)
+        | Q(entity_type="Family", entity_id=str(family.pk))
+        | Q(entity_type__in=("Child", "Parent"), entity_id__in=attendees)
+        | Q(entity_type__in=("EventTicket", "SessionTicket"), entity_id__in=tickets)
+        | Q(entity_type="Registration", entity_id__in=registrations)
+        | Q(entity_type="Payment", entity_id__in=payments)
+    )
+
+
+def scrub_family_audit_logs(family, *, dry_run: bool = False) -> int:
+    """
+    Redact the names embedded in ``AuditLog.details`` for this family, and the
+    IP address and session of rows nobody was logged in for (the guardian's
+    own). Returns the number of log rows modified. Call before deleting the
+    family: the rows are found through its members' ids.
+    """
     modified = 0
-    for log in logs:
+    for log in family_audit_logs(family):
         details = log.details or {}
         changed = False
         for key in _AUDIT_PII_KEYS:
-            if details.get(key):
+            if details.get(key) and details[key] != REDACTED:
                 details[key] = REDACTED
                 changed = True
+        if log.user_id is None and (log.source_ip or log.session_id):
+            log.source_ip = None
+            log.session_id = None
+            changed = True
         if changed:
-            log.details = details
-            log.save(update_fields=["details"])
+            if not dry_run:
+                log.save(update_fields=["details", "source_ip", "session_id"])
             modified += 1
     return modified

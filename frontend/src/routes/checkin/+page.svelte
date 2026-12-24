@@ -935,13 +935,17 @@
   // pending_payment field, ticket gate, and check-in eligibility all shift
   // together once a registration confirms, and a full refresh is cheap and
   // matches the existing handleSessionSelect() pattern.
+  function withEmailNotice(message: string, emailSent?: boolean | null) {
+    return emailSent === false ? `${message}. ${$_('checkin.confirmationEmailNotSent')}` : message;
+  }
+
   async function markRegistrationPaid(
     registrationId: string,
     method: 'swish' | 'bankgiro' | 'manual_other'
   ) {
     try {
-      await checkinApi.markRegistrationPaid(registrationId, method);
-      successToast = $_('checkin.markPaidSuccess');
+      const response = await checkinApi.markRegistrationPaid(registrationId, method);
+      successToast = withEmailNotice($_('checkin.markPaidSuccess'), response.email_sent);
       await loadFamilies();
     } catch (err) {
       const apiError = err as ApiError;
@@ -953,8 +957,11 @@
 
   async function confirmDespiteBalance(registrationId: string) {
     try {
-      await checkinApi.confirmRegistrationDespiteBalance(registrationId);
-      successToast = $_('checkin.confirmDespiteBalanceSuccess');
+      const response = await checkinApi.confirmRegistrationDespiteBalance(registrationId);
+      successToast = withEmailNotice(
+        $_('checkin.confirmDespiteBalanceSuccess'),
+        response.email_sent
+      );
       await loadFamilies();
     } catch (err) {
       const apiError = err as ApiError;
