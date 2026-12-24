@@ -29,19 +29,37 @@ logger = logging.getLogger(__name__)
 
 
 class NotificationProvider(Protocol):
-    def send(self, to: str, subject: str, body: str) -> None: ...
+    def send(self, to: str, subject: str, body: str) -> bool:
+        """True only when the message was handed over for delivery. False means
+        it was dropped; a transport error raises."""
+        ...
+
+
+def _recent_sends() -> int:
+    from .models import EmailSendLog
+
+    window_start = timezone.now() - timedelta(
+        hours=settings.EMAIL_SEND_BUDGET_WINDOW_HOURS
+    )
+    return EmailSendLog.objects.filter(sent_at__gte=window_start).count()
+
+
+def can_send_in_bulk() -> bool:
+    """Whether a scheduled batch may send its next mail. A quarter of the
+    budget is left for mail someone is waiting for, such as a verification
+    link. False when email is not configured at all."""
+    if isinstance(get_provider(), DisabledProvider):
+        return False
+    return _recent_sends() < settings.EMAIL_SEND_BUDGET_MAX * 3 // 4
 
 
 class SmtpProvider:
     """Sends via Django's SMTP email backend, configured from EMAIL_* settings."""
 
-    def send(self, to: str, subject: str, body: str) -> None:
+    def send(self, to: str, subject: str, body: str) -> bool:
         from .models import EmailSendLog
 
-        window_start = timezone.now() - timedelta(
-            hours=settings.EMAIL_SEND_BUDGET_WINDOW_HOURS
-        )
-        recent_sends = EmailSendLog.objects.filter(sent_at__gte=window_start).count()
+        recent_sends = _recent_sends()
         if recent_sends >= settings.EMAIL_SEND_BUDGET_MAX:
             # Refuse rather than raise: a burst (e.g. a registration spam wave)
             # must not take down the shared channel for everything else that
@@ -54,7 +72,7 @@ class SmtpProvider:
                 settings.EMAIL_SEND_BUDGET_WINDOW_HOURS,
                 to,
             )
-            return
+            return False
 
         send_mail(
             subject=subject,
@@ -63,10 +81,14 @@ class SmtpProvider:
             recipient_list=[to],
         )
         EmailSendLog.objects.create()
+        return True
 
 
 class NullProvider:
     """No-op provider for DEMO_MODE — logging the full body is deliberate.
+
+    Reports success: the demo simulates delivery, so its flows read as they
+    would on a real deployment.
 
     DEMO_MODE is a supported, *deliberate* no-email deployment state (the
     public demo instance). Logging the body (not just the recipient) here is
@@ -76,13 +98,14 @@ class NullProvider:
     different (much stricter) logging requirements; see DisabledProvider.
     """
 
-    def send(self, to: str, subject: str, body: str) -> None:
+    def send(self, to: str, subject: str, body: str) -> bool:
         logger.warning(
             "DEMO_MODE: email sending disabled; skipping send to %s\nSubject: %s\n%s",
             to,
             subject,
             body,
         )
+        return True
 
 
 class DisabledProvider:
@@ -96,7 +119,7 @@ class DisabledProvider:
     at error level so it's loud.
     """
 
-    def send(self, to: str, subject: str, body: str) -> None:
+    def send(self, to: str, subject: str, body: str) -> bool:
         logger.error(
             "Email is not configured (EMAIL_HOST is unset) and DEMO_MODE is "
             "off; dropping message instead of sending it. To: %s Subject: %s "
@@ -106,6 +129,7 @@ class DisabledProvider:
             to,
             subject,
         )
+        return False
 
 
 _PROVIDERS: dict[str, type[NotificationProvider]] = {

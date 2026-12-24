@@ -2,7 +2,8 @@
 no DRF coupling — callers own validation, error handling, and audit logging).
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+from datetime import timedelta
 from decimal import Decimal
 from enum import Enum
 from typing import Literal
@@ -11,12 +12,15 @@ from django.core.exceptions import ObjectDoesNotExist
 from django.db import transaction
 from django.db.models import Count, F, Q
 from django.db.models.functions import Greatest
+from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
 from events.models import EventTicket, PromoCode, SessionTicket, TicketType
 
 from .emails import send_confirmation_email, send_payment_instructions_email
 from .models import (
+    PAYMENT_REMINDER_HOURS,
+    PAYMENT_REMINDER_MIN_HOURS,
     ZERO,
     Payment,
     PaymentEvent,
@@ -242,14 +246,27 @@ def reserve_ticket_type_capacity(needed_by_ticket_type: dict) -> None:
 
 
 def record_payment_event(
-    payment: Payment, *, kind: str, amount: Decimal, note: str = "", created_by
+    payment: Payment,
+    *,
+    kind: str,
+    amount: Decimal,
+    note: str = "",
+    created_by,
+    require_pending_payment: bool = False,
 ) -> PaymentEvent:
     """The only path that creates a PaymentEvent — the append-only ledger
     Payment.status/balance are derived from. Atomically records the event,
     recomputes Payment.status, and — only if that recompute lands on PAID
     while the registration is still pending_payment — confirms the
     registration (mirrors the pre-ledger mark_payment_paid side effect
-    exactly). Confirmation email is sent outside the transaction.
+    exactly). Confirmation email is sent outside the transaction; the
+    returned event's ``confirmation_email_sent`` says whether it left (None:
+    this event confirmed nothing, so no mail was due).
+
+    Lock order, here and everywhere both rows change: Registration, then
+    Payment. It is what keeps a payment and the unpaid sweep from overwriting
+    each other. ``require_pending_payment`` rejects the event, under that
+    lock, if the registration has left pending_payment.
 
     C1: enforces two prefix invariants on the ledger before the new event is
     created, checked against cumulative totals *including* it:
@@ -282,6 +299,9 @@ def record_payment_event(
 
     should_send_confirmation = False
     with transaction.atomic():
+        registration = Registration.objects.select_for_update().get(
+            pk=payment.registration_id
+        )
         # Locks the row and refreshes onto the *same* object the caller
         # passed in (rather than rebinding to a freshly fetched one) — some
         # callers (mark_payment_paid's own "already paid" guard) read
@@ -290,6 +310,14 @@ def record_payment_event(
         payment.refresh_from_db(from_queryset=Payment.objects.select_for_update())
         if payment.status == Payment.Status.CANCELLED:
             raise InvalidPaymentTransition("Payment is cancelled")
+        if (
+            require_pending_payment
+            and registration.status != Registration.Status.PENDING_PAYMENT
+        ):
+            raise InvalidPaymentTransition(
+                f"Registration is {registration.status}, not pending_payment"
+            )
+        payment.registration = registration
 
         received, refunded, adjusted, charged = payment.ledger_totals()
         if kind == PaymentEvent.Kind.RECEIVED:
@@ -316,7 +344,6 @@ def record_payment_event(
         )
         payment.recompute_status()
 
-        registration = payment.registration
         if (
             payment.status == Payment.Status.PAID
             and registration.status == Registration.Status.PENDING_PAYMENT
@@ -325,17 +352,19 @@ def record_payment_event(
             registration.save(update_fields=["status"])
             should_send_confirmation = True
 
-    if should_send_confirmation:
-        send_confirmation_email(registration)
-
+    event.confirmation_email_sent = (
+        send_confirmation_email(registration) if should_send_confirmation else None
+    )
     return event
 
 
-def mark_payment_paid(payment: Payment, *, method: str, marked_by) -> None:
+def mark_payment_paid(payment: Payment, *, method: str, marked_by) -> bool | None:
     """Fast path: record the full outstanding balance as received in one
     shot — the common case where a family pays everything at once. For
     partial payments, refunds, or goodwill adjustments, record a
-    PaymentEvent directly instead (see PaymentEventAdmin)."""
+    PaymentEvent directly instead (see PaymentEventAdmin).
+
+    Returns whether the confirmation email was sent (None: none was due)."""
     if payment.status not in (Payment.Status.PENDING, Payment.Status.PARTIALLY_PAID):
         raise InvalidPaymentTransition(f"Payment is already {payment.status}")
     if payment.registration.status != Registration.Status.PENDING_PAYMENT:
@@ -349,26 +378,29 @@ def mark_payment_paid(payment: Payment, *, method: str, marked_by) -> None:
     # select_for_update and can reject it (e.g. the hourly sweep cancelled
     # this payment concurrently), and a rejected transition must not leave
     # method/marked_by set on a payment with no matching PaymentEvent.
-    record_payment_event(
+    event = record_payment_event(
         payment,
         kind=PaymentEvent.Kind.RECEIVED,
         amount=outstanding,
         created_by=marked_by,
+        require_pending_payment=True,
     )
     payment.method = method
     payment.marked_by = marked_by
     payment.save(update_fields=["method", "marked_by"])
+    return event.confirmation_email_sent
 
 
 def confirm_registration_despite_balance(
     registration: Registration, *, confirmed_by
-) -> None:
+) -> bool:
     """Explicit staff-judgment-call path (case catalog §5.3: "de betalar
     resten på lägret") — confirms a pending_payment registration regardless
     of its outstanding balance. Deliberately separate from the ledger-driven
     auto-confirm in record_payment_event() so it's independently auditable:
     this is a staff decision to let someone in without full payment, not a
-    consequence of money actually arriving."""
+    consequence of money actually arriving. Returns whether the confirmation
+    email was sent."""
     with transaction.atomic():
         # Re-read under lock rather than trusting the caller's in-memory
         # instance (e.g. an admin bulk action's queryset row) — otherwise a
@@ -387,19 +419,18 @@ def confirm_registration_despite_balance(
         registration.status = Registration.Status.CONFIRMED
         registration.save(update_fields=["status"])
 
-    send_confirmation_email(registration)
+    return send_confirmation_email(registration)
 
 
 def release_promo_code_use(registration: Registration) -> None:
     """Gives back a PromoCode slot a registration consumed but never
     completed — identical semantics to TicketType.capacity's (unimplemented)
     release, per event_registration_ux_case_catalog.md §5.4. Called from
-    both TTL sweeps (tasks.py), RegistrationAdmin.cancel_registrations, and
-    resolve_pending_review's reject path — the four ways a registration that
-    used a code can end without confirming. An F()-based update so
+    the unverified sweep (tasks.py) and _cancel_locked — the ways a
+    registration that used a code can end without confirming. An F()-based update so
     concurrent releases can't race each other; floored at 0 defensively
     (Greatest), though in practice each registration's promo use is only
-    ever released once, since the four call sites are mutually exclusive by
+    ever released once, since the call sites are mutually exclusive by
     status transition."""
     if registration.promo_code_id is None:
         return
@@ -408,12 +439,101 @@ def release_promo_code_use(registration: Registration) -> None:
     )
 
 
+def _cancel_locked(registration: Registration) -> None:
+    """Cancels a registration the caller has locked and checked. The Payment
+    follows only while untouched: one with money on it keeps its status."""
+    registration.status = Registration.Status.CANCELLED
+    registration.save(update_fields=["status"])
+    payment = (
+        Payment.objects.select_for_update().filter(registration=registration).first()
+    )
+    if payment is not None and payment.status == Payment.Status.PENDING:
+        payment.status = Payment.Status.CANCELLED
+        payment.save(update_fields=["status"])
+    release_promo_code_use(registration)
+
+
+def cancel_registration(registration: Registration) -> bool:
+    """Staff cancellation. False if it was already cancelled."""
+    with transaction.atomic():
+        registration.refresh_from_db(
+            from_queryset=Registration.objects.select_for_update()
+        )
+        if registration.status == Registration.Status.CANCELLED:
+            return False
+        _cancel_locked(registration)
+    return True
+
+
+def cancel_unpaid_registration(registration_id) -> Registration | None:
+    """The unpaid sweep's cancellation of one registration. Everything the
+    sweep's query saw is checked again under the lock: a payment may have
+    confirmed the registration since. None if it no longer qualifies."""
+    with transaction.atomic():
+        registration = (
+            Registration.objects.select_for_update().filter(pk=registration_id).first()
+        )
+        if (
+            registration is None
+            or registration.status != Registration.Status.PENDING_PAYMENT
+            or not registration.is_expired
+        ):
+            return None
+        payment = getattr(registration, "payment", None)
+        if payment is not None and payment.balance <= ZERO:
+            return None
+        _cancel_locked(registration)
+    return registration
+
+
+def claim_payment_reminder(registration_id) -> Registration | None:
+    """Marks one registration as reminded and returns it, or None if no
+    reminder is due. The mark is committed before the mail is sent, so of
+    several schedulers only one sends it; see release_payment_reminder."""
+    now = timezone.now()
+    with transaction.atomic():
+        registration = (
+            Registration.objects.select_for_update().filter(pk=registration_id).first()
+        )
+        if (
+            registration is None
+            or registration.status != Registration.Status.PENDING_PAYMENT
+            or registration.payment_reminder_sent_at is not None
+            or not payment_reminder_window(now, registration.expires_at)
+            or registration.event.end_date < timezone.localdate()
+        ):
+            return None
+        payment = getattr(registration, "payment", None)
+        if payment is None or payment.balance <= ZERO:
+            return None
+        registration.payment_reminder_sent_at = now
+        registration.save(update_fields=["payment_reminder_sent_at"])
+    return registration
+
+
+def payment_reminder_window(now, expires_at) -> bool:
+    left = expires_at - now
+    return (
+        timedelta(hours=PAYMENT_REMINDER_MIN_HOURS)
+        <= left
+        <= timedelta(hours=PAYMENT_REMINDER_HOURS)
+    )
+
+
+def release_payment_reminder(registration: Registration) -> None:
+    """Undoes the claim after a failed send, so the next run tries again."""
+    Registration.objects.filter(
+        pk=registration.pk,
+        payment_reminder_sent_at=registration.payment_reminder_sent_at,
+    ).update(payment_reminder_sent_at=None)
+
+
 def resolve_pending_review(
     registration: Registration,
     *,
     action: Literal["confirm", "reject"],
     resolved_by,
-) -> None:
+) -> bool | None:
     """Gives pending_review (verify_registration's anti-spoofing dedup gate —
     a verified email matched an existing Parent on a *different* family) a
     real resolution path. Mirrors confirm_registration_despite_balance's
@@ -432,33 +552,36 @@ def resolve_pending_review(
 
     ``action="reject"``: cancels the registration, cancels its Payment if
     one exists and is still untouched, and releases any promo-code use.
-    """
-    if registration.status != Registration.Status.PENDING_REVIEW:
-        raise InvalidPaymentTransition(
-            f"Registration is {registration.status}, not pending_review"
-        )
 
-    if action == "confirm":
-        payment = getattr(registration, "payment", None)
-        if payment is not None:
+    Returns whether the email was sent (None: a rejection sends none).
+    """
+    if action not in ("confirm", "reject"):
+        raise ValueError(f"Unknown action: {action!r}")
+
+    with transaction.atomic():
+        registration.refresh_from_db(
+            from_queryset=Registration.objects.select_for_update()
+        )
+        if registration.status != Registration.Status.PENDING_REVIEW:
+            raise InvalidPaymentTransition(
+                f"Registration is {registration.status}, not pending_review"
+            )
+        needs_payment = hasattr(registration, "payment")
+        if action == "reject":
+            _cancel_locked(registration)
+        elif needs_payment:
             registration.status = Registration.Status.PENDING_PAYMENT
             registration.expires_at = default_payment_expires_at()
             registration.save(update_fields=["status", "expires_at"])
-            send_payment_instructions_email(registration)
         else:
             registration.status = Registration.Status.CONFIRMED
             registration.save(update_fields=["status"])
-            send_confirmation_email(registration)
-    elif action == "reject":
-        registration.status = Registration.Status.CANCELLED
-        registration.save(update_fields=["status"])
-        payment = getattr(registration, "payment", None)
-        if payment is not None and payment.status == Payment.Status.PENDING:
-            payment.status = Payment.Status.CANCELLED
-            payment.save(update_fields=["status"])
-        release_promo_code_use(registration)
-    else:
-        raise ValueError(f"Unknown action: {action!r}")
+
+    if action == "reject":
+        return None
+    if needs_payment:
+        return send_payment_instructions_email(registration)
+    return send_confirmation_email(registration)
 
 
 # ---------------------------------------------------------------------------
@@ -555,6 +678,9 @@ class TicketTypeChangePlan:
     age_warning: str | None
     capacity_warning: str | None
     age_at_event: int | None
+    # Set on the executed plan only: whether the confirmation email left, or
+    # None when the change confirmed nothing.
+    confirmation_email_sent: bool | None = None
 
     @property
     def effect_label(self) -> str:
@@ -879,6 +1005,7 @@ def change_attendee_ticket_type(
     )[:255]
 
     registration_to_confirm = None
+    email_sent = None
     with transaction.atomic():
         # Re-read under lock rather than trusting the admin queryset's
         # snapshot, mirroring record_payment_event: another operator may have
@@ -897,13 +1024,13 @@ def change_attendee_ticket_type(
         ticket.save(update_fields=["ticket_type"])
 
         if plan.effect == PriceEffect.LEDGER_ADJUSTMENT:
-            record_payment_event(
+            email_sent = record_payment_event(
                 plan.payment,
                 kind=PaymentEvent.Kind.ADJUSTMENT,
                 amount=-plan.delta,
                 note=note,
                 created_by=changed_by,
-            )
+            ).confirmation_email_sent
         elif plan.effect == PriceEffect.LEDGER_CHARGE:
             # A charge is never rejected for size (no ceiling on what a
             # family can owe), so this is the whole story for delta > 0 —
@@ -918,11 +1045,14 @@ def change_attendee_ticket_type(
             )
         elif plan.effect == PriceEffect.AMOUNT_REDUCED:
             payment = plan.payment
+            # Registration before Payment: see record_payment_event.
+            registration = Registration.objects.select_for_update().get(
+                pk=payment.registration_id
+            )
             payment.refresh_from_db(from_queryset=Payment.objects.select_for_update())
             payment.amount = payment.amount + plan.delta
             payment.save(update_fields=["amount"])
             payment.recompute_status()
-            registration = payment.registration
             if (
                 payment.status == Payment.Status.PAID
                 and registration.status == Registration.Status.PENDING_PAYMENT
@@ -937,6 +1067,6 @@ def change_attendee_ticket_type(
                 registration_to_confirm = registration
 
     if registration_to_confirm is not None:
-        send_confirmation_email(registration_to_confirm)
+        email_sent = send_confirmation_email(registration_to_confirm)
 
-    return plan
+    return replace(plan, confirmation_email_sent=email_sent)

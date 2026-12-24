@@ -16,7 +16,7 @@ from registrations.models import Payment, Registration
 from .dsar import (
     build_family_export,
     family_export_to_csv,
-    scrub_audit_logs_for_children,
+    scrub_family_audit_logs,
 )
 from .models import Attendee, Child, Family, Parent
 
@@ -197,7 +197,7 @@ class FamilyAdmin(RecoverableChangelistMixin, admin.ModelAdmin):
                 entity_id=str(family.id),
                 details={"child_count": len(child_ids)},
             )
-            scrub_audit_logs_for_children(child_ids)
+            scrub_family_audit_logs(family)
             family.delete()
             count += 1
         self.message_user(

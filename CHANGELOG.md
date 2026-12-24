@@ -9,6 +9,18 @@ This project uses [Semantic Versioning](https://semver.org/) and is currently in
 
 ## [Unreleased]
 
+### Added
+- `rescrub_anonymized_families` command: reports, and with `--apply` clears, personal data that earlier versions left on already anonymised families.
+- Guardians get an email when their registration goes to staff review, and when it is cancelled, by staff or for lack of payment. Emails about a registration are written in the language it was made in.
+- The payment email and payment status page state the deadline, and guardians who have not paid get one reminder two days before it.
+
+### Fixed
+- Email that is dropped (send budget used up, or email not configured) is no longer reported as sent. Guardians see it on the submit and verification pages and can ask for a new email at once, and staff get a warning.
+- A payment that arrives just as an unpaid registration is cancelled is no longer overwritten by the cancellation. Automatic and staff cancellations now leave an audit log entry.
+- Anonymising or erasing a family now also clears the registration contact address, parents' health notes, external ticket codes, and names, IP addresses and sessions in the audit log. Import runs lose their source file and names after `IMPORT_RUN_RETENTION_DAYS` (default: `DATA_RETENTION_DAYS`).
+- The GDPR data export was missing allergy and health notes, registrations, tickets, extras and payments.
+- Families that never check in are now anonymised too, and a family with a ticket or live registration for an event that has not ended is never anonymised. The retention dry run shows why families are kept.
+
 ### Changed
 - Repository structure cleaned up for open-source release: root-level design docs moved into `docs/`, internal task-tracking files removed, historical phase reports pruned from `docs/`. `DEFERRED_TASKS/` renamed to `docs/roadmap/`. `agent-tools/` is now a gitignored scratch directory; reusable dev scripts live under `scripts/`.
 

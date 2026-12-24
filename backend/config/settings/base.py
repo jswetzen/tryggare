@@ -247,12 +247,17 @@ REST_FRAMEWORK = {
 # Retention is enforced by the `anonymize_expired_data` management command,
 # which runs automatically once a day (see families/apps.py's in-app
 # apscheduler job) — no operator cron needed. It anonymises PII on families
-# that have been inactive (by last_participation_date) for longer than
+# that have been inactive (see families/retention.py) for longer than
 # DATA_RETENTION_DAYS, keeping rows/timestamps for safeguarding/aggregate
 # integrity. Audit logs grow forever unless pruned with --include-audit-logs
 # (the scheduled run passes this flag).
 DATA_RETENTION_DAYS = int(os.getenv("DATA_RETENTION_DAYS", "1095"))  # 3 years
 AUDIT_LOG_RETENTION_DAYS = int(os.getenv("AUDIT_LOG_RETENTION_DAYS", "1095"))
+# Import runs keep the whole source file and log lines with names. Past this
+# age the same daily job strips them and keeps the counts.
+IMPORT_RUN_RETENTION_DAYS = int(
+    os.getenv("IMPORT_RUN_RETENTION_DAYS", str(DATA_RETENTION_DAYS))
+)
 
 # Event assistant chats can hold personal data: short retention, pruned by the same daily job.
 ASSISTANT_RETENTION_DAYS = int(os.getenv("ASSISTANT_RETENTION_DAYS", "30"))
