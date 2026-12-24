@@ -61,26 +61,53 @@ class Field:
     choices: Callable
     # (Holding, chosen values, all criteria) -> bool
     test: Callable
-    # Joined labels -> "who ..." phrase
-    phrase: Callable
+    # Choice -> its "who ..." phrase, or None where ``phrase`` joins the labels.
+    words: Callable | None = None
+    phrase: Callable | None = None
+
+    def clause(self, event, values) -> str:
+        """What follows "who": several choices mean any of them."""
+        if self.words:
+            words = self.words()
+            return _either(words[value] for value in values)
+        labels = dict(self.choices(event))
+        return self.phrase(_either(labels[value] for value in values))
 
 
 def _status_choices(event):
     return [
-        (S.CONFIRMED, _("confirmed")),
-        (S.PENDING_PAYMENT, _("waiting for payment")),
-        (S.PENDING_REVIEW, _("waiting for review")),
-        (S.CANCELLED, _("cancelled")),
-        (NO_REGISTRATION, _("added by staff or import")),
+        (S.CONFIRMED, _("Confirmed")),
+        (S.PENDING_PAYMENT, _("Waiting for payment")),
+        (S.PENDING_REVIEW, _("Waiting for review")),
+        (S.CANCELLED, _("Has cancelled")),
+        (NO_REGISTRATION, _("Added by staff or import")),
     ]
+
+
+def _status_words():
+    return {
+        S.CONFIRMED: _("has a confirmed registration"),
+        S.PENDING_PAYMENT: _("has a registration waiting for payment"),
+        S.PENDING_REVIEW: _("has a registration waiting for review"),
+        S.CANCELLED: _("has cancelled"),
+        NO_REGISTRATION: _("was added by staff or import"),
+    }
 
 
 def _payment_choices(event):
     return [
-        ("unpaid", _("not paid in full")),
-        ("paid", _("paid in full")),
-        ("free", _("nothing to pay")),
+        ("unpaid", _("Not paid in full")),
+        ("paid", _("Paid in full")),
+        ("free", _("Nothing to pay")),
     ]
+
+
+def _payment_words():
+    return {
+        "unpaid": _("has not paid in full"),
+        "paid": _("has paid in full"),
+        "free": _("has nothing to pay"),
+    }
 
 
 def _payment_state(holding):
@@ -91,7 +118,11 @@ def _payment_state(holding):
 
 
 def _attendance_choices(event):
-    return [("in", _("has checked in")), ("out", _("has not checked in"))]
+    return [("in", _("Checked in")), ("out", _("Not checked in"))]
+
+
+def _attendance_words():
+    return {"in": _("has checked in"), "out": _("has not checked in")}
 
 
 def _attended(holding, values, criteria):
@@ -108,42 +139,42 @@ FIELDS = {
             gettext_lazy("Session"),
             lambda event: [(str(s.pk), s.name) for s in event.sessions.all()],
             lambda h, values, _criteria: h.session is None or h.session in values,
-            lambda names: _("has a ticket to %(names)s") % {"names": names},
+            phrase=lambda names: _("has a ticket to %(names)s") % {"names": names},
         ),
         Field(
             "ticket_type",
             gettext_lazy("Ticket type"),
             lambda event: [(str(t.pk), t.name) for t in event.ticket_types.all()],
             lambda h, values, _criteria: h.ticket_type in values,
-            lambda names: _("has the ticket type %(names)s") % {"names": names},
+            phrase=lambda names: _("has the ticket type %(names)s") % {"names": names},
         ),
         Field(
             "extra",
             gettext_lazy("Extra"),
             lambda event: [(str(e.pk), e.name) for e in event.extras.all()],
             lambda h, values, _criteria: bool(h.extras & set(values)),
-            lambda names: _("has added %(names)s") % {"names": names},
+            phrase=lambda names: _("has added %(names)s") % {"names": names},
         ),
         Field(
             "status",
             gettext_lazy("Registration"),
             _status_choices,
             lambda h, values, _criteria: h.status in values,
-            lambda names: _("has the registration status %(names)s") % {"names": names},
+            words=_status_words,
         ),
         Field(
             "payment",
             gettext_lazy("Payment"),
             _payment_choices,
             lambda h, values, _criteria: _payment_state(h) in values,
-            lambda names: _("has the payment status %(names)s") % {"names": names},
+            words=_payment_words,
         ),
         Field(
             "attendance",
             gettext_lazy("Attendance"),
             _attendance_choices,
             _attended,
-            lambda names: names,
+            words=_attendance_words,
         ),
     )
 }
@@ -212,16 +243,22 @@ def sentence(event, criteria) -> str:
     """The filter in words, in the active language."""
     criteria = clean(event, criteria)
     text = _("Everyone at %(event)s") % {"event": event.name}
-    phrases = []
-    for key, values in criteria.items():
-        labels = dict(FIELDS[key].choices(event))
-        phrases.append(FIELDS[key].phrase(_either(labels[v] for v in values)))
+    phrases = [FIELDS[key].clause(event, values) for key, values in criteria.items()]
     if phrases:
         text = _("%(everyone)s who %(conditions)s") % {
             "everyone": text,
             "conditions": _(", and who ").join(phrases),
         }
     return text
+
+
+def short_name(event, criteria) -> str:
+    """The chosen labels, as a name for a filter nobody has named."""
+    names = []
+    for key, values in clean(event, criteria).items():
+        labels = dict(FIELDS[key].choices(event))
+        names.append(_either(labels[v] for v in values))
+    return ", ".join(names)
 
 
 def _holdings(event) -> list[Holding]:
@@ -279,7 +316,16 @@ def _holdings(event) -> list[Holding]:
     ]
 
 
-def people(event, criteria) -> list[Holding]:
+def count_people(event, filters) -> list[int]:
+    """How many people each of several filters matches."""
+    holdings = _holdings(event)
+    return [
+        len({h.attendee_id for h in people(event, criteria, holdings)})
+        for criteria in filters
+    ]
+
+
+def people(event, criteria, holdings=None) -> list[Holding]:
     """The tickets the filter matches.
 
     Never one whose registration has an unconfirmed address: anybody can type
@@ -289,7 +335,7 @@ def people(event, criteria) -> list[Holding]:
     wants_cancelled = S.CANCELLED in criteria.get("status", ())
     return [
         h
-        for h in _holdings(event)
+        for h in (_holdings(event) if holdings is None else holdings)
         if h.status != S.PENDING_VERIFICATION
         and (wants_cancelled or h.status != S.CANCELLED)
         and all(FIELDS[key].test(h, v, criteria) for key, v in criteria.items())
@@ -302,6 +348,7 @@ class Recipient:
     name: str
     email: str
     locale: str
+    family_name: str
     attendee_ids: set = field(default_factory=set)
 
 
@@ -367,7 +414,13 @@ def recipients(event, holdings) -> list[Recipient]:
             name = (adult.first_name if adult else "") or families[family_id].last_name
             entry = found.setdefault(
                 email.lower() or f"family:{family_id}",
-                Recipient(family_id, name or "", email, locale),
+                Recipient(
+                    family_id,
+                    name or "",
+                    email,
+                    locale,
+                    families[family_id].last_name or "",
+                ),
             )
             entry.attendee_ids |= attendees
     return list(found.values())

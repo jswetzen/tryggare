@@ -2961,7 +2961,7 @@ msgid "No address"
 msgstr "Ingen adress"
 
 msgid "Not paid in full"
-msgstr "Inte helt betalda"
+msgstr "Inte betalat hela"
 
 msgid "Saved filter"
 msgstr "Sparat filter"
@@ -3021,15 +3021,6 @@ msgstr "Okänt ifyllnadsfält: %(name)s"
 msgid "Waiting"
 msgstr "Väntar"
 
-msgid "added by staff or import"
-msgstr "tillagd av personal eller import"
-
-msgid "cancelled"
-msgstr "avbokad"
-
-msgid "confirmed"
-msgstr "bekräftad"
-
 #, python-format
 msgid "has a ticket to %(names)s"
 msgstr "har biljett till %(names)s"
@@ -3045,28 +3036,56 @@ msgid "has not checked in"
 msgstr "inte har checkat in"
 
 #, python-format
-msgid "has the payment status %(names)s"
-msgstr "har betalstatus %(names)s"
-
-#, python-format
-msgid "has the registration status %(names)s"
-msgstr "har anmälningsstatus %(names)s"
-
-#, python-format
 msgid "has the ticket type %(names)s"
 msgstr "har biljettypen %(names)s"
 
-msgid "not paid in full"
-msgstr "inte helt betald"
+msgid "Waiting for payment"
+msgstr "Väntar på betalning"
 
-msgid "nothing to pay"
-msgstr "inget att betala"
+msgid "Waiting for review"
+msgstr "Väntar på granskning"
 
-msgid "paid in full"
-msgstr "helt betald"
+msgid "Has cancelled"
+msgstr "Avbokad"
 
-msgid "waiting for payment"
-msgstr "väntar på betalning"
+msgid "Added by staff or import"
+msgstr "Tillagd av personal eller import"
 
-msgid "waiting for review"
-msgstr "väntar på granskning"
+msgid "has a confirmed registration"
+msgstr "har en bekräftad anmälan"
+
+msgid "has a registration waiting for payment"
+msgstr "har en anmälan som väntar på betalning"
+
+msgid "has a registration waiting for review"
+msgstr "har en anmälan som väntar på granskning"
+
+msgid "has cancelled"
+msgstr "har avbokat"
+
+msgid "was added by staff or import"
+msgstr "har lagts till av personal eller import"
+
+msgid "Paid in full"
+msgstr "Betalat hela"
+
+msgid "Nothing to pay"
+msgstr "Inget att betala"
+
+msgid "has not paid in full"
+msgstr "inte har betalat hela avgiften"
+
+msgid "has paid in full"
+msgstr "har betalat hela avgiften"
+
+msgid "has nothing to pay"
+msgstr "inte har något att betala"
+
+msgid "Checked in"
+msgstr "Incheckad"
+
+msgid "Not checked in"
+msgstr "Inte incheckad"
+
+msgid "There is already a filter with that name."
+msgstr "Det finns redan ett filter med det namnet."

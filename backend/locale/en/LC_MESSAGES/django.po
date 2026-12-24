@@ -2997,15 +2997,6 @@ msgstr "Unknown fill-in: %(name)s"
 msgid "Waiting"
 msgstr "Waiting"
 
-msgid "added by staff or import"
-msgstr "added by staff or import"
-
-msgid "cancelled"
-msgstr "cancelled"
-
-msgid "confirmed"
-msgstr "confirmed"
-
 #, python-format
 msgid "has a ticket to %(names)s"
 msgstr "has a ticket to %(names)s"
@@ -3021,28 +3012,56 @@ msgid "has not checked in"
 msgstr "has not checked in"
 
 #, python-format
-msgid "has the payment status %(names)s"
-msgstr "has the payment status %(names)s"
-
-#, python-format
-msgid "has the registration status %(names)s"
-msgstr "has the registration status %(names)s"
-
-#, python-format
 msgid "has the ticket type %(names)s"
 msgstr "has the ticket type %(names)s"
 
-msgid "not paid in full"
-msgstr "not paid in full"
+msgid "Waiting for payment"
+msgstr "Waiting for payment"
 
-msgid "nothing to pay"
-msgstr "nothing to pay"
+msgid "Waiting for review"
+msgstr "Waiting for review"
 
-msgid "paid in full"
-msgstr "paid in full"
+msgid "Has cancelled"
+msgstr "Has cancelled"
 
-msgid "waiting for payment"
-msgstr "waiting for payment"
+msgid "Added by staff or import"
+msgstr "Added by staff or import"
 
-msgid "waiting for review"
-msgstr "waiting for review"
+msgid "has a confirmed registration"
+msgstr "has a confirmed registration"
+
+msgid "has a registration waiting for payment"
+msgstr "has a registration waiting for payment"
+
+msgid "has a registration waiting for review"
+msgstr "has a registration waiting for review"
+
+msgid "has cancelled"
+msgstr "has cancelled"
+
+msgid "was added by staff or import"
+msgstr "was added by staff or import"
+
+msgid "Paid in full"
+msgstr "Paid in full"
+
+msgid "Nothing to pay"
+msgstr "Nothing to pay"
+
+msgid "has not paid in full"
+msgstr "has not paid in full"
+
+msgid "has paid in full"
+msgstr "has paid in full"
+
+msgid "has nothing to pay"
+msgstr "has nothing to pay"
+
+msgid "Checked in"
+msgstr "Checked in"
+
+msgid "Not checked in"
+msgstr "Not checked in"
+
+msgid "There is already a filter with that name."
+msgstr "There is already a filter with that name."

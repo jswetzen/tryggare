@@ -31,6 +31,49 @@ from .serializers import (
 from .text import FILL_INS
 
 
+RECENT_FILTERS = 2
+
+
+def _starting_points(event) -> dict:
+    """The filters a new mailout can start from, each with its number of people:
+    ready-made, saved, and the last used ones that are neither."""
+    presets = audience.presets(event)
+    saved = SavedFilterSerializer(
+        event.saved_filters.select_related("event").order_by("-created_at"), many=True
+    ).data
+    # Without a sentence the filter is broken: listed, but it matches nobody.
+    working = [s for s in saved if s["sentence"] is not None]
+
+    recent = []
+    taken = [f["criteria"] for f in [*presets, *working]]
+    for mailout in event.mailouts.exclude(status=Mailout.Status.DRAFT).order_by(
+        "-queued_at"
+    ):
+        try:
+            criteria = audience.clean(event, mailout.criteria)
+        except audience.BrokenFilter:
+            continue
+        if criteria in taken:
+            continue
+        taken.append(criteria)
+        recent.append(
+            {
+                "id": str(mailout.pk),
+                "name": audience.short_name(event, criteria),
+                "criteria": criteria,
+                "used_at": mailout.queued_at,
+            }
+        )
+        if len(recent) == RECENT_FILTERS:
+            break
+
+    counted = [*presets, *working, *recent]
+    counts = audience.count_people(event, [f["criteria"] for f in counted])
+    for entry, count in zip(counted, counts, strict=True):
+        entry["people"] = count
+    return {"presets": presets, "saved": saved, "recent": recent}
+
+
 def _audience_payload(event, criteria) -> tuple[dict, audience.Audience]:
     try:
         found = audience.audience(event, criteria)
@@ -49,6 +92,7 @@ def _audience_payload(event, criteria) -> tuple[dict, audience.Audience]:
         return [
             {
                 "name": r.name,
+                "family": r.family_name,
                 "email": r.email,
                 "people": sorted(names[pk] for pk in r.attendee_ids),
             }
@@ -66,7 +110,7 @@ def _audience_payload(event, criteria) -> tuple[dict, audience.Audience]:
 
 
 class AudienceView(APIView):
-    """GET: the filter's fields for this event. POST: who a filter matches.
+    """GET: the filter's fields and starting points for this event. POST: who a filter matches.
 
     POST reads, but lists names and addresses, so it needs the right to make a
     mailout (the verb's normal mapping).
@@ -79,7 +123,7 @@ class AudienceView(APIView):
         return Response(
             {
                 "fields": audience.describe_fields(event),
-                "presets": audience.presets(event),
+                **_starting_points(event),
                 "fill_ins": FILL_INS,
                 "blocked": bulk.blocked_reason(),
             }
@@ -136,14 +180,18 @@ class MailoutViewSet(viewsets.ModelViewSet):
 
     @action(detail=True, methods=["post"])
     def preview(self, request, pk=None):
-        """The audience, and the mail as its first recipient would get it."""
+        """The audience, and the mail as one of them would get it: the one at
+        the address in ``to`` if it is still among them, else the first."""
         mailout = self.get_object()
         payload, found = _audience_payload(mailout.event, mailout.criteria)
         example = None
         if found.reachable:
-            first = found.reachable[0]
-            subject, body = sending.filled_in(mailout, first.name, first.locale)
-            example = {"to": first.email, "subject": subject, "body": body}
+            to = request.data.get("to")
+            shown = next(
+                (r for r in found.reachable if r.email == to), found.reachable[0]
+            )
+            subject, body = sending.filled_in(mailout, shown.name, shown.locale)
+            example = {"to": shown.email, "subject": subject, "body": body}
         return Response(
             {**payload, "example": example, "blocked": bulk.blocked_reason()}
         )
@@ -194,11 +242,12 @@ class MailoutViewSet(viewsets.ModelViewSet):
             [
                 {
                     "name": r.name,
+                    "family": r.family.last_name or "",
                     "email": r.email,
                     "status": r.status,
                     "reason": r.get_reason_display(),
                 }
-                for r in self.get_object().recipients.all()
+                for r in self.get_object().recipients.select_related("family")
             ]
         )
 

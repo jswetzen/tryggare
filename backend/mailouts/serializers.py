@@ -39,6 +39,21 @@ class SavedFilterSerializer(_FilteredSerializer):
         model = SavedFilter
         fields = ["id", "event", "name", "criteria", "sentence", "created_at"]
         read_only_fields = ["created_at"]
+        # Replaced by validate(), whose message a person can act on.
+        validators = []
+
+    def validate(self, attrs):
+        attrs = super().validate(attrs)
+        if "name" in attrs:
+            event = attrs.get("event") or self.instance.event
+            others = SavedFilter.objects.filter(event=event, name__iexact=attrs["name"])
+            if self.instance:
+                others = others.exclude(pk=self.instance.pk)
+            if others.exists():
+                raise serializers.ValidationError(
+                    {"name": [_("There is already a filter with that name.")]}
+                )
+        return attrs
 
 
 class MailoutSerializer(_FilteredSerializer):

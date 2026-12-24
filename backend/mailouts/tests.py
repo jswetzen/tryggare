@@ -283,15 +283,15 @@ class AudienceTests(MailoutTestCase):
         with translation.override("en"):
             self.assertEqual(
                 audience.sentence(self.event, criteria),
-                "Everyone at Lägret who has the registration status confirmed or "
-                "waiting for payment, and who has the payment status not paid in full",
+                "Everyone at Lägret who has a confirmed registration or has a "
+                "registration waiting for payment, and who has not paid in full",
             )
             self.assertEqual(audience.sentence(self.event, {}), "Everyone at Lägret")
         with translation.override("sv"):
             self.assertEqual(
                 audience.sentence(self.event, criteria),
-                "Alla på Lägret som har anmälningsstatus bekräftad eller väntar på "
-                "betalning, och som har betalstatus inte helt betald",
+                "Alla på Lägret som har en bekräftad anmälan eller har en anmälan "
+                "som väntar på betalning, och som inte har betalat hela avgiften",
             )
 
 
@@ -520,7 +520,61 @@ class ApiTests(MailoutTestCase):
                 url, {"criteria": preset["criteria"]}, format="json"
             )
             self.assertEqual(response.data["addresses"], 1, preset)
-        self.assertEqual(response.data["reachable"][0]["people"], ["Barn Berg"])
+        row = response.data["reachable"][0]
+        self.assertEqual(row["people"], ["Barn Berg"])
+        self.assertEqual((row["name"], row["family"]), ("Bergförälder", "Berg"))
+
+    def test_starting_points(self):
+        """Ready-made, saved newest first, and last used ones that are neither."""
+        self.registered("Berg", amount="200")
+        self.registered("Dal")
+        day = self.session("Lördag")
+        SavedFilter.objects.create(
+            event=self.event, name="Trasig", criteria={"session": ["borta"]}
+        )
+        SavedFilter.objects.create(
+            event=self.event, name="Fria", criteria={"payment": ["free"]}
+        )
+        used = [
+            {"status": ["confirmed"]},
+            {"session": [str(day.pk)]},  # Older than the two last used.
+            {"session": ["borta"]},
+            {"payment": ["free"]},  # Saved.
+            {"payment": ["unpaid"]},  # Ready-made.
+            {"status": ["confirmed"]},  # Used before.
+            {"payment": ["paid", "free"]},
+        ]
+        now = timezone.now()
+        for age, criteria in enumerate([used[6], *used[2:6], used[0], used[1]]):
+            self.draft(
+                criteria=criteria,
+                status=Mailout.Status.SENT,
+                queued_at=now - timedelta(days=age),
+            )
+        self.draft(criteria={"attendance": ["in"]})  # Never sent.
+        url = f"/api/mailouts/events/{self.event.pk}/audience/"
+        data = self.api.get(url, headers={"accept-language": "sv"}).data
+        self.assertEqual([p["people"] for p in data["presets"]], [2, 1])
+        self.assertEqual(
+            [(s["name"], s.get("people")) for s in data["saved"]],
+            [("Fria", 1), ("Trasig", None)],
+        )
+        self.assertEqual(
+            [(r["name"], r["people"]) for r in data["recent"]],
+            [("Betalat hela eller Inget att betala", 1), ("Bekräftad", 2)],
+        )
+
+    def test_preview_of_a_chosen_recipient(self):
+        self.registered("Berg")
+        self.registered("Dal")
+        mailout = self.draft()
+        for to, shown in (
+            ("dal@example.com", "dal@example.com"),
+            ("borta@example.com", "berg@example.com"),
+        ):
+            example = self.post(mailout, "preview", {"to": to}).data["example"]
+            self.assertEqual(example["to"], shown)
+        self.assertIn("Bergförälder", example["body"])
 
     def test_saved_filter(self):
         body = {
@@ -530,9 +584,17 @@ class ApiTests(MailoutTestCase):
         }
         created = self.api.post("/api/mailout-filters/", body, format="json")
         self.assertEqual(created.status_code, 201)
-        self.assertEqual(
-            self.api.post("/api/mailout-filters/", body, format="json").status_code, 400
-        )
+        again = {**body, "name": "obetalda"}
+        response = self.api.post("/api/mailout-filters/", again, format="json")
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("name", response.data)
+        url = f"/api/mailout-filters/{created.data['id']}/"
+        for change in ({"name": "Obetalda"}, {"criteria": {}}, {"name": "Alla"}):
+            self.assertEqual(
+                self.api.patch(url, change, format="json").status_code, 200
+            )
+        saved = SavedFilter.objects.get()
+        self.assertEqual((saved.name, saved.criteria), ("Alla", {}))
 
     def test_the_grant_migration_matches_the_roles(self):
         migration = import_module("accounts.migrations.0007_grant_mailouts")
