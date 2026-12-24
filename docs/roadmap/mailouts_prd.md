@@ -316,6 +316,18 @@ Found while making the mockup:
 - The fill-ins are English in the code. Show them in the staff member's own
   language, such as `{namn}`.
 
+Added to the mockup after the product owner's first look, 2026-12-24:
+
+- Step 1 starts from three groups: ready-made, saved, and last used. Last used
+  shows the two latest filters from sent mailouts that aren't already ready-made
+  or saved, so nothing extra is stored.
+- Any other filter can be saved with a suggested name. Changing a saved filter
+  only affects this mailout until staff choose "save the change" or "save as
+  new". Saved filters can be renamed and deleted, with undo.
+- With more than four saved filters, the three newest show first and the rest
+  are behind "show all".
+- The continue button stays in view and carries the live count.
+
 Not built yet: the screens, requiring an email when staff add a family (open
 question 6), and bounces reported back by Lettermint. Lettermint is reached over
 SMTP and has not been tried with a real account.
