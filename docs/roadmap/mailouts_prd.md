@@ -260,8 +260,7 @@ Groups on screen (call lists, totals), SMS, designed templates.
 
 ## Before building
 
-- Another change to the same mail code is waiting to be merged. Build on top of
-  it, or wait for it. It already covers the payment reminder and reports failed
+- The other change to the same mail code is merged. It already covers the payment reminder and reports failed
   sends.
 - The current send function takes one recipient and returns nothing, even when
   the limit stops a mail. Mailouts need a real result back.
@@ -308,6 +307,14 @@ Settled provisionally, easy to change:
 - Coordinators and administrators can send, open question 3.
 - A mail that can't be sent within 24 hours is given up.
 - Mailouts have their own limit, 200 mails per 4 hours unless set otherwise.
+
+Found while making the mockup:
+
+- **A mailout can't include each family's payment link or the amount left to
+  pay.** Only the automatic payment reminder has the link. Add a fill-in if
+  staff are to send reminders by hand.
+- The fill-ins are English in the code. Show them in the staff member's own
+  language, such as `{namn}`.
 
 Not built yet: the screens, requiring an email when staff add a family (open
 question 6), and bounces reported back by Lettermint. Lettermint is reached over
