@@ -47,10 +47,9 @@ vi.mock('svelte-i18n', () => {
     'checkin.children': 'Children',
     'checkin.childNumber': 'Child {number}',
     'checkin.addAnotherChild': 'Add another child',
-    'checkin.parentInfo': 'Parent info',
-    'checkin.addParent': 'Add parent',
-    'checkin.removeParent': 'Remove parent',
-    'checkin.removeChild': 'Remove child',
+    'register.guardiansHeading': 'Parent info',
+    'register.addGuardian': 'Add parent',
+    'register.removePerson': 'Remove person',
     'checkin.familyName': 'Family name',
     'register.contactEmail': 'Contact email',
     'register.introText': '',
@@ -85,6 +84,7 @@ vi.mock('svelte-i18n', () => {
     // (rather than left to the fallback-to-raw-key behavior below) so tests
     // can assert on the actual named, interpolated sentence a guardian
     // would see, not just the translation key.
+    'register.healthInfoRequired': 'Answer the health question for {name}.',
     'register.contactEmailRequired': 'A valid email address is required.',
     'register.ticketTypeRequired': 'Choose a ticket type for {name}.',
     'register.relationshipRequired': 'Choose a relationship for {name}.',
@@ -617,7 +617,7 @@ describe('Register page — ticket composition (family ticket) rules', () => {
 
     // Remove the parent holding the only Familjebiljett — not a select
     // edit at all, the route this increment exists to cover.
-    const removeButtons = screen.getAllByText('Remove parent');
+    const removeButtons = screen.getAllByText('Remove person');
     await user.click(removeButtons[0]);
 
     // The child's member ticket is preserved, not silently cleared — and
@@ -643,12 +643,20 @@ function ticketlessEventInfo(overrides: Partial<Record<string, unknown>> = {}) {
   return baseEventInfo({ ticket_types: [], ...overrides });
 }
 
+// Answers "no" to the health question, which has no default. A no-op when the
+// question isn't shown (guardian-only row, or hidden by the event).
+async function answerNoHealthInfo(user: ReturnType<typeof userEvent.setup>, idPrefix: string) {
+  const [none] = document.getElementsByName(`health-info-status-${idPrefix}`);
+  if (none) await user.click(none);
+}
+
 // Names a parent row with everything a guardian needs besides a ticket
-// choice: first name, relation, phone.
+// choice: first name, relation, phone, health answer.
 async function fillGuardian(user: ReturnType<typeof userEvent.setup>, index = 0) {
   await user.type(document.getElementById(`parent-first-name-${index}`) as HTMLInputElement, 'Sam');
   await user.selectOptions(screen.getByTestId(`parent-relationship-${index}`), 'GUARDIAN');
   await user.type(document.getElementById(`parent-phone-${index}`) as HTMLInputElement, '070-123 45 67');
+  await answerNoHealthInfo(user, `parent-${index}`);
 }
 
 // Guardian rule (owner decision eb5d26f4, 2026-09-29): a registration with a
@@ -666,6 +674,7 @@ async function fillMinimalRequiredFields(
   await user.type(document.getElementById('child-last-name-0') as HTMLInputElement, 'Karlsson');
   await user.type(document.getElementById('child-birthdate-0') as HTMLInputElement, '2015-05-01');
   await user.tab();
+  await answerNoHealthInfo(user, '0');
 }
 
 describe('Register page — idempotency key', () => {
@@ -1109,12 +1118,14 @@ describe('Register page — success screen (increment 7)', () => {
     await user.type(document.getElementById('child-last-name-0') as HTMLInputElement, 'Karlsson');
     await user.type(document.getElementById('child-birthdate-0') as HTMLInputElement, '2015-05-01');
     await user.tab();
+    await answerNoHealthInfo(user, '0');
 
     await user.click(screen.getByText(/Add another child/));
     await user.type(document.getElementById('child-first-name-1') as HTMLInputElement, 'Sam');
     await user.type(document.getElementById('child-last-name-1') as HTMLInputElement, 'Karlsson');
     await user.type(document.getElementById('child-birthdate-1') as HTMLInputElement, '2011-01-01');
     await user.tab();
+    await answerNoHealthInfo(user, '1');
 
     await user.click(screen.getByTestId('register-submit-button'));
     await screen.findByTestId('register-success');
@@ -1207,6 +1218,7 @@ describe('Register page — success screen (increment 7)', () => {
     await user.type(document.getElementById('child-last-name-0') as HTMLInputElement, 'Karlsson');
     await user.type(document.getElementById('child-birthdate-0') as HTMLInputElement, '2015-05-01');
     await user.tab();
+    await answerNoHealthInfo(user, '0');
 
     const childTicketSelect = (await screen.findByTestId('child-ticket-type-0')) as HTMLSelectElement;
     await user.selectOptions(childTicketSelect, 'tt-standard');
@@ -2318,6 +2330,7 @@ describe('Register page — Relation is required (no default)', () => {
 
     const relationSelect = screen.getByTestId('parent-relationship-0') as HTMLSelectElement;
     await user.selectOptions(relationSelect, 'MOM');
+    await answerNoHealthInfo(user, 'parent-0');
 
     await user.click(screen.getByTestId('register-submit-button'));
 
@@ -2578,6 +2591,7 @@ describe('Register page — error summary revision (R1-R5)', () => {
     await user.type(document.getElementById('child-last-name-0') as HTMLInputElement, 'Karlsson');
     await user.type(document.getElementById('child-birthdate-0') as HTMLInputElement, '2015-05-01');
     await user.tab();
+    await answerNoHealthInfo(user, '0');
     // Contact email left blank.
 
     await user.click(screen.getByTestId('register-submit-button'));
@@ -2674,6 +2688,7 @@ describe('Register page — guardian-only adult', () => {
     await user.type(document.getElementById('child-last-name-0') as HTMLInputElement, 'Karlsson');
     await user.type(document.getElementById('child-birthdate-0') as HTMLInputElement, '2015-05-01');
     await user.tab();
+    await answerNoHealthInfo(user, '0');
     await user.selectOptions(await screen.findByTestId('child-ticket-type-0'), 'tt-solo');
   }
 
@@ -2818,6 +2833,7 @@ describe('Register page — guardian-only adult', () => {
     await user.type(document.getElementById('child-last-name-0') as HTMLInputElement, 'Karlsson');
     await user.type(document.getElementById('child-birthdate-0') as HTMLInputElement, '2015-05-01');
     await user.tab();
+    await answerNoHealthInfo(user, '0');
     await user.click(screen.getByTestId('register-submit-button'));
 
     await waitFor(() => expect(submit).toHaveBeenCalledTimes(1));
@@ -2950,6 +2966,88 @@ describe('Register page — guardian-only adult', () => {
       expect(payload.parents[0].allergies).toBe('');
       expect(payload.parents[0].health_consent_status).toBe('not_applicable');
     });
+  });
+});
+
+describe('Register page — autofill hints', () => {
+  it('offers the browser details for the first adult only', async () => {
+    const user = userEvent.setup();
+    getEvent.mockResolvedValue(ticketlessEventInfo());
+    render(RegisterPage);
+    await screen.findByTestId('register-form');
+    await user.click(screen.getByText(/Add parent/));
+
+    const hint = (id: string) => document.getElementById(id)?.getAttribute('autocomplete');
+    expect(hint('contact-email')).toBe('email');
+    expect(hint('parent-first-name-0')).toBe('given-name');
+    expect(hint('parent-phone-0')).toBe('tel');
+    expect(hint('parent-first-name-1')).toBe('off');
+    expect(hint('child-first-name-0')).toBe('off');
+  });
+});
+
+describe('Register page — health question has no default', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('starts unanswered for adults and children', async () => {
+    getEvent.mockResolvedValue(ticketlessEventInfo());
+    render(RegisterPage);
+    await screen.findByTestId('register-form');
+    for (const prefix of ['parent-0', '0']) {
+      const radios = [...document.getElementsByName(`health-info-status-${prefix}`)] as HTMLInputElement[];
+      expect(radios).toHaveLength(3);
+      expect(radios.some((radio) => radio.checked)).toBe(false);
+    }
+  });
+
+  it('blocks submit until each attending person has an answer, then sends it', async () => {
+    const user = userEvent.setup();
+    getEvent.mockResolvedValue(ticketlessEventInfo());
+    submit.mockResolvedValue({ reference_code: 'REF1', message: 'ok', email_sent: true });
+    render(RegisterPage);
+    await screen.findByTestId('register-form');
+    await user.type(screen.getByTestId('register-contact-email'), 'guardian@example.com');
+    await user.type(document.getElementById('parent-first-name-0') as HTMLInputElement, 'Sam');
+    await user.selectOptions(screen.getByTestId('parent-relationship-0'), 'GUARDIAN');
+    await user.type(document.getElementById('parent-phone-0') as HTMLInputElement, '070-123 45 67');
+    await user.type(document.getElementById('child-first-name-0') as HTMLInputElement, 'Alex');
+    await user.type(document.getElementById('child-last-name-0') as HTMLInputElement, 'Karlsson');
+    await user.type(document.getElementById('child-birthdate-0') as HTMLInputElement, '2015-05-01');
+    await user.tab();
+    await user.click(screen.getByTestId('register-submit-button'));
+
+    expect(submit).not.toHaveBeenCalled();
+    const childLine = await screen.findByTestId('register-error-item-child-health-0');
+    expect(childLine).toHaveTextContent('Answer the health question for Alex.');
+    expect(screen.getByTestId('register-error-item-parent-health-0')).toBeInTheDocument();
+    await user.click(childLine);
+    expect(document.activeElement).toBe(document.getElementsByName('health-info-status-0')[0]);
+
+    await answerNoHealthInfo(user, '0');
+    expect(screen.queryByTestId('register-error-item-child-health-0')).not.toBeInTheDocument();
+    await user.click(document.getElementsByName('health-info-status-parent-0')[2]);
+    await user.click(screen.getByTestId('register-submit-button'));
+
+    await waitFor(() => expect(submit).toHaveBeenCalledTimes(1));
+    const payload = submit.mock.calls[0][0] as {
+      parents: { health_consent_status: string }[];
+      children: { health_consent_status: string }[];
+    };
+    expect(payload.parents[0].health_consent_status).toBe('declined');
+    expect(payload.children[0].health_consent_status).toBe('not_applicable');
+  });
+
+  it('opens the privacy policy in a new tab, so the form is not lost', async () => {
+    const user = userEvent.setup();
+    getEvent.mockResolvedValue(ticketlessEventInfo());
+    render(RegisterPage);
+    await screen.findByTestId('register-form');
+    await user.click(document.getElementsByName('health-info-status-parent-0')[1]);
+    const links = [...document.querySelectorAll('a[href="/privacy"]')];
+    expect(links).toHaveLength(2);
+    for (const link of links) expect(link).toHaveAttribute('target', '_blank');
   });
 });
 
@@ -3089,7 +3187,7 @@ describe('Register page — person cards and summary order', () => {
     await user.click(screen.getByText(/Add parent/));
 
     const heading = screen.getByTestId('parent-heading-1');
-    const removeButton = screen.getAllByText('Remove parent')[1] as HTMLElement;
+    const removeButton = screen.getAllByText('Remove person')[1] as HTMLElement;
     expect(removeButton.parentElement).toBe(heading.parentElement);
     expect(removeButton.querySelector('svg')).not.toBeNull();
     // It is described by its own card's title, so identical buttons differ.
@@ -3108,6 +3206,20 @@ describe('Register page — person cards and summary order', () => {
     expect(await screen.findByTestId('register-error-item-guardian-required')).toHaveTextContent(
       'Parent 1: Add an adult guardian for the children.'
     );
+  });
+
+  it('asks for the rest of the first adult in the same round as the guardian line', async () => {
+    const user = userEvent.setup();
+    getEvent.mockResolvedValue(familyEventInfo());
+    render(RegisterPage);
+    await screen.findByTestId('register-form');
+    await user.click(screen.getByTestId('register-submit-button'));
+
+    expect(await screen.findByTestId('register-error-item-guardian-required')).toBeInTheDocument();
+    for (const field of ['relationship', 'phone', 'ticket-type', 'health']) {
+      expect(screen.getByTestId(`register-error-item-parent-${field}-0`)).toBeInTheDocument();
+    }
+    expect(screen.getByTestId('parent-relationship-missing-0')).toBeInTheDocument();
   });
 
   it('(b) does not show it when a second adult is touched but has no first name', async () => {
@@ -3206,6 +3318,7 @@ describe('Register page — summary on a flat-price event', () => {
       await user.type(document.getElementById(`child-last-name-${i}`) as HTMLInputElement, 'Karlsson');
       await user.type(document.getElementById(`child-birthdate-${i}`) as HTMLInputElement, '2014-03-03');
       await user.tab();
+      await answerNoHealthInfo(user, `${i}`);
     }
     if (guardianOnly) await user.click(screen.getByTestId('parent-guardian-only-0'));
     if (promo) {
@@ -3232,7 +3345,7 @@ describe('Register page — summary on a flat-price event', () => {
     // Parent row (guardian-only) and the child row (attending).
     const guardian = screen.getByTestId('register-summary-guardian-only');
     expect(guardian.textContent?.trim()).toBe('Guardian – not attending');
-    expect(guardian.className).toContain('text-neutral-500');
+    expect(guardian.className).toContain('text-neutral-600');
     expect(summary.textContent).toContain('Attending');
     expect(summary.textContent).not.toContain('No ticket');
   });
@@ -3253,7 +3366,7 @@ describe('Register page — summary on a flat-price event', () => {
     expect(screen.getByTestId('register-summary-total').textContent).toContain('150.00');
     const priceLine = screen.getByTestId('register-summary-flat-price');
     expect(priceLine.textContent).toContain('Price for the whole registration');
-    expect(priceLine.textContent).toContain('150.00 SEK');
+    expect(priceLine.textContent).toContain('150.00 kr');
     expect(screen.queryByTestId('register-summary-discount')).not.toBeInTheDocument();
   });
 
@@ -3376,6 +3489,7 @@ describe('Register page — summary rows on an itemized event', () => {
     await user.type(document.getElementById('child-last-name-0') as HTMLInputElement, 'Karlsson');
     await user.type(document.getElementById('child-birthdate-0') as HTMLInputElement, '2015-05-01');
     await user.tab();
+    await answerNoHealthInfo(user, '0');
     await user.selectOptions(await screen.findByTestId('child-ticket-type-0'), 'tt-solo');
     await user.selectOptions(screen.getByTestId('parent-ticket-type-0'), 'guardian-only');
     await user.click(screen.getByTestId('register-submit-button'));
@@ -3527,6 +3641,7 @@ describe('Register page — fields come from the form spec', () => {
     await fillMinimalRequiredFields(user, { guardian: false });
     await user.type(document.getElementById('parent-first-name-0') as HTMLInputElement, 'Kim');
     await user.selectOptions(screen.getByTestId('parent-relationship-0'), 'MOM');
+    await answerNoHealthInfo(user, 'parent-0');
     expect(document.getElementById('parent-phone-0')).not.toBeRequired();
 
     await user.click(screen.getByTestId('register-submit-button'));
@@ -3567,6 +3682,7 @@ describe('Register page — fields come from the form spec', () => {
     await user.type(screen.getByTestId('register-contact-email'), 'guardian@example.com');
     await fillGuardian(user);
     await user.type(document.getElementById('child-first-name-0') as HTMLInputElement, 'Alex');
+    await answerNoHealthInfo(user, '0');
     await user.click(screen.getByTestId('register-submit-button'));
 
     await waitFor(() => expect(submit).toHaveBeenCalledTimes(1));
@@ -3808,6 +3924,7 @@ describe('Register page — spec drives the payload and messages', () => {
     await fillGuardian(user);
     await user.type(document.getElementById('child-first-name-0') as HTMLInputElement, 'Alex');
     await user.type(document.getElementById('child-last-name-0') as HTMLInputElement, 'Karlsson');
+    await answerNoHealthInfo(user, '0');
     await user.click(screen.getByTestId('register-submit-button'));
 
     await waitFor(() => expect(submit).toHaveBeenCalledTimes(1));

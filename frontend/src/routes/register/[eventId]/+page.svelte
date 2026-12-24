@@ -37,7 +37,7 @@
     RegistrationSubmitPayload,
     RegistrationTicketType
   } from '$lib/api/types';
-  import ConsentCapture, { type HealthInfoStatus } from '$lib/components/checkin/ConsentCapture.svelte';
+  import type { HealthInfoAnswer } from '$lib/components/checkin/ConsentCapture.svelte';
   import EyebrowLabel from '$lib/components/ui/EyebrowLabel.svelte';
   import Button from '$lib/components/ui/Button.svelte';
   import Icon from '$lib/components/ui/Icon.svelte';
@@ -70,8 +70,10 @@
     GUARDIAN_ONLY_VALUE,
     guardianLineNeeded,
     sortProblemsByDomOrder,
+    parentRowTouched,
     submittedParentEntries
   } from '$lib/utils/guardian';
+  import { currencyLabel, formatPrice } from '$lib/utils/currency';
 
   type HealthConsentStatus = 'not_applicable' | 'granted' | 'declined';
 
@@ -83,7 +85,7 @@
     relationship_type: string;
     allergies: string;
     notes: string;
-    healthInfoStatus: HealthInfoStatus;
+    healthInfoStatus: HealthInfoAnswer;
     consentNoticeShared: boolean;
     ticketTypeId: string;
     // "No ticket, guardian only" (owner decision eb5d26f4, 2026-09-29): this
@@ -120,7 +122,7 @@
     birthdateRangeInvalid: boolean;
     allergies: string;
     notes: string;
-    healthInfoStatus: HealthInfoStatus;
+    healthInfoStatus: HealthInfoAnswer;
     consentNoticeShared: boolean;
     ticketTypeId: string;
     // See ParentRow.promoReset above — same purpose, same clearing rule.
@@ -211,13 +213,10 @@
     });
   }
 
+  // Follows the page's own sv/en toggle (see formatDateTime above) rather than
+  // the browser's OS locale, so the separators match the surrounding copy.
   function formatCurrency(amount: number | string): string {
-    // Follow the page's own sv/en toggle (see formatDateTime above) rather
-    // than the browser's OS locale, so the decimal separator matches the
-    // surrounding Swedish (comma) or English (period) copy.
-    const value = typeof amount === 'string' ? parseFloat(amount) : amount;
-    const localeTag = $locale === 'sv' ? 'sv-SE' : 'en-GB';
-    return value.toLocaleString(localeTag, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    return formatPrice(amount, $locale);
   }
 
   // A transposed-but-valid date (2021-03-12 entered as 2021-12-03) is
@@ -280,7 +279,8 @@
       relationship_type: '',
       allergies: '',
       notes: '',
-      healthInfoStatus: 'none',
+      // No default: a skipped question must not be saved as "no".
+      healthInfoStatus: '',
       consentNoticeShared: false,
       ticketTypeId: '',
       guardianOnly: false,
@@ -297,7 +297,8 @@
       birthdateRangeInvalid: false,
       allergies: '',
       notes: '',
-      healthInfoStatus: 'none',
+      // No default: a skipped question must not be saved as "no".
+      healthInfoStatus: '',
       consentNoticeShared: false,
       ticketTypeId: '',
       promoReset: false,
@@ -1041,8 +1042,19 @@
   function relationshipMissing(parent: ParentRow): boolean {
     return (
       relationshipMissingAttempted &&
-      parent.first_name.trim().length > 0 &&
+      parentRowChecked(parent) &&
       !parent.relationship_type
+    );
+  }
+
+  // The adult rows a submit asks for everything at once: every row with any
+  // data in it, plus the first row while the children still have no guardian.
+  // Otherwise the rest of that card's fields only turned up as a second round
+  // of errors once a first name had been typed.
+  function parentRowChecked(parent: ParentRow): boolean {
+    return (
+      parentRowTouched(parent) ||
+      (parent === parents[0] && guardianLineNeeded(parents, children.length))
     );
   }
 
@@ -1152,7 +1164,7 @@
     row.ticketTypeId = '';
     row.promoReset = false;
     row.extraSelections = {};
-    row.healthInfoStatus = 'none';
+    row.healthInfoStatus = '';
     row.allergies = '';
     row.notes = '';
     row.consentNoticeShared = false;
@@ -1160,6 +1172,7 @@
     clearSubmitProblem(`parent-ticket-type-${index}`);
     clearSubmitProblem(`parent-guardian-only-${index}`);
     clearSubmitProblem(`parent-consent-${index}`);
+    clearSubmitProblem(`parent-health-${index}`);
     for (const problem of [...submitProblems]) {
       if (problem.id.startsWith('parent-extra-') && problem.id.endsWith(`-${index}`)) {
         clearSubmitProblem(problem.id);
@@ -1816,6 +1829,15 @@
           focusSelector: `#child-${missing[0][2]}-${index}`
         });
       }
+      if (isFieldVisible(spec, 'child', 'health_consent_status') && !child.healthInfoStatus) {
+        problems.push({
+          id: `child-health-${index}`,
+          message: $t('register.healthInfoRequired', {
+            values: { name: childAttendeeLabel(child, index) }
+          }),
+          focusSelector: `input[name="health-info-status-${index}"]`
+        });
+      }
       if (child.healthInfoStatus === 'consented' && !child.consentNoticeShared) {
         problems.push({
           id: `child-consent-${index}`,
@@ -1839,6 +1861,9 @@
     const unnamedParentEntries = parentEntries.filter(({ p }) => p.first_name.trim().length === 0);
     const validParentEntries = parentEntries.filter(({ p }) => p.first_name.trim().length > 0);
     const validParents = validParentEntries.map(({ p }) => p);
+    const checkedParentEntries = parents
+      .map((p, index) => ({ p, index }))
+      .filter(({ p }) => parentRowChecked(p));
 
     for (const { p, index } of unnamedParentEntries) {
       problems.push({
@@ -1876,7 +1901,7 @@
       });
     }
 
-    for (const { p, index } of validParentEntries) {
+    for (const { p, index } of checkedParentEntries) {
       // Phone is required for every guardian (owner decision eb5d26f4,
       // child safety), whether or not this person holds a ticket.
       if (!p.phone.trim()) {
@@ -1908,6 +1933,19 @@
           });
         }
       }
+      if (
+        isFieldVisible(spec, 'parent', 'health_consent_status') &&
+        !parentGuardianOnly(p) &&
+        !p.healthInfoStatus
+      ) {
+        problems.push({
+          id: `parent-health-${index}`,
+          message: $t('register.healthInfoRequired', {
+            values: { name: parentAttendeeLabel(p, index) }
+          }),
+          focusSelector: `input[name="health-info-status-parent-${index}"]`
+        });
+      }
       if (!parentGuardianOnly(p) && p.healthInfoStatus === 'consented' && !p.consentNoticeShared) {
         problems.push({
           id: `parent-consent-${index}`,
@@ -1921,7 +1959,7 @@
     // above) — the parent must actively choose it. relationshipMissingAttempted
     // still drives each affected row's own inline caption/aria-invalid via
     // relationshipMissing; the banner line below is the same problem, named.
-    const parentsMissingRelationship = validParentEntries.filter(
+    const parentsMissingRelationship = checkedParentEntries.filter(
       ({ p }) => isFieldRequired(spec, 'parent', 'relationship_type') && !p.relationship_type
     );
     if (parentsMissingRelationship.length > 0) {
@@ -1939,7 +1977,7 @@
 
     const requiresTicketType = !!spec && spec.ticket_types.length > 0;
     if (requiresTicketType) {
-      for (const { p, index } of validParentEntries) {
+      for (const { p, index } of checkedParentEntries) {
         // A guardian-only row deliberately has no ticket type — and neither
         // can a parent on an event whose ticket types are all child-only,
         // where there is no select to choose one from.
@@ -1966,7 +2004,7 @@
       });
     }
 
-    for (const { p, index } of validParentEntries) {
+    for (const { p, index } of checkedParentEntries) {
       // No extras for a guardian-only row (none are offered, none are sent).
       if (parentGuardianOnly(p)) continue;
       for (const extra of applicablePersonExtras(spec, false, p.ticketTypeId)) {
@@ -2021,7 +2059,9 @@
       return;
     }
 
-    const statusMap: Record<HealthInfoStatus, HealthConsentStatus> = {
+    const statusMap: Record<HealthInfoAnswer, HealthConsentStatus> = {
+      // Only reachable when the event hides the question.
+      '': 'not_applicable',
       none: 'not_applicable',
       consented: 'granted',
       declined: 'declined'
@@ -2401,17 +2441,17 @@
   <title>{spec ? $t('register.pageTitle', { values: { event: spec.name } }) : $t('register.heading', { values: { event: '' } })}</title>
 </svelte:head>
 
-<main class="container mx-auto p-6 max-w-2xl">
+<div>
   {#if loadingEvent}
-    <div class="bg-white border border-neutral-300 rounded-card p-6 shadow-sm text-center text-neutral-600">
+    <div class="bg-white border border-neutral-300 rounded-card p-4 sm:p-6 shadow-sm text-center text-neutral-600">
       {$t('register.loadingEvent')}
     </div>
   {:else if eventNotFound || !spec}
-    <div class="bg-white border border-neutral-300 rounded-card p-6 shadow-sm text-center">
+    <div class="bg-white border border-neutral-300 rounded-card p-4 sm:p-6 shadow-sm text-center">
       <p class="text-danger-700 font-semibold">{$t('register.eventNotFound')}</p>
     </div>
   {:else if !isPreview && spec.registration_window_status === 'not_open_yet'}
-    <div class="bg-white border border-neutral-300 rounded-card p-6 shadow-sm text-center" data-testid="register-not-open-yet">
+    <div class="bg-white border border-neutral-300 rounded-card p-4 sm:p-6 shadow-sm text-center" data-testid="register-not-open-yet">
       <h1 class="text-xl font-bold text-neutral-900 mb-2">{$t('register.notOpenYetTitle')}</h1>
       <p class="text-neutral-700">
         {$t('register.notOpenYetMessage', {
@@ -2423,7 +2463,7 @@
       </p>
     </div>
   {:else if !isPreview && spec.registration_window_status === 'closed'}
-    <div class="bg-white border border-neutral-300 rounded-card p-6 shadow-sm text-center" data-testid="register-closed">
+    <div class="bg-white border border-neutral-300 rounded-card p-4 sm:p-6 shadow-sm text-center" data-testid="register-closed">
       <h1 class="text-xl font-bold text-neutral-900 mb-2">{$t('register.closedTitle')}</h1>
       <p class="text-neutral-700">
         {$t('register.closedMessage', {
@@ -2435,7 +2475,7 @@
       </p>
     </div>
   {:else if !isPreview && spec.registration_window_status === 'not_configured'}
-    <div class="bg-white border border-neutral-300 rounded-card p-6 shadow-sm text-center" data-testid="register-not-configured">
+    <div class="bg-white border border-neutral-300 rounded-card p-4 sm:p-6 shadow-sm text-center" data-testid="register-not-configured">
       <h1 class="text-xl font-bold text-neutral-900 mb-2">{$t('register.notConfiguredTitle')}</h1>
       <p class="text-neutral-700">{$t('register.notConfiguredMessage')}</p>
     </div>
@@ -2451,7 +2491,7 @@
       event organizer, not this page.
     -->
     <div
-      class="bg-white border border-neutral-300 rounded-card p-6 shadow-sm text-center"
+      class="bg-white border border-neutral-300 rounded-card p-4 sm:p-6 shadow-sm text-center"
       data-testid="register-pending-duplicate"
     >
       <h1 class="text-2xl font-bold text-neutral-900 mb-3">
@@ -2472,7 +2512,7 @@
       </Alert>
 
       {#if pendingDuplicate.referenceCode}
-        <p class="text-sm text-neutral-500 mt-4" data-testid="register-pending-duplicate-reference">
+        <p class="text-sm text-neutral-600 mt-4" data-testid="register-pending-duplicate-reference">
           {$t('register.referenceCode', { values: { code: pendingDuplicate.referenceCode } })}
         </p>
       {/if}
@@ -2501,7 +2541,7 @@
       quiet, last action.
     -->
     <div
-      class="max-w-xl mx-auto bg-white border border-neutral-300 rounded-card p-6 shadow-sm text-center"
+      class="max-w-xl mx-auto bg-white border border-neutral-300 rounded-card p-4 sm:p-6 shadow-sm text-center"
       data-testid="register-success"
     >
       <div
@@ -2540,7 +2580,7 @@
         >
           {$t('register.successCalloutText')}
         </div>
-        <p class="text-xs text-neutral-500 mb-4">{$t('register.successSpamHint')}</p>
+        <p class="text-xs text-neutral-600 mb-4">{$t('register.successSpamHint')}</p>
       {:else}
         <p
           class="text-sm text-warning-800 bg-warning-50 border border-warning-200 rounded-card px-4 py-3 mb-4 text-left"
@@ -2565,10 +2605,10 @@
 
       {#if referenceCode}
         <div class="mb-4 rounded-card border border-neutral-300 bg-neutral-50 px-4 py-3" data-testid="register-reference-block">
-          <p class="text-xs font-semibold uppercase tracking-wide text-neutral-500">
+          <p class="text-xs font-semibold uppercase tracking-wide text-neutral-600">
             {$t('register.referenceCodeLabel')}
           </p>
-          <div class="mt-1 flex items-center justify-center gap-2">
+          <div class="mt-1 flex flex-wrap items-center justify-center gap-x-2">
             <span
               bind:this={referenceCodeEl}
               class="text-lg font-mono font-semibold text-neutral-900"
@@ -2589,7 +2629,7 @@
               {referenceCodeCopied ? $t('register.referenceCodeCopiedAnnouncement') : ''}
             </span>
           </div>
-          <p class="mt-1 text-xs text-neutral-500">{$t('register.referenceCodeHint')}</p>
+          <p class="mt-1 text-xs text-neutral-600">{$t('register.referenceCodeHint')}</p>
         </div>
       {/if}
 
@@ -2598,7 +2638,7 @@
           class="mb-4 text-left rounded-card border border-neutral-200 divide-y divide-neutral-200"
           data-testid="register-summary"
         >
-          <h2 class="px-4 py-2 text-xs font-semibold uppercase tracking-wide text-neutral-500">
+          <h2 class="px-4 py-2 text-xs font-semibold uppercase tracking-wide text-neutral-600">
             {$t('register.summaryHeading')}
           </h2>
           {#each summaryRows as row}
@@ -2606,7 +2646,7 @@
               <div class="flex items-center justify-between gap-3 text-sm">
                 <span class="text-neutral-800">{row.label}</span>
                 {#if row.status === 'guardian'}
-                  <span class="text-neutral-500" data-testid="register-summary-guardian-only">
+                  <span class="text-neutral-600" data-testid="register-summary-guardian-only">
                     {$t('register.summaryGuardianOnly')}
                   </span>
                 {:else if row.status === 'ticket'}
@@ -2618,12 +2658,12 @@
                 {/if}
               </div>
               {#if row.extraLabels.length > 0}
-                <p class="mt-0.5 text-xs text-neutral-500">{row.extraLabels.join(', ')}</p>
+                <p class="mt-0.5 text-xs text-neutral-600">{row.extraLabels.join(', ')}</p>
               {/if}
             </div>
           {/each}
           {#if registrationExtraLabels.length > 0}
-            <div class="px-4 py-2 text-xs text-neutral-500" data-testid="register-summary-registration-extras">
+            <div class="px-4 py-2 text-xs text-neutral-600" data-testid="register-summary-registration-extras">
               {$t('register.summaryWholeRegistrationLine', {
                 values: { extras: registrationExtraLabels.join(', ') }
               })}
@@ -2635,7 +2675,7 @@
               data-testid="register-summary-flat-price"
             >
               <span>{$t('register.summaryFlatPrice')}</span>
-              <span>{formatCurrency(flatPrice)} {spec.currency}</span>
+              <span>{formatCurrency(flatPrice)} {currencyLabel(spec.currency)}</span>
             </div>
           {/if}
           {#if discountAmount > 0}
@@ -2663,7 +2703,7 @@
         <Button
           variant="ghost"
           size="sm"
-          class="border border-neutral-300"
+          class="min-h-11 sm:min-h-0 border border-neutral-300"
           loading={resending}
           disabled={resending}
           onclick={handleResend}
@@ -2764,7 +2804,7 @@
     <form
       on:submit={handleSubmit}
       novalidate
-      class="bg-white border border-neutral-300 rounded-card p-6 shadow-sm"
+      class="bg-white border border-neutral-300 rounded-card p-4 sm:p-6 shadow-sm"
       data-testid="register-form"
     >
       <!--
@@ -2792,11 +2832,11 @@
       <p class="text-sm text-neutral-600 mb-1">{$t('register.introText')}</p>
       {#if spec.is_paid && spec.price && spec.ticket_types.length === 0}
         <p class="text-sm font-semibold text-neutral-700 mb-4">
-          {$t('register.eventPriceNotice', { values: { amount: formatCurrency(spec.price), currency: spec.currency } })}
+          {$t('register.eventPriceNotice', { values: { amount: formatCurrency(spec.price), currency: currencyLabel(spec.currency) } })}
         </p>
       {/if}
 
-      <p class="text-xs text-neutral-500 mb-4" data-testid="register-required-legend">
+      <p class="text-xs text-neutral-600 mb-4" data-testid="register-required-legend">
         <span class="text-danger-600" aria-hidden="true">*</span> {$t('register.requiredFieldLegend')}
       </p>
 
@@ -2910,6 +2950,7 @@
         <input
           id="contact-email"
           type="email"
+          autocomplete="email"
           bind:value={contactEmail}
           on:input={() => clearSubmitProblem('contact-email')}
           placeholder={$t('register.contactEmailPlaceholder')}
@@ -2917,33 +2958,34 @@
           aria-required="true"
           maxlength="254"
           aria-invalid={hasProblem('contact-email') ? 'true' : 'false'}
-          class={`w-full px-3 py-2 border rounded-button focus:outline-none focus:ring-2 ${
+          class={`w-full min-h-11 sm:min-h-0 px-3 py-2 border rounded-button focus:outline-none focus:ring-2 ${
             hasProblem('contact-email')
               ? 'border-danger-600 focus:ring-danger-500 focus:border-danger-600'
               : 'border-neutral-300 focus:ring-primary-500'
           }`}
           data-testid="register-contact-email"
         />
-        <p class="text-xs text-neutral-500 mt-1">{$t('register.contactEmailHelp')}</p>
+        <p class="text-xs text-neutral-600 mt-1">{$t('register.contactEmailHelp')}</p>
       </div>
 
       <div class="mb-4">
         <label for="family-name" class="block text-sm font-semibold text-neutral-700 mb-1">
-          {$t('checkin.familyName')}:
+          {$t('checkin.familyName')}
         </label>
         <input
           id="family-name"
           type="text"
+          autocomplete="family-name"
           bind:value={familyName}
           placeholder={$t('checkin.familyNamePlaceholder')}
           maxlength="255"
-          class="w-full px-3 py-2 border border-neutral-300 rounded-button focus:outline-none focus:ring-2 focus:ring-primary-500"
+          class="w-full min-h-11 sm:min-h-0 px-3 py-2 border border-neutral-300 rounded-button focus:outline-none focus:ring-2 focus:ring-primary-500"
         />
       </div>
 
       <div class="mb-4">
         <h2 class="text-sm font-semibold text-neutral-700 mb-2">
-          {$t('checkin.parentInfo')}:
+          {$t('register.guardiansHeading')}
         </h2>
         <div class="space-y-3">
           {#each parents as parent, index (index)}
@@ -2974,10 +3016,10 @@
                     type="button"
                     on:click={() => handleRemoveParent(index)}
                     aria-describedby={`parent-heading-${index}`}
-                    class="inline-flex items-center gap-1 rounded-button px-1 text-danger-600 hover:text-danger-700 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-danger-500"
+                    class="inline-flex items-center gap-1 min-h-11 sm:min-h-0 rounded-button px-1 text-danger-600 hover:text-danger-700 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-danger-500"
                   >
                     <span aria-hidden="true" class="inline-flex"><Icon name="x" size="xs" /></span>
-                    {$t('checkin.removeParent')}
+                    {$t('register.removePerson')}
                   </button>
                 {/if}
               </div>
@@ -3022,7 +3064,7 @@
                         ]
                           .filter(Boolean)
                           .join(' ') || undefined}
-                        class={`w-full px-2 py-1.5 text-sm border rounded-button focus:outline-none focus:ring-2 ${
+                        class={`w-full min-h-11 sm:min-h-0 pl-2 pr-9 py-1.5 text-base sm:text-sm border rounded-button focus:outline-none focus:ring-2 ${
                           ticketCompositionWarning(parent.ticketTypeId) !== null ||
                           ticketSoldOutWarning(parent.ticketTypeId) !== null ||
                           hasProblem(`parent-ticket-type-${index}`)
@@ -3112,7 +3154,7 @@
                   -->
                   {#if spec && spec.ticket_types.length === 0}
                     <div class="mt-2">
-                      <label class="flex items-start gap-2 text-sm text-neutral-700">
+                      <label class="flex items-start gap-2 py-3 sm:py-0 text-sm text-neutral-700">
                         <input
                           type="checkbox"
                           class="mt-0.5"
@@ -3162,9 +3204,9 @@
                           {extra.price !== '0.00' ? `(${formatCurrency(extra.price)} kr)` : ''}
                           <span class="text-danger-600" aria-hidden="true">*</span>
                         </legend>
-                        <div class="flex items-center gap-3 flex-wrap">
+                        <div class="flex items-center gap-x-4 sm:gap-3 flex-wrap">
                           {#each extra.choices as choice (choice.id)}
-                            <label class="flex items-center gap-1 text-sm text-neutral-700">
+                            <label class="flex items-center gap-1 min-h-11 sm:min-h-0 text-sm text-neutral-700">
                               <input
                                 type="radio"
                                 name={`extra-${extra.id}-parent-${index}`}
@@ -3191,12 +3233,12 @@
                   {/each}
 
                   {#if applicablePersonExtras(spec, false, parent.ticketTypeId).filter((extra) => !extra.required).length > 0}
-                    <div class="mt-2 space-y-1.5">
+                    <div class="mt-2 sm:space-y-1.5">
                       <div class="block text-xs text-neutral-600">{$t('register.extrasLabel')}</div>
                       {#each applicablePersonExtras(spec, false, parent.ticketTypeId).filter((extra) => !extra.required) as extra (extra.id)}
                         {@const state = extraState(parent.extraSelections, extra)}
                         <div class="flex items-center gap-2 flex-wrap">
-                          <label class="flex items-center gap-1.5 text-sm text-neutral-700">
+                          <label class="flex items-center gap-1.5 min-h-11 sm:min-h-0 text-sm text-neutral-700">
                             <input
                               type="checkbox"
                               checked={state.selected}
@@ -3218,7 +3260,7 @@
                                   extra,
                                   (e.currentTarget as HTMLSelectElement).value
                                 )}
-                              class="px-2 py-1 text-sm border border-neutral-300 rounded-button"
+                              class="max-w-full min-h-11 sm:min-h-0 pl-2 pr-9 py-1 text-base sm:text-sm border border-neutral-300 rounded-button"
                             >
                               <option value="">{$t('register.extraChoicePlaceholder')}</option>
                               {#each extra.choices as choice (choice.id)}
@@ -3232,11 +3274,11 @@
                   {/if}
                   {#each blockedPersonExtras(spec, false, parent.ticketTypeId) as extra (extra.id)}
                     <div class="mt-2 flex items-center gap-2 flex-wrap" data-testid={`extra-blocked-${extra.id}`}>
-                      <label class="flex items-center gap-1.5 text-sm text-neutral-500">
+                      <label class="flex items-center gap-1.5 min-h-11 sm:min-h-0 text-sm text-neutral-600">
                         <input type="checkbox" disabled />
                         {extra.name} ({formatCurrency(extra.price)} kr)
                       </label>
-                      <span class="text-xs text-neutral-500">{extraGateReason(extra)}</span>
+                      <span class="text-xs text-neutral-600">{extraGateReason(extra)}</span>
                     </div>
                   {/each}
                   {/if}
@@ -3249,15 +3291,15 @@
         <button
           type="button"
           on:click={handleAddParent}
-          class="mt-2 text-primary-600 hover:text-primary-700 text-sm font-semibold"
+          class="mt-2 inline-flex items-center min-h-11 sm:min-h-0 text-left text-primary-600 hover:text-primary-700 text-sm font-semibold"
         >
-          + {$t('checkin.addParent')}
+          + {$t('register.addGuardian')}
         </button>
       </div>
 
       <div class="mb-4">
         <h2 class="text-sm font-semibold text-neutral-700 mb-2">
-          {$t('checkin.children')}:
+          {$t('checkin.children')}
         </h2>
         <div class="space-y-3">
           {#each children as child, index (index)}
@@ -3279,10 +3321,10 @@
                     type="button"
                     on:click={() => handleRemoveChild(index)}
                     aria-describedby={`child-heading-${index}`}
-                    class="inline-flex items-center gap-1 rounded-button px-1 text-danger-600 hover:text-danger-700 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-danger-500"
+                    class="inline-flex items-center gap-1 min-h-11 sm:min-h-0 rounded-button px-1 text-danger-600 hover:text-danger-700 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-danger-500"
                   >
                     <span aria-hidden="true" class="inline-flex"><Icon name="x" size="xs" /></span>
-                    {$t('checkin.removeChild')}
+                    {$t('register.removePerson')}
                   </button>
                 {/if}
               </div>
@@ -3319,7 +3361,7 @@
                             ? 'true'
                             : 'false'}
                           aria-describedby={childTicketDescribedBy(index, child)}
-                          class={`w-full px-2 py-1.5 text-sm border rounded-button focus:outline-none focus:ring-2 ${
+                          class={`w-full min-h-11 sm:min-h-0 pl-2 pr-9 py-1.5 text-base sm:text-sm border rounded-button focus:outline-none focus:ring-2 ${
                             childSelectedTicketWarning(child) !== null ||
                             ticketCompositionWarning(child.ticketTypeId) !== null ||
                             ticketSoldOutWarning(child.ticketTypeId) !== null ||
@@ -3407,9 +3449,9 @@
                             {extra.price !== '0.00' ? `(${formatCurrency(extra.price)} kr)` : ''}
                             <span class="text-danger-600" aria-hidden="true">*</span>
                           </legend>
-                          <div class="flex items-center gap-3 flex-wrap">
+                          <div class="flex items-center gap-x-4 sm:gap-3 flex-wrap">
                             {#each extra.choices as choice (choice.id)}
-                              <label class="flex items-center gap-1 text-sm text-neutral-700">
+                              <label class="flex items-center gap-1 min-h-11 sm:min-h-0 text-sm text-neutral-700">
                                 <input
                                   type="radio"
                                   name={`extra-${extra.id}-child-${index}`}
@@ -3436,12 +3478,12 @@
                     {/each}
 
                     {#if applicablePersonExtras(spec, true, child.ticketTypeId).filter((extra) => !extra.required).length > 0}
-                      <div class="md:col-span-2 space-y-1.5">
+                      <div class="md:col-span-2 sm:space-y-1.5">
                         <div class="block text-xs text-neutral-600">{$t('register.extrasLabel')}</div>
                         {#each applicablePersonExtras(spec, true, child.ticketTypeId).filter((extra) => !extra.required) as extra (extra.id)}
                           {@const state = extraState(child.extraSelections, extra)}
                           <div class="flex items-center gap-2 flex-wrap">
-                            <label class="flex items-center gap-1.5 text-sm text-neutral-700">
+                            <label class="flex items-center gap-1.5 min-h-11 sm:min-h-0 text-sm text-neutral-700">
                               <input
                                 type="checkbox"
                                 checked={state.selected}
@@ -3463,7 +3505,7 @@
                                     extra,
                                     (e.currentTarget as HTMLSelectElement).value
                                   )}
-                                class="px-2 py-1 text-sm border border-neutral-300 rounded-button"
+                                class="max-w-full min-h-11 sm:min-h-0 pl-2 pr-9 py-1 text-base sm:text-sm border border-neutral-300 rounded-button"
                               >
                                 <option value="">{$t('register.extraChoicePlaceholder')}</option>
                                 {#each extra.choices as choice (choice.id)}
@@ -3477,11 +3519,11 @@
                     {/if}
                     {#each blockedPersonExtras(spec, true, child.ticketTypeId) as extra (extra.id)}
                       <div class="mt-2 flex items-center gap-2 flex-wrap" data-testid={`extra-blocked-${extra.id}`}>
-                        <label class="flex items-center gap-1.5 text-sm text-neutral-500">
+                        <label class="flex items-center gap-1.5 min-h-11 sm:min-h-0 text-sm text-neutral-600">
                           <input type="checkbox" disabled />
                           {extra.name} ({formatCurrency(extra.price)} kr)
                         </label>
-                        <span class="text-xs text-neutral-500">{extraGateReason(extra)}</span>
+                        <span class="text-xs text-neutral-600">{extraGateReason(extra)}</span>
                       </div>
                     {/each}
                 {/snippet}
@@ -3492,7 +3534,7 @@
         <button
           type="button"
           on:click={handleAddChild}
-          class="mt-2 text-primary-600 hover:text-primary-700 text-sm font-semibold"
+          class="mt-2 inline-flex items-center min-h-11 sm:min-h-0 text-left text-primary-600 hover:text-primary-700 text-sm font-semibold"
         >
           + {$t('checkin.addAnotherChild')}
         </button>
@@ -3514,9 +3556,9 @@
               {extra.price !== '0.00' ? `(${formatCurrency(extra.price)} kr)` : ''}
               <span class="text-danger-600" aria-hidden="true">*</span>
             </legend>
-            <div class="flex items-center gap-3 flex-wrap">
+            <div class="flex items-center gap-x-4 sm:gap-3 flex-wrap">
               {#each extra.choices as choice (choice.id)}
-                <label class="flex items-center gap-1 text-sm text-neutral-700">
+                <label class="flex items-center gap-1 min-h-11 sm:min-h-0 text-sm text-neutral-700">
                   <input
                     type="radio"
                     name={`extra-${extra.id}-registration`}
@@ -3545,13 +3587,13 @@
       {#if registrationExtras(spec, heldTicketTypeIds).filter((extra) => !extra.required).length > 0}
         <div class="mb-4">
           <h2 class="text-sm font-semibold text-neutral-700 mb-2">
-            {$t('register.registrationExtrasHeading')}:
+            {$t('register.registrationExtrasHeading')}
           </h2>
           <div class="space-y-2">
             {#each registrationExtras(spec, heldTicketTypeIds).filter((extra) => !extra.required) as extra (extra.id)}
               {@const state = extraState(registrationExtraSelections, extra)}
               <div class="flex items-center gap-2 flex-wrap border border-neutral-200 rounded-card p-2 bg-neutral-50">
-                <label class="flex items-center gap-1.5 text-sm text-neutral-700">
+                <label class="flex items-center gap-1.5 min-h-11 sm:min-h-0 text-sm text-neutral-700">
                   <input
                     type="checkbox"
                     checked={state.selected}
@@ -3573,7 +3615,7 @@
                         extra,
                         (e.currentTarget as HTMLSelectElement).value
                       )}
-                    class="px-2 py-1 text-sm border border-neutral-300 rounded-button"
+                    class="max-w-full min-h-11 sm:min-h-0 pl-2 pr-9 py-1 text-base sm:text-sm border border-neutral-300 rounded-button"
                   >
                     <option value="">{$t('register.extraChoicePlaceholder')}</option>
                     {#each extra.choices as choice (choice.id)}
@@ -3582,7 +3624,7 @@
                   </select>
                 {/if}
                 {#if state.selected}
-                  <label class="flex items-center gap-1.5 text-sm text-neutral-700">
+                  <label class="flex items-center gap-1.5 min-h-11 sm:min-h-0 text-sm text-neutral-700">
                     {$t('register.quantityLabel')}
                     <input
                       type="number"
@@ -3594,7 +3636,7 @@
                           extra,
                           parseInt((e.currentTarget as HTMLInputElement).value, 10) || 1
                         )}
-                      class="w-16 px-2 py-1 text-sm border border-neutral-300 rounded-button"
+                      class="w-20 sm:w-16 min-h-11 sm:min-h-0 px-2 py-1 text-base sm:text-sm border border-neutral-300 rounded-button"
                     />
                   </label>
                 {/if}
@@ -3605,11 +3647,11 @@
       {/if}
       {#each blockedRegistrationExtras(spec, heldTicketTypeIds) as extra (extra.id)}
         <div class="mt-2 flex items-center gap-2 flex-wrap" data-testid={`extra-blocked-${extra.id}`}>
-          <label class="flex items-center gap-1.5 text-sm text-neutral-500">
+          <label class="flex items-center gap-1.5 min-h-11 sm:min-h-0 text-sm text-neutral-600">
             <input type="checkbox" disabled />
             {extra.name} ({formatCurrency(extra.price)} kr)
           </label>
-          <span class="text-xs text-neutral-500">{extraGateReason(extra)}</span>
+          <span class="text-xs text-neutral-600">{extraGateReason(extra)}</span>
         </div>
       {/each}
 
@@ -3638,7 +3680,7 @@
               <button
                 type="button"
                 on:click={handleRemovePromoCode}
-                class="inline-flex items-center gap-1 rounded-pill border border-success-300 px-3 py-1.5 text-sm font-semibold text-success-700 hover:bg-success-50"
+                class="inline-flex items-center gap-1 min-h-11 sm:min-h-0 rounded-pill border border-success-300 px-3 py-1.5 text-sm font-semibold text-success-700 hover:bg-success-50"
                 data-testid="register-promo-code-remove"
               >
                 <Icon name="x" size="sm" class="shrink-0" />
@@ -3682,7 +3724,7 @@
                 placeholder={$t('register.promoCodePlaceholder')}
                 aria-invalid={promoCodeError ? 'true' : 'false'}
                 aria-describedby={promoCodeError ? 'promo-code-error' : undefined}
-                class={`flex-1 px-3 py-2 text-sm border rounded-button focus:outline-none focus:ring-2 ${
+                class={`flex-1 min-w-0 min-h-11 sm:min-h-0 px-3 py-2 text-base sm:text-sm border rounded-button focus:outline-none focus:ring-2 ${
                   promoCodeError
                     ? 'border-danger-600 focus:ring-danger-500 focus:border-danger-600'
                     : 'border-neutral-300 focus:ring-primary-500'
@@ -3693,7 +3735,7 @@
                 type="button"
                 on:click={checkPromoCode}
                 disabled={promoCodeChecking || !promoCode.trim()}
-                class="px-3 py-2 text-sm font-semibold border border-neutral-300 rounded-button hover:bg-neutral-50 disabled:opacity-50"
+                class="min-h-11 sm:min-h-0 px-3 py-2 text-sm font-semibold border border-neutral-300 rounded-button hover:bg-neutral-50 disabled:opacity-50"
                 data-testid="register-promo-code-apply"
               >
                 {promoCodeChecking ? $t('register.promoCodeChecking') : $t('register.promoCodeApply')}
@@ -3727,7 +3769,7 @@
       {#if spec.ticket_types.length > 0}
         <div class="mb-4 text-right text-sm text-neutral-700" data-testid="register-running-total">
           {#if discountAmount > 0}
-            <div class="text-xs font-normal text-neutral-500">
+            <div class="text-xs font-normal text-neutral-600">
               {$t('register.subtotalLabel')}: {formatCurrency(runningTotal)} kr
             </div>
             <div class="text-xs font-normal text-success-700">
@@ -3751,7 +3793,7 @@
           disabled={submitting || isPreview}
           aria-busy={submitting}
           title={isPreview ? $t('register.previewSubmitDisabled') : undefined}
-          class="inline-flex items-center gap-2 px-4 py-2 bg-primary-600 text-white font-semibold rounded-button hover:bg-primary-700 transition-colors disabled:opacity-50"
+          class="inline-flex items-center gap-2 min-h-11 sm:min-h-0 px-4 py-2 bg-primary-600 text-white font-semibold rounded-button hover:bg-primary-700 transition-colors disabled:opacity-50"
           data-testid="register-submit-button"
         >
           {#if submitting}
@@ -3772,12 +3814,12 @@
       </div>
     </form>
 
-    <div class="text-center text-xs text-neutral-500 mt-6">
+    <div class="text-center text-xs text-neutral-600 mt-6">
       {$t('register.privacyNotice')}
-      <a href="/privacy" class="text-primary-600 hover:underline">{$t('register.privacyLink')}</a>
+      <a href="/privacy" target="_blank" rel="noopener" class="text-primary-600 hover:underline">{$t('register.privacyLink')}</a>
     </div>
   {/if}
-</main>
+</div>
 
 {#if chat}
   <chat.Host

@@ -52,8 +52,8 @@
   <title>{$t('register.paymentStatusFormTitle')}</title>
 </svelte:head>
 
-<main class="container mx-auto p-6 max-w-2xl">
-  <div class="bg-white border border-neutral-300 rounded-card p-6 shadow-sm">
+<div>
+  <div class="bg-white border border-neutral-300 rounded-card p-4 sm:p-6 shadow-sm">
     <h1 class="text-2xl font-bold text-neutral-900 mb-4 text-center">
       {$t('register.paymentStatusFormTitle')}
     </h1>
@@ -73,18 +73,18 @@
         />
       {:else}
         <p class="text-neutral-700 text-center">
-          {$t('register.paymentStatusCurrentStatus', { values: { status: result.status } })}
+          {$t('register.paymentStatusCurrentStatus', { values: { status: $t(`register.statusLabel.${result.status}`) } })}
         </p>
       {/if}
     {:else}
       <form on:submit={handleSubmit}>
         {#if notFound}
-          <div class="mb-4 p-2 bg-danger-50 border border-danger-200 rounded text-danger-700 text-sm">
+          <div class="mb-4 p-2 bg-danger-50 border border-danger-200 rounded-card text-danger-700 text-sm">
             {$t('register.paymentStatusNotFound')}
           </div>
         {/if}
         {#if error}
-          <div class="mb-4 p-2 bg-danger-50 border border-danger-200 rounded text-danger-700 text-sm">
+          <div class="mb-4 p-2 bg-danger-50 border border-danger-200 rounded-card text-danger-700 text-sm">
             {error}
           </div>
         {/if}
@@ -96,9 +96,10 @@
           <input
             id="reference-code"
             type="text"
+            autocomplete="off"
             bind:value={referenceCode}
             required
-            class="w-full px-3 py-2 border border-neutral-300 rounded focus:outline-none focus:ring-2 focus:ring-primary-500"
+            class="w-full min-h-11 sm:min-h-0 px-3 py-2 border border-neutral-300 rounded-button focus:outline-none focus:ring-2 focus:ring-primary-500"
           />
         </div>
 
@@ -109,9 +110,10 @@
           <input
             id="contact-email"
             type="email"
+            autocomplete="email"
             bind:value={contactEmail}
             required
-            class="w-full px-3 py-2 border border-neutral-300 rounded focus:outline-none focus:ring-2 focus:ring-primary-500"
+            class="w-full min-h-11 sm:min-h-0 px-3 py-2 border border-neutral-300 rounded-button focus:outline-none focus:ring-2 focus:ring-primary-500"
           />
         </div>
 
@@ -119,7 +121,7 @@
           <button
             type="submit"
             disabled={loading}
-            class="px-4 py-2 bg-primary-600 text-white font-semibold rounded-button hover:bg-primary-700 transition-colors disabled:opacity-50"
+            class="min-h-11 sm:min-h-0 px-4 py-2 bg-primary-600 text-white font-semibold rounded-button hover:bg-primary-700 transition-colors disabled:opacity-50"
           >
             {loading ? $t('register.submitting') : $t('register.paymentStatusSubmit')}
           </button>
@@ -127,4 +129,4 @@
       </form>
     {/if}
   </div>
-</main>
+</div>
