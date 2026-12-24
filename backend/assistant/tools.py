@@ -120,13 +120,18 @@ class Drafts:
 class EventTools:
     """The tools, as plain sync methods. Their docstrings are the model-facing descriptions."""
 
-    def __init__(self, event: Event, user, on_propose=None, on_filed=None):
+    def __init__(
+        self, event: Event, user, on_propose=None, on_filed=None, open_draft=None
+    ):
         ok, issues = can_use_assistant(user, event)
         if not ok:
             raise PermissionDenied("; ".join(i["message"] for i in issues))
         self.event = event
         self.user = user
         self.drafts = Drafts(event, on_propose)
+        # The draft a proposal will replace, from an earlier run or this one: the next
+        # edit starts from it, or its changes would be dropped without a word.
+        self.open_draft = open_draft
         # Called with each stored request's public id, so a refused run can delete it.
         self.on_filed = on_filed
 
@@ -178,10 +183,16 @@ class EventTools:
         )
 
     def get_current_spec(self) -> dict:
-        """The event's current setup as a spec, without people or registrations. Edit it
+        """The event's current setup as a spec, with the changes of the draft that is not
+        applied yet, if there is one, and without people or registrations. Edit it
         in place and send it whole to the other tools; never add or rename fields. Row keys
         follow names, so renaming a row removes it and adds a new one."""
-        return self._export(self._current())
+        target = self._current()
+        draft = self.open_draft
+        # A setup saved since then wins: the draft would undo it.
+        if draft and draft["base"] == base_hash(target):
+            return draft["spec"]
+        return self._export(target)
 
     def validate_spec(self, spec: SpecArg) -> dict:
         """Check a complete spec. Returns `valid`, blocking `errors` and advisory
@@ -209,9 +220,10 @@ class EventTools:
         base = base_hash(target)
         token = draft_token(target.pk, base, spec)
         draft = _plain({"diff": result["diff"], "warnings": result["warnings"]})
-        self.drafts.items[token] = {"spec": _plain(spec), "base": base, **draft}
+        item = {"spec": _plain(spec), "base": base, **draft}
+        self.drafts.items[token] = self.open_draft = item
         if self.drafts.on_propose:
-            self.drafts.on_propose(token, self.drafts.items[token])
+            self.drafts.on_propose(token, item)
         # No token here: the model would repeat it to the organizer, and nothing reads it
         # from this result (the runner gets the draft through on_propose).
         return {"stored": True, "applied": False, **draft}
@@ -299,11 +311,11 @@ def _guarded(fn, guard):
 
 
 def build_toolset(
-    event: Event, user, on_propose=None, guard=None, on_filed=None
+    event: Event, user, on_propose=None, guard=None, on_filed=None, open_draft=None
 ) -> tuple[FunctionToolset, Drafts]:
     """Function tools for a Pydantic AI agent; errors become ``ModelRetry``.
     ``guard`` (sync) runs before every tool call, to re-check permission mid-run."""
-    tools = EventTools(event, user, on_propose, on_filed)
+    tools = EventTools(event, user, on_propose, on_filed, open_draft)
     toolset = FunctionToolset(max_retries=TOOL_RETRIES)
     for name in TOOL_NAMES:
         fn = getattr(tools, name)

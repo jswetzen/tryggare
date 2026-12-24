@@ -6,6 +6,25 @@ export function setupRedirectUrl(eventId: string): string {
   return `/register/${encodeURIComponent(eventId)}?preview=1&assistant=1`;
 }
 
+const uiKey = (eventId: string) => `assistant.ui.${eventId}`;
+
+// Whether the chat is open, per event and shared by the pages that show it.
+// Never message text.
+export function readChatOpen(eventId: string): boolean {
+  try {
+    return JSON.parse(localStorage.getItem(uiKey(eventId)) ?? '{}').open === true;
+  } catch {
+    return false;
+  }
+}
+export function rememberChatOpen(eventId: string, open: boolean): void {
+  try {
+    localStorage.setItem(uiKey(eventId), JSON.stringify({ open }));
+  } catch {
+    /* private mode: the state just does not persist */
+  }
+}
+
 export const isAssistantRequested = (params: URLSearchParams): boolean =>
   params.get('assistant') === '1';
 
@@ -110,14 +129,25 @@ export interface DiffLine {
 
 const DIFF_CHANGES = new Set(['added', 'removed', 'changed']);
 
+type Row = Record<string, unknown>;
+
+/** A changed row in the draft itself: the diff has only its key and the changed fields. */
+function specRow(spec: unknown, { kind, key, parent }: DraftDiffEntry): Row | undefined {
+  const draft = (spec ?? {}) as Record<string, Row | Row[] | undefined>;
+  if (kind === 'event') return draft.event as Row | undefined;
+  const find = (rows: unknown, wanted: unknown) =>
+    Array.isArray(rows) ? (rows as Row[]).find((row) => row.key === wanted) : undefined;
+  return kind === 'choices' ? find(find(draft.extras, parent)?.choices, key) : find(draft[kind], key);
+}
+
 /** The review list: one line per change, naming the row and, when it has one, its price. */
-export function summariseDiff(diff: DraftDiffEntry[]): DiffLine[] {
+export function summariseDiff(diff: DraftDiffEntry[], spec?: unknown): DiffLine[] {
   return diff
     .filter((d) => d && DIFF_CHANGES.has(d.change))
     .map((d) => {
-      const row = d.new ?? d.old ?? {};
-      const name = row.name ?? (d.fields?.name?.new as unknown) ?? d.key ?? '';
-      const price = d.fields?.price ? d.fields.price.new : row.price;
+      const row = d.new ?? d.old ?? specRow(spec, d) ?? {};
+      const name = row.name ?? row.code ?? row.label ?? (d.fields?.name?.new as unknown) ?? d.key ?? '';
+      const price = d.fields ? d.fields.price?.new : row.price;
       return {
         kind: d.kind,
         name: String(name),

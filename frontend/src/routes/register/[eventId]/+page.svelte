@@ -13,7 +13,7 @@
    * no TicketTypes configured keep the original flat-price behavior
    * unchanged (see backend registrations/pricing.py::calculate_total).
    */
-  import { onMount, tick, untrack, type Component } from 'svelte';
+  import { onMount, tick, untrack } from 'svelte';
   import { t, locale } from 'svelte-i18n';
   import { page } from '$app/stores';
   import { uuid } from '$lib/utils/uuid';
@@ -51,7 +51,8 @@
     isPreviewRequested,
     type UnavailableKind
   } from '$lib/assistant/helpers';
-  import type { AssistantStore } from '$lib/assistant/assistantStore';
+  import { mountChat, type Chat } from '$lib/assistant/mountChat';
+  import EventTabs from '$lib/events/EventTabs.svelte';
   import PersonFields from '$lib/components/registrations/PersonFields.svelte';
   import {
     applicablePersonExtras,
@@ -940,38 +941,14 @@
   // to the quiet reload and tears the socket down. `chatWanted` is a boolean
   // derived, so the effect does not re-run on every spec swap.
   const chatWanted = $derived(assistantMode && !!spec);
-  let chat = $state<{ Host: Component<any>; store: AssistantStore } | null>(null);
+  let chat = $state<Chat | null>(null);
 
   $effect(() => {
     if (!chatWanted) return;
-    const id = untrack(() => eventId);
-    let cancelled = false;
-    let teardown = () => {};
-    Promise.all([
-      import('$lib/assistant/AssistantHost.svelte'),
-      import('$lib/assistant/assistantStore')
-    ])
-      .then(([host, mod]) => {
-        if (cancelled) return;
-        const store = mod.createAssistantStore({
-          eventId: id,
-          fetchConversation: () => assistantApi.getConversation(id),
-          fetchFeatureRequests: () => assistantApi.listFeatureRequests(id).then((r) => r.drafts)
-        });
-        const off = store.onDraftUpdated(() => void reloadSpec({ quiet: true }));
-        store.connect();
-        teardown = () => {
-          off();
-          store.disconnect();
-        };
-        chat = { Host: host.default as Component<any>, store };
-      })
-      .catch((err) => console.error('Could not load the assistant:', err));
-    return () => {
-      cancelled = true;
-      teardown();
-      chat = null;
-    };
+    return mountChat(
+      untrack(() => eventId),
+      { onready: (ready) => (chat = ready), ondraft: () => void reloadSpec({ quiet: true }) }
+    );
   });
 
   // True for a parent row that is a responsible adult but NOT attending
@@ -2721,6 +2698,9 @@
       {/if}
     </div>
   {:else}
+    {#if assistantMode || (assistantFallback && assistantFallback !== 'unauthenticated')}
+      <div class="mb-4"><EventTabs {eventId} current="form" /></div>
+    {/if}
     {#if spec.header_image_url}
       <img
         src={spec.header_image_url}

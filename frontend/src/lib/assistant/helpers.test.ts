@@ -179,6 +179,25 @@ describe('summariseDiff', () => {
     expect(line).toMatchObject({ name: 'B', price: '2', fields: ['price', 'name'] });
   });
 
+  it('names a changed row as the draft does, not by its key', () => {
+    const fields = { price_delta: { old: '0', new: '5' } };
+    const spec = {
+      event: { name: 'Camp' },
+      promo_codes: [{ key: 'early', code: 'EARLY' }],
+      extras: [{ key: 'lunch', name: 'Lunch', choices: [{ key: 'veg', label: 'Vegetariskt' }] }]
+    };
+    const lines = summariseDiff(
+      [
+        { kind: 'event', key: null, change: 'changed', fields },
+        { kind: 'promo_codes', key: 'early', change: 'changed', fields },
+        { kind: 'choices', key: 'veg', parent: 'lunch', change: 'changed', fields },
+        { kind: 'extras', key: 'gone', change: 'changed', fields }
+      ],
+      spec
+    );
+    expect(lines.map((l) => l.name)).toEqual(['Camp', 'EARLY', 'Vegetariskt', 'gone']);
+  });
+
   it('skips entries it does not understand', () => {
     expect(summariseDiff([{ kind: 'x', key: 'k', change: 'moved' } as never])).toEqual([]);
   });

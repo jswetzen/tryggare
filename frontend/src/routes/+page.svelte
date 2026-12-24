@@ -2,6 +2,7 @@
   import { t } from 'svelte-i18n';
   import { page } from '$app/stores';
   import { PERMISSION, hasPermission } from '$lib/auth/permissions';
+  import { adminUrl } from '$lib/api/adminUrl';
   import { Alert } from '$lib/components/ui';
   import type { SessionUser } from '$lib/auth/permissions';
 
@@ -11,6 +12,8 @@
   // than rendering an error page. Without this notice that bounce is silent,
   // and a volunteer following a colleague's link just watches the URL change.
   const DENIAL_MESSAGES: Record<string, string> = {
+    roster: 'home.deniedRoster',
+    events: 'home.deniedEvents',
     reports: 'home.deniedReports',
     import: 'home.deniedImport'
   };
@@ -103,7 +106,7 @@
         {/if}
 
         {#if canOpenDjangoAdmin}
-        <a href="/admin/" class="block bg-white rounded-card border-2 border-neutral-300 p-5 hover:shadow-elevation-3 hover:border-primary-500 transition-all">
+        <a href={adminUrl('/admin/')} class="block bg-white rounded-card border-2 border-neutral-300 p-5 hover:shadow-elevation-3 hover:border-primary-500 transition-all">
           <div class="flex items-center gap-3 mb-2">
             <div class="w-10 h-10 rounded-card bg-neutral-100 flex items-center justify-center">
               <svg class="w-5 h-5 text-neutral-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">

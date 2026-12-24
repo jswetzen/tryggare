@@ -305,6 +305,11 @@ a balance key at all**. The second is the one that catches a regression D1a was
 chosen to prevent.
 
 ### Step 2 — Event workspace (first new screen) — `/events/[id]`
+
+**Update 2026-12-24 (owner):** the event page comes before the booking page, and the AI event assistant is expected to
+cover about 90% of setups. A first version is built (`backend/events/workspace.py`, `frontend/src/lib/events/`): it
+shows the setup and the assistant's draft, carries the assistant's chat, and does what the assistant does not (create,
+copy, open and close registration). Hand-editing stays in Django admin.
 One page, three tabs, server-driven, permission-gated (D1), online-only (D5).
 
 **Two roster endpoints, not one** (D1a). `GET /api/events/<id>/roster/` is the

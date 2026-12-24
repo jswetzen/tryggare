@@ -238,16 +238,20 @@ def _stabilise_ids(spec: dict, event, before: set) -> dict:
     return _remap(spec, ids)
 
 
-def build_form_spec_from_draft(draft_spec: dict, event) -> tuple[dict, list, list]:
+def build_form_spec_from_draft(
+    draft_spec: dict, event, build=None
+) -> tuple[dict, list, list]:
     """``(form_spec, diff, warnings)`` as the public form would show ``event`` after
-    applying ``draft_spec``. Raises ``event_spec.SpecError``; nothing is ever saved."""
+    applying ``draft_spec``. Raises ``event_spec.SpecError``; nothing is ever saved.
+    ``build`` renders the applied event as something other than the form spec
+    (the staff event page)."""
     with transaction.atomic():
         before = {row.obj.pk for rows in keyed_rows(event).values() for row in rows}
         applied, diff, warnings = event_spec.apply(draft_spec, event)
         # Reread: apply leaves the spec's values (local-time datetimes) on the instance,
         # and the public page serialises what the database returns (UTC).
         applied = type(applied).objects.get(pk=applied.pk)
-        form_spec = _stabilise_ids(build_form_spec(applied), applied, before)
+        form_spec = _stabilise_ids((build or build_form_spec)(applied), applied, before)
         # Rolled back even on success: the preview must leave no row, lock or id behind.
         transaction.set_rollback(True)
     return form_spec, diff, warnings
