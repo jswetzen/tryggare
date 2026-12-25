@@ -2,6 +2,7 @@ import os
 from pathlib import Path
 from urllib.parse import urlparse
 
+from corsheaders.defaults import default_headers
 from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
@@ -173,6 +174,7 @@ CORS_ALLOWED_ORIGINS = [
     host for host in os.getenv("CORS_ALLOWED_ORIGINS", "").split(",") if host
 ]
 CORS_ALLOW_CREDENTIALS = True  # Allow cookies in cross-origin requests
+CORS_ALLOW_HEADERS = (*default_headers, "x-proof-of-work")
 CSRF_TRUSTED_ORIGINS = [
     host for host in os.getenv("CSRF_TRUSTED_ORIGINS", "").split(",") if host
 ]
@@ -236,6 +238,11 @@ REST_FRAMEWORK = {
         "qr_safety_info_reveal_user": "100/hour",
     },
 }
+
+# How many numbers a browser may have to try before it can send a public form
+# (accounts/proof_of_work.py). Higher slows down bots and old phones alike.
+# 0 turns the check off.
+PROOF_OF_WORK_MAX = 100_000
 
 # GDPR / data-protection settings
 #

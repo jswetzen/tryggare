@@ -272,9 +272,10 @@ export class ApiClient {
   /**
    * POST request
    */
-  async post<T>(endpoint: string, data?: unknown): Promise<T> {
+  async post<T>(endpoint: string, data?: unknown, headers?: Record<string, string>): Promise<T> {
     return this.request<T>(endpoint, {
       method: 'POST',
+      headers,
       body: data ? JSON.stringify(data) : undefined,
     });
   }

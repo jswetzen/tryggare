@@ -1,4 +1,5 @@
 import os
+import sys
 
 from .base import *  # noqa
 
@@ -66,3 +67,8 @@ REST_FRAMEWORK = {
 # test run would fail at app-registry population. Real deployments must set
 # EMAIL_HOST or EMAIL_DISABLED_ACK deliberately.
 EMAIL_DISABLED_ACK = True
+
+# pytest and `manage.py test` also run on these settings, and post forms without
+# a browser. The check has its own tests.
+if "pytest" in sys.modules or sys.argv[1:2] == ["test"]:
+    PROOF_OF_WORK_MAX = 0

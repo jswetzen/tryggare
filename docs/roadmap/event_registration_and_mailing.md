@@ -44,7 +44,9 @@ reasoning, not as still-open decisions:
   dedup + resend-cooldown on `(event, contact_email)` is the actual abuse
   multiplier control; per-IP throttle stays deliberately loose (bulk on-site
   registration from one venue wifi hotspot is a real workload, per the
-  FestivalPro/Planning Center import precedent) plus a honeypot field. No
+  FestivalPro/Planning Center import precedent) plus a honeypot field. Since
+  2026-12-25 the browser must also do a small computation before it can submit
+  (`accounts/proof_of_work.py`): invisible to guardians, no third party. No
   persistent guardian account/login introduced — same one-time-link shape
   already used for `/qr/[token]`.
 - **Consent capture without a staff intermediary**: resolved by extracting
@@ -57,8 +59,8 @@ reasoning, not as still-open decisions:
   only ever mention event name + reference code), not by code-level
   filtering.
 
-Still open / explicitly deferred from phase 1: CAPTCHA (revisit only if real
-abuse is observed), a bespoke staff review UI for the `pending_review` queue
+Still open / explicitly deferred from phase 1: a third-party CAPTCHA (revisit
+only if real abuse is observed), a bespoke staff review UI for the `pending_review` queue
 (Django admin is enough for now), fuzzy family-dedup beyond exact-email-match,
 capacity limits, and a UI treatment for unconfirmed registrations on the
 staff check-in screen beyond "check-in is blocked with an error" (the backend
