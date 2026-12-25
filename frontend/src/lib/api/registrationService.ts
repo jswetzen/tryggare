@@ -1,4 +1,5 @@
 import { apiClient } from './client';
+import { postWithProofOfWork } from './proofOfWork';
 import type {
   PromoCodeValidation,
   RegistrationFormSpec,
@@ -16,7 +17,7 @@ export const registrationApi = {
     apiClient.get(`/registrations/events/${eventId}/`),
 
   submit: (data: RegistrationSubmitPayload): Promise<RegistrationSubmitResponse> =>
-    apiClient.post('/registrations/', data),
+    postWithProofOfWork('/registrations/', data),
 
   // Read-only preview — never locks/reserves the code, just tells the form
   // whether it's currently usable, what it discounts, and which is_hidden

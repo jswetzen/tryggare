@@ -18,6 +18,7 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.throttling import AnonRateThrottle
 
+from accounts.proof_of_work import requires_proof_of_work
 from checkins.audit import log_audit
 from config.permissions import POST_REQUIRES_CHANGE, model_permissions
 from events.models import (
@@ -1318,6 +1319,7 @@ def _submit_registration_or_busy(request, data):
 @api_view(["POST"])
 @permission_classes([AllowAny])
 @throttle_classes([RegistrationSubmitThrottle])
+@requires_proof_of_work
 def submit_registration(request):
     """
     Public, unauthenticated self-serve registration submission.

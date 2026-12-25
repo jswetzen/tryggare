@@ -39,6 +39,7 @@ from assistant.views import (
     ProviderView,
 )
 from accounts.views import csrf_token, check_auth, login_view, logout_view
+from accounts.proof_of_work import proof_of_work_challenge
 from imports.views import (
     discover_prefixes_view,
     discover_prefixes_from_source_view,
@@ -170,6 +171,7 @@ urlpatterns = [
     path("api/", include(router.urls)),
     # Session-based authentication endpoints
     path("api/csrf/", csrf_token, name="csrf-token"),
+    path("api/proof-of-work/", proof_of_work_challenge, name="proof-of-work"),
     path("api/auth/check/", check_auth, name="auth-check"),
     path("api/auth/login/", login_view, name="auth-login"),
     path("api/auth/logout/", logout_view, name="auth-logout"),

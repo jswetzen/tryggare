@@ -40,6 +40,9 @@ EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
 # than requiring every test runner to export EMAIL_HOST/DEMO_MODE.
 EMAIL_DISABLED_ACK = True
 
+# Tests post forms without a browser. The check has its own tests.
+PROOF_OF_WORK_MAX = 0
+
 # Use faster password hashing for tests (significantly speeds up user creation)
 PASSWORD_HASHERS = [
     "django.contrib.auth.hashers.MD5PasswordHasher",

@@ -35,6 +35,9 @@ CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"
 # so we must allow all hosts here. This overrides any .env value loaded by base.py.
 ALLOWED_HOSTS = ["*"]
 
+# Tests post forms without a browser. The check has its own tests.
+PROOF_OF_WORK_MAX = 0
+
 PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
 
 EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
