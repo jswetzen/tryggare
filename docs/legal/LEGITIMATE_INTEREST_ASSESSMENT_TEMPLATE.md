@@ -60,7 +60,8 @@ test.}}
   a religious organisation's event can reveal religious affiliation, see the
   note above. {{Your assessment of the impact.}}
 - **Not covered:** advertising and invitations to other events. These normally
-  need prior consent under Swedish marketing law.
+  need prior consent under Swedish marketing law, and rest on that consent
+  instead.
 
 ## Conclusion
 

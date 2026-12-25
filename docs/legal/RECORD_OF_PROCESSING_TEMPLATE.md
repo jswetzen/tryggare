@@ -62,8 +62,9 @@ be checked against the privacy policy.
 | 4 | Payment for events {{delete if events are free}} | Guardians | Amount, method, status, reference code, notes | {{Art. 6(1)(f); Art. 6(1)(c) for accounting records}} | {{Bank, accounting provider}} | {{As required by accounting law}} |
 | 5 | Email about a person's own registration {{delete if not used}} | Guardians | Name, email address, content, including payment details | Art. 6(1)(f) | {{EMAIL_PROVIDER}} | In Tryggare as row 1. At the provider: {{e.g. 28 days}} |
 | 6 | Mailouts with event information {{delete if not used}} | Guardians registered for or holding a ticket to the event | Name, email address, content, delivery status, unsubscribes. Can reveal religious affiliation, as in row 3 | Art. 6(1)(f), and Art. 9(2)(d) where relevant | {{EMAIL_PROVIDER}} | In Tryggare as row 1. At the provider: {{e.g. 28 days, delivery events 90 days}}. Unsubscribed addresses are kept as hashes until the person allows mailouts again |
-| 7 | Staff accounts and audit log | Staff, volunteers | Name, username, actions, time, IP address, session | Art. 6(1)(f) | {{Hosting operator, or "None"}} | Accounts: {{when the assignment ends}}. Log: {{AUDIT_LOG_RETENTION_DAYS, default 1095}} days |
-| 8 | Importing registrations from another system {{delete if not used}} | Children, guardians | The imported file and an import log | As rows 1 and 2 | {{Source system, e.g. Planning Center}} | File and names after {{IMPORT_RUN_RETENTION_DAYS, default as row 1}} days |
+| 7 | Invitations to future events {{delete if not used}} | People who have agreed to them | Name, email address, wording agreed to, time and event, delivery status. Can reveal religious affiliation, as in row 3 | Consent, Art. 6(1)(a){{, and Art. 9(2)(a) where relevant}} | {{EMAIL_PROVIDER}} | Up to 3 years after consent, or 1 year after withdrawal if sooner. List of who was sent an invitation: 1 year. At the provider: as row 6 |
+| 8 | Staff accounts and audit log | Staff, volunteers | Name, username, actions, time, IP address, session | Art. 6(1)(f) | {{Hosting operator, or "None"}} | Accounts: {{when the assignment ends}}. Log: {{AUDIT_LOG_RETENTION_DAYS, default 1095}} days |
+| 9 | Importing registrations from another system {{delete if not used}} | Children, guardians | The imported file and an import log | As rows 1 and 2 | {{Source system, e.g. Planning Center}} | File and names after {{IMPORT_RUN_RETENTION_DAYS, default as row 1}} days |
 
 Backups contain the same data and are kept for {{MAXIMUM BACKUP AGE}}.
 
@@ -106,7 +107,7 @@ Filled in, this is a customer list. Keep it out of public repositories.
 
 | Controller | Contact, and data protection officer if any | Processing carried out | DPA signed |
 |---|---|---|---|
-| {{CUSTOMER}} | {{NAME, email, phone}} | Hosting, backup and support of Tryggare: registration, check-in, allergies and medical notes {{, payments, registration email, mailouts, imports}} | {{DATE}} |
+| {{CUSTOMER}} | {{NAME, email, phone}} | Hosting, backup and support of Tryggare: registration, check-in, allergies and medical notes {{, payments, registration email, mailouts, invitations, imports}} | {{DATE}} |
 
 ### B.3 Sub-processors
 

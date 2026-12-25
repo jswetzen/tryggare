@@ -19,8 +19,10 @@ To safely manage children at our event we collect:
 - **Check-in records:** when a child was checked in and out, by which staff
   member, and who collected them.
 - **Email we send you:** {{delete if you send no email}} what we sent, to which
-  address, whether it was delivered and whether you have unsubscribed from
-  mailouts.
+  address, whether it was delivered or reported as spam, and whether you have
+  unsubscribed from mailouts.
+- **If you agree to invitations:** {{delete if not used}} your name and email
+  address, what you agreed to, when, and at which event.
 
 Allergy and medical-notes information — for children and for adults alike —
 is **special-category (health) data** under Article 9 GDPR. We only collect
@@ -37,23 +39,28 @@ never affect anyone's ability to attend.
 | Recording attendance at our activities | Legitimate interests — Art. 6(1)(f); where attendance itself reveals religious affiliation, Art. 9(2)(d) (processing by a religious non-profit about its own members/regular contacts, not disclosed outside the organisation) |
 | Emailing you about your own registration (confirmation, payment, changes) {{delete if not used}} | Legitimate interests (handling the registration you made) — Art. 6(1)(f) |
 | Mailouts with practical information about an event you are registered for or have a ticket to {{delete if not used}} | Legitimate interests (informing participants) — Art. 6(1)(f). You can unsubscribe at any time. |
+| Invitations to our future events {{delete if not used}} | Your **consent** — Art. 6(1)(a){{ and, since the list can reveal religious belief, Art. 9(2)(a)}}. Optional; declining does not affect attendance. |
 | Remembering that you unsubscribed {{delete if mailouts are not used}} | Legitimate interests (respecting your choice) — Art. 6(1)(f) |
 | Audit trail of staff actions | Legitimate interests (accountability/safeguarding) — Art. 6(1)(f) |
 
 See our Legitimate Interest Assessment for the balancing test.
 
-<!-- Mailouts here means information about an event the person is taking part
-     in. Advertising, such as an invitation to next year's event, normally
-     needs prior consent under Swedish marketing law. Do not cover it with the
-     rows above. Delete this comment before publishing. -->
+<!-- Event information goes to people taking part in that event. Advertising,
+     such as an invitation to next year's event, normally needs prior consent
+     under Swedish marketing law, so it must rest on the consent row and never
+     on legitimate interests. Delete this comment before publishing. -->
 
 ## Email from us
 
 {{Delete this section if you send no mailouts.}}
 
 If you are registered for one of our events or have a ticket to it, we may
-email you practical information about it. Every such email has an unsubscribe
-link. Unsubscribing covers mailouts from all our events. You will still get
+email you practical information about it, until 30 days after the event.
+{{Delete if not used:}} We only email you invitations to future events if you
+have agreed to it.
+
+Every such email has an unsubscribe link. Unsubscribing covers all mailouts,
+both information and invitations, from all our events. You will still get
 email about your own registration, such as confirmation and payment. We never
 put allergy or medical information in email.
 
@@ -88,6 +95,11 @@ backups for up to 14 days more}}. If you unsubscribe from mailouts, we keep a
 scrambled version (a hash) of your address, also after your other data is
 erased, so that we don't email you again by mistake.
 
+{{Delete if you send no invitations:}} If you agree to invitations, we keep that
+consent apart from your other data, for up to 3 years. If you withdraw it, we
+stop at once and keep proof of it for up to 1 more year. We keep a list of who
+was sent an invitation for 1 year. You can ask us to erase all of this sooner.
+
 ## Your rights
 
 You can ask us to:
@@ -99,7 +111,9 @@ You can ask us to:
   or contact us;
 - withdraw consent for the health-data processing above at any time — this
   does not affect the lawfulness of processing before withdrawal, and does
-  not affect your child's ability to attend.
+  not affect your child's ability to attend;
+- withdraw consent to invitations at any time, with the link in every mailout
+  or by contacting us.
 
 To exercise any of these, contact {{CONTACT_EMAIL}}. You also have the right to
 complain to your data protection authority ({{SUPERVISORY_AUTHORITY}}).

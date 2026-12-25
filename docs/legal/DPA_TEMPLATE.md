@@ -54,6 +54,8 @@ comprising:
 - Mailouts with event information, written and sent by the Controller's staff
   to people registered for or holding a ticket to an event, including handling
   of unsubscribes {{delete if mailouts are not used}}
+- Invitations to future events, sent only to people who have consented, and
+  keeping proof of that consent {{delete if invitations are not used}}
 - Automated retention/anonymisation per §9
 
 2.3 **Duration:** from signature until terminated with {{NOTICE_PERIOD, e.g.
@@ -82,7 +84,9 @@ system access.
   `docs/roadmap/payment_processing.md`)
 - Email {{delete if the service sends no email}}: recipient name and address,
   subject and content, delivery status and, for mailouts, whether the address
-  has unsubscribed (stored as a hash)
+  has unsubscribed (stored as a hash) or reported the email as spam
+- Consent to invitations {{delete if not used}}: name, email address, the
+  wording agreed to, when, and at which event
 
 3.3 Allergy and medical-note fields are **special category data (health
 data)** under GDPR Art. 9. The Processor acknowledges the heightened duty of
@@ -234,6 +238,7 @@ and remediating the breach.
 | Import runs | `IMPORT_RUN_RETENTION_DAYS` ({{value}}, defaults to `DATA_RETENTION_DAYS`) | The same daily run removes the source file and names, and keeps the counts |
 | Families with an upcoming event | Never auto-anonymised while they hold a ticket or a live registration for an event that has not ended | Checked per family by the same daily run |
 | Mailouts {{delete if not used}} | Recipient names and addresses follow the family record. Unsubscribed addresses are kept as hashes until the person allows mailouts again, so that an erased family is not mailed by mistake | Same daily run, and erasure on request |
+| Consent to invitations {{delete if not used}} | Kept apart from the family record, so it outlives it: up to 3 years after consent was given, or 1 year after it was withdrawn if that is sooner. Names and addresses of people sent an invitation: 1 year after sending | Same daily run, and erasure on request |
 | Email held by the sub-processor in §5.1 {{delete if none}} | {{e.g. for Lettermint: content and recipient address 28 days, delivery and engagement events up to 90 days, backups up to 14 days after deletion}} | Deleted by the sub-processor. Export and erasure in Tryggare do not reach these copies |
 | Checked-in children | Never auto-anonymised while actively checked in | Safeguarding — always resolvable during an event |
 | Backups | {{CONFIRM: state the actual maximum age a backup can reach under your rotation — daily/weekly/monthly tiers compound to a longer ceiling than any single number suggests; compute and state it explicitly}} | {{CONFIRM: rotation/pruning mechanism, e.g. keep-daily/weekly/monthly tiers plus the garbage-collection step that actually reclaims space}} |
@@ -349,3 +354,9 @@ Date: _________________________ Signature: _________________________
    is not an outside party (Art. 4(10)); have counsel confirm it. Confirm
    that all of this holds for your specific deployment and jurisdiction
    before relying on it.
+6. **Invitations to future events:** they rest on consent, Art. 6(1)(a). A
+   religious organisation's invitation list can reveal religious belief, and
+   Art. 9(2)(d) may not cover someone who has only attended once, so explicit
+   consent, Art. 9(2)(a), is the likely condition. Have counsel check that the
+   wording of the question is enough for that, and that the periods in §9 (3
+   years and 1 year, fixed in the software) are justified.
