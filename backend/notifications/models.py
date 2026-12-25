@@ -1,3 +1,4 @@
+import ssl
 import uuid
 from email.utils import parseaddr
 
@@ -30,6 +31,11 @@ class MailProvider(models.Model):
     class Kind(models.TextChoices):
         SMTP = "smtp", _("Mail server (SMTP)")
         LETTERMINT = "lettermint", "Lettermint"
+
+    class Encryption(models.TextChoices):
+        STARTTLS = "starttls", _("STARTTLS (usually port 587)")
+        TLS = "tls", _("TLS from the start (usually port 465)")
+        NONE = "none", _("None (usually port 25)")
 
     name = models.CharField(max_length=100, verbose_name=_("Name"))
     kind = models.CharField(
@@ -69,10 +75,27 @@ class MailProvider(models.Model):
     )
     host = models.CharField(max_length=255, blank=True, verbose_name=_("Server"))
     port = models.PositiveIntegerField(default=587, verbose_name=_("Port"))
-    use_tls = models.BooleanField(
-        default=True, verbose_name=_("Encrypted connection (STARTTLS)")
+    encryption = models.CharField(
+        max_length=10,
+        choices=Encryption.choices,
+        default=Encryption.STARTTLS,
+        verbose_name=_("Encryption"),
+        help_text=_("Choose none only for a server on your own network."),
     )
-    username = models.CharField(max_length=255, blank=True, verbose_name=_("Username"))
+    verify_certificate = models.BooleanField(
+        default=True,
+        verbose_name=_("Check the server's certificate"),
+        help_text=_(
+            "Turn off only for a server on your own network with a certificate "
+            "you made yourself."
+        ),
+    )
+    username = models.CharField(
+        max_length=255,
+        blank=True,
+        verbose_name=_("Username"),
+        help_text=_("Leave empty if the server needs no login."),
+    )
     password_encrypted = models.BinaryField(null=True, blank=True, editable=False)
     bulk_route = models.CharField(
         max_length=100,
@@ -146,14 +169,22 @@ class MailProvider(models.Model):
     def connection(self):
         """Not opened yet. Raises SecretUnreadable."""
         lettermint = self.kind == self.Kind.LETTERMINT
-        return get_connection(
+        encryption = self.Encryption.STARTTLS if lettermint else self.encryption
+        connection = get_connection(
             host=self.server,
             port=587 if lettermint else self.port,
             username="lettermint" if lettermint else self.username,
             password=unseal(self.password_encrypted),
-            use_tls=True if lettermint else self.use_tls,
+            use_tls=encryption == self.Encryption.STARTTLS,
+            use_ssl=encryption == self.Encryption.TLS,
             timeout=settings.EMAIL_TIMEOUT,
         )
+        if not (lettermint or self.verify_certificate):
+            context = ssl.create_default_context()
+            context.check_hostname = False
+            context.verify_mode = ssl.CERT_NONE
+            connection.ssl_context = context
+        return connection
 
 
 class EmailSendLog(models.Model):

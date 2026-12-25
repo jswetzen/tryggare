@@ -3105,9 +3105,6 @@ msgstr "Tillåter massutskick"
 msgid "Confirmations, payment and consent. Replaces the provider used now."
 msgstr "Bekräftelser, betalning och samtycke. Ersätter den som används nu."
 
-msgid "Encrypted connection (STARTTLS)"
-msgstr "Krypterad anslutning (STARTTLS)"
-
 msgid "For example info@example.com. The provider must be allowed to send from that domain."
 msgstr "Till exempel info@example.com. Leverantören måste få skicka från den domänen."
 
@@ -3215,3 +3212,42 @@ msgstr "Det som är sparat går inte längre att läsa. Skriv in det igen."
 
 msgid "Write the server's address."
 msgstr "Skriv serverns adress."
+
+msgid "STARTTLS (usually port 587)"
+msgstr "STARTTLS (oftast port 587)"
+
+msgid "TLS from the start (usually port 465)"
+msgstr "TLS från början (oftast port 465)"
+
+msgid "None (usually port 25)"
+msgstr "Ingen (oftast port 25)"
+
+msgid "Encryption"
+msgstr "Kryptering"
+
+msgid "Choose none only for a server on your own network."
+msgstr "Välj ingen bara för en server på ditt eget nätverk."
+
+msgid "Check the server's certificate"
+msgstr "Kontrollera serverns certifikat"
+
+msgid "Turn off only for a server on your own network with a certificate you made yourself."
+msgstr "Stäng bara av för en server på ditt eget nätverk med ett certifikat du har gjort själv."
+
+msgid "Leave empty if the server needs no login."
+msgstr "Lämna tomt om servern inte kräver inloggning."
+
+msgid "The server's certificate is not trusted. If the server is your own, you can turn off the certificate check."
+msgstr "Serverns certifikat är inte betrott. Om servern är din egen kan du stänga av kontrollen av certifikatet."
+
+msgid "Try another kind of encryption, or another port."
+msgstr "Prova en annan kryptering eller en annan port."
+
+msgid "The server does not offer STARTTLS. Try another encryption."
+msgstr "Servern erbjuder inte STARTTLS. Prova en annan kryptering."
+
+msgid "In a container, localhost is Tryggare itself. Write the machine's address on the network instead, for example 192.168.1.10."
+msgstr "I en container är localhost Tryggare självt. Skriv datorns adress på nätverket i stället, till exempel 192.168.1.10."
+
+msgid "The server may need to be told to accept mail from Tryggare's address."
+msgstr "Servern kan behöva ställas in så att den tar emot mail från Tryggares adress."

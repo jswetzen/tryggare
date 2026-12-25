@@ -33,7 +33,13 @@ def seed_mail_provider(using, apps=global_apps, **_kwargs):
             port=settings.EMAIL_PORT,
             username=settings.EMAIL_HOST_USER,
             password_encrypted=seal(settings.EMAIL_HOST_PASSWORD),
-            use_tls=settings.EMAIL_USE_TLS,
+            encryption=(
+                "tls"
+                if settings.EMAIL_USE_SSL
+                else "starttls"
+                if settings.EMAIL_USE_TLS
+                else "none"
+            ),
             sender=settings.DEFAULT_FROM_EMAIL,
             allows_bulk=settings.EMAIL_ALLOWS_BULK,
             for_registrations=True,

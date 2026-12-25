@@ -1,5 +1,7 @@
 """Mail providers: seeded once, secrets kept, one per purpose."""
 
+import smtplib
+import ssl
 from unittest.mock import patch
 
 from django.conf import settings
@@ -57,6 +59,20 @@ class SeedingTests(TestCase):
         self.assertEqual(provider.host, "changed.example.com")
         self.assertFalse(provider.allows_bulk)
 
+    def test_encryption(self):
+        for starttls, tls, expected in (
+            (True, False, "starttls"),
+            (True, True, "tls"),
+            (False, False, "none"),
+        ):
+            with (
+                self.subTest(expected),
+                self.settings(EMAIL_USE_TLS=starttls, EMAIL_USE_SSL=tls),
+            ):
+                MailProvider.objects.all().delete()
+                seed()
+                self.assertEqual(MailProvider.objects.get().encryption, expected)
+
     @override_settings(EMAIL_HOST="smtp.lettermint.co")
     def test_lettermint_is_recognised(self):
         seed()
@@ -82,6 +98,28 @@ class ModelTests(TestCase):
         self.assertTrue(second.for_mailouts)
         with self.assertRaises(IntegrityError), transaction.atomic():
             MailProvider.objects.update(for_mailouts=True)
+
+    @override_settings(EMAIL_BACKEND="django.core.mail.backends.smtp.EmailBackend")
+    def test_a_server_on_the_own_network(self):
+        # Never the environment's login for a server that needs none.
+        with self.settings(EMAIL_HOST_USER="u", EMAIL_HOST_PASSWORD="hemligt"):
+            connection = mail_provider(
+                host="192.168.1.10", port=25, encryption="none"
+            ).connection()
+        self.assertEqual((connection.username, connection.password), ("", ""))
+        self.assertFalse(connection.use_tls or connection.use_ssl)
+        for encryption in ("starttls", "tls"):
+            connection = MailProvider(host="x", encryption=encryption).connection()
+            self.assertEqual(connection.use_tls, encryption == "starttls")
+            self.assertEqual(connection.use_ssl, encryption == "tls")
+            self.assertEqual(connection.ssl_context.verify_mode, ssl.CERT_REQUIRED)
+        own = {"encryption": "none", "verify_certificate": False}
+        connection = MailProvider(host="x", **own).connection()
+        self.assertEqual(connection.ssl_context.verify_mode, ssl.CERT_NONE)
+        # Settings left behind by an earlier choice never weaken Lettermint.
+        connection = MailProvider(kind="lettermint", **own).connection()
+        self.assertTrue(connection.use_tls)
+        self.assertEqual(connection.ssl_context.verify_mode, ssl.CERT_REQUIRED)
 
     def test_a_new_secret_key_makes_the_password_unreadable(self):
         provider = mail_provider(username="u")
@@ -120,7 +158,8 @@ class AdminTests(TestCase):
             "for_registrations": "on",
             "host": "smtp.example.com",
             "port": "587",
-            "use_tls": "on",
+            "encryption": "starttls",
+            "verify_certificate": "on",
             "username": "u",
             "bulk_route": "broadcast",
             **fields,
@@ -198,6 +237,29 @@ class AdminTests(TestCase):
         ):
             response = self.save(MailProvider.objects.get(), test_to="me@example.com")
         self.assertContains(response, "connection refused")
+
+    def test_a_failed_test_says_what_to_change(self):
+        for exc, host, advice in (
+            (ssl.SSLCertVerificationError("x"), "mail", "turn off the certificate"),
+            (ssl.SSLError("x"), "mail", "another kind of encryption"),
+            (
+                smtplib.SMTPNotSupportedError("STARTTLS extension not supported"),
+                "mail",
+                "does not offer STARTTLS",
+            ),
+            (ConnectionRefusedError("x"), "localhost", "localhost is Tryggare"),
+            (smtplib.SMTPRecipientsRefused({}), "mail", "told to accept mail"),
+        ):
+            with (
+                self.subTest(advice),
+                self.settings(LANGUAGE_CODE="en"),
+                patch(
+                    "django.core.mail.backends.locmem.EmailBackend.send_messages",
+                    side_effect=exc,
+                ),
+            ):
+                response = self.save(host=host, username="", test_to="me@example.com")
+                self.assertContains(response, advice)
 
     def test_the_list_warns_when_no_registration_mail_is_sent(self):
         url = reverse("admin:notifications_mailprovider_changelist")

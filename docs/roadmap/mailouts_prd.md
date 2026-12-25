@@ -368,6 +368,8 @@ Moved to Django admin at the product owner's request:
 - A deployment without a provider now starts and logs an error, since the
   provider is added in the admin. It used to refuse to start.
 - Only superusers can open the page, as with the AI provider.
+- A server on the own network works too, without login, without encryption or
+  with a certificate of its own: `docs/local-mail-server.md`.
 
 Not built yet: requiring an email when staff add a family (open question 6).
 Lettermint has not been tried with a real account.

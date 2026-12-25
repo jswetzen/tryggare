@@ -3081,9 +3081,6 @@ msgstr "Allows bulk mail"
 msgid "Confirmations, payment and consent. Replaces the provider used now."
 msgstr "Confirmations, payment and consent. Replaces the provider used now."
 
-msgid "Encrypted connection (STARTTLS)"
-msgstr "Encrypted connection (STARTTLS)"
-
 msgid "For example info@example.com. The provider must be allowed to send from that domain."
 msgstr "For example info@example.com. The provider must be allowed to send from that domain."
 
@@ -3191,3 +3188,42 @@ msgstr "What is stored can no longer be read. Type it in again."
 
 msgid "Write the server's address."
 msgstr "Write the server's address."
+
+msgid "STARTTLS (usually port 587)"
+msgstr "STARTTLS (usually port 587)"
+
+msgid "TLS from the start (usually port 465)"
+msgstr "TLS from the start (usually port 465)"
+
+msgid "None (usually port 25)"
+msgstr "None (usually port 25)"
+
+msgid "Encryption"
+msgstr "Encryption"
+
+msgid "Choose none only for a server on your own network."
+msgstr "Choose none only for a server on your own network."
+
+msgid "Check the server's certificate"
+msgstr "Check the server's certificate"
+
+msgid "Turn off only for a server on your own network with a certificate you made yourself."
+msgstr "Turn off only for a server on your own network with a certificate you made yourself."
+
+msgid "Leave empty if the server needs no login."
+msgstr "Leave empty if the server needs no login."
+
+msgid "The server's certificate is not trusted. If the server is your own, you can turn off the certificate check."
+msgstr "The server's certificate is not trusted. If the server is your own, you can turn off the certificate check."
+
+msgid "Try another kind of encryption, or another port."
+msgstr "Try another kind of encryption, or another port."
+
+msgid "The server does not offer STARTTLS. Try another encryption."
+msgstr "The server does not offer STARTTLS. Try another encryption."
+
+msgid "In a container, localhost is Tryggare itself. Write the machine's address on the network instead, for example 192.168.1.10."
+msgstr "In a container, localhost is Tryggare itself. Write the machine's address on the network instead, for example 192.168.1.10."
+
+msgid "The server may need to be told to accept mail from Tryggare's address."
+msgstr "The server may need to be told to accept mail from Tryggare's address."

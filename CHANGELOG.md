@@ -13,7 +13,7 @@ This project uses [Semantic Versioning](https://semver.org/) and is currently in
 - `rescrub_anonymized_families` command: reports, and with `--apply` clears, personal data that earlier versions left on already anonymised families.
 - Guardians get an email when their registration goes to staff review, and when it is cancelled, by staff or for lack of payment. Emails about a registration are written in the language it was made in.
 - Mailouts, under Anmälningar in the menu and on each event's page: mail a filtered group of an event's people, with saved filters, a preview, background sending and a result per recipient. Off until a mail provider is marked as allowing bulk mail. Every mailout has an unsubscribe link, which does not affect mail about the registration.
-- Mail providers, including Lettermint, are set up in Django admin. `EMAIL_*` in the environment creates the first one when there is none, and is not read after that. Passwords are stored encrypted with a key from `SECRET_KEY`. A deployment without a provider logs an error instead of refusing to start.
+- Mail providers, including Lettermint and a mail server on your own network (`docs/local-mail-server.md`), are set up in Django admin. `EMAIL_*` in the environment creates the first one when there is none, and is not read after that. Passwords are stored encrypted with a key from `SECRET_KEY`. A deployment without a provider logs an error instead of refusing to start.
 - The payment email and payment status page state the deadline, and guardians who have not paid get one reminder two days before it.
 
 ### Fixed

@@ -1,3 +1,6 @@
+import smtplib
+import ssl
+
 from django import forms
 from django.conf import settings
 from django.contrib import admin, messages
@@ -29,6 +32,33 @@ def _secret_help(sealed):
     return _("Stored, and never shown again. Leave empty to keep it.")
 
 
+def _advice(exc, provider):
+    """What to change after a failed test, where the error alone is obscure."""
+    if isinstance(exc, ssl.SSLCertVerificationError):
+        return _(
+            "The server's certificate is not trusted. If the server is your own, "
+            "you can turn off the certificate check."
+        )
+    if isinstance(exc, ssl.SSLError | smtplib.SMTPServerDisconnected):
+        return _("Try another kind of encryption, or another port.")
+    if isinstance(exc, smtplib.SMTPNotSupportedError) and "STARTTLS" in str(exc):
+        return _("The server does not offer STARTTLS. Try another encryption.")
+    if isinstance(exc, ConnectionRefusedError) and provider.server in (
+        "localhost",
+        "127.0.0.1",
+        "::1",
+    ):
+        return _(
+            "In a container, localhost is Tryggare itself. Write the machine's "
+            "address on the network instead, for example 192.168.1.10."
+        )
+    if isinstance(exc, smtplib.SMTPRecipientsRefused | smtplib.SMTPSenderRefused):
+        return _(
+            "The server may need to be told to accept mail from Tryggare's address."
+        )
+    return ""
+
+
 class MailProviderForm(forms.ModelForm):
     password = _secret_field(_("Password or API token"))
     webhook_secret = _secret_field(_("Webhook secret"))
@@ -49,7 +79,8 @@ class MailProviderForm(forms.ModelForm):
             "allows_bulk",
             "host",
             "port",
-            "use_tls",
+            "encryption",
+            "verify_certificate",
             "username",
             "bulk_route",
         ]
@@ -94,7 +125,13 @@ class MailProviderAdmin(admin.ModelAdmin):
             _("Mail server (SMTP)"),
             {
                 "classes": ["mail-kind-smtp"],
-                "fields": ["host", "port", "use_tls", "username"],
+                "fields": [
+                    "host",
+                    "port",
+                    "encryption",
+                    "verify_certificate",
+                    "username",
+                ],
             },
         ),
         (_("Login"), {"fields": ["password"]}),
@@ -161,9 +198,12 @@ class MailProviderAdmin(admin.ModelAdmin):
                 body=str(_("Mail through %(name)s works.") % {"name": provider.name}),
             )
         except Exception as exc:  # Whatever the server or the network says.
+            error = _("Saved, but the test was not sent: %(error)s") % {"error": exc}
+            if advice := _advice(exc, provider):
+                error = f"{error.rstrip('.')}. {advice}"
             self.message_user(
                 request,
-                _("Saved, but the test was not sent: %(error)s") % {"error": exc},
+                error,
                 messages.ERROR,
             )
             return
