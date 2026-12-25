@@ -212,6 +212,10 @@ REST_FRAMEWORK = {
         # Dedup + resend-cooldown on (event, contact_email) is the actual
         # abuse control, not this per-IP cap.
         "registration_submit": "30/hour",
+        # Loose for the same reason: an organizer asks a whole hall to sign up
+        # on one wifi. mailouts/signup.py limits the mails to each address.
+        "invitation_signup": "300/hour",
+        "invitation_page": "1200/hour",
         "registration_payment_status": "20/hour",
         # Live-typing validation while filling the form — looser than the
         # submit rate itself since one guardian may retype a code a few

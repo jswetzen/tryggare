@@ -20,8 +20,9 @@ from config.permissions import DjangoModelPermissionsWithView, model_permissions
 from events.models import Event
 from families.models import Attendee
 from notifications import bulk
+from registrations.swish import build_qr_data_url
 
-from . import audience, optout, sending
+from . import audience, invitations, optout, sending, signup
 from .models import Mailout, SavedFilter
 from .serializers import (
     AudienceRequestSerializer,
@@ -192,6 +193,13 @@ class MailoutViewSet(viewsets.ModelViewSet):
         # The record of who was told what stays.
         self._require_draft(instance)
         instance.delete()
+
+    @action(detail=False, methods=["get"], url_path="signup-page")
+    def signup_page(self, request):
+        """The link to share with people who want invitations, and its QR code."""
+        if not invitations.offered():
+            return Response({"url": None, "qr": None})
+        return Response({"url": signup.page(), "qr": build_qr_data_url(signup.page())})
 
     @action(detail=True, methods=["post"])
     def preview(self, request, pk=None):

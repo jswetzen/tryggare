@@ -127,9 +127,9 @@ six mailouts to 50 people. Starter is €10 a month for 10,000 mails. Brevo
 (France) is the alternative. Swedish deliverability is untested for both.
 
 Its [acceptable use policy](https://lettermint.co/acceptable-use) asks for
-explicit consent from recipients and proof of it. **Ask Lettermint whether
-required event information is allowed without separate consent** before
-depending on it.
+explicit consent from recipients and proof of it. Lettermint confirmed on
+2026-12-25 that practical information may go to everyone registered for the
+event without separate consent, as long as it promotes nothing.
 
 ### The lasting contact list
 
@@ -396,10 +396,14 @@ Safeguards, added after the product owner's talk with Lettermint about its
   one complaint is enough. A superuser starts them again. This relies on
   Lettermint's webhook: other mail servers don't report back.
 - There is a fill-in for the registration link.
+- **Anybody can also agree on `/invitations`**, without registering. A mailed link
+  confirms the address, and a button on the page saves the consent with its
+  wording, time and that it came from the website. Nothing is stored before that.
+  Coordinators find the link and a QR code under Utskick. Lettermint confirmed on
+  2026-12-25 that this is fine, and that event information needs no opt-in.
 
-Left for later: agreeing on the website without registering (needs a confirmation
-mail, and an answer from Lettermint), and telling superusers about a pause by
-mail. The consent wording still needs legal review.
+Left for later: telling superusers about a pause by mail, and bot protection on
+the public forms, which Lettermint recommends. The consent wording still needs legal review.
 
 Not built yet: requiring an email when staff add a family (open question 6).
 Lettermint has not been tried with a real account.

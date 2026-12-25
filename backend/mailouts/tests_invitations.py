@@ -309,3 +309,97 @@ class PauseTests(MailoutTestCase):
             handle({"event": "message.spam_complaint", "data": data})
         self.mail_provider.refresh_from_db()
         self.assertTrue(self.mail_provider.mailouts_paused)
+
+
+@BULK
+@override_settings(FRONTEND_BASE_URL="https://t.example", DATA_CONTROLLER_NAME="Kyrkan")
+class SignupPageTests(TestCase):
+    def setUp(self):
+        cache.clear()
+        self.client = APIClient(headers={"Accept-Language": "sv"})
+
+    def ask(self, email="anna@example.com", name="Anna"):
+        return self.client.post(
+            "/api/invitations/", {"name": name, "email": email}, format="json"
+        )
+
+    def token(self):
+        return re.search(r"https://t\.example/invitations#(\S+)", mail.outbox[-1].body)[
+            1
+        ]
+
+    def confirm(self, token):
+        return self.client.post(
+            "/api/invitations/confirm/", {"token": token}, format="json"
+        )
+
+    def test_the_record_says_when_how_and_to_what(self):
+        optout.opt_out("anna@example.com")
+        self.assertEqual(self.ask().status_code, 202)
+        self.assertFalse(InvitationConsent.objects.exists())
+        self.assertTrue(OptOut.objects.exists())
+        self.assertIn("Kyrkan", mail.outbox[0].body)
+        self.assertEqual(self.confirm(self.token()).status_code, 200)
+        kept = invitations.valid().get()
+        shown = self.client.get("/api/invitations/").data
+        self.assertEqual(kept.wording, f"{shown['label']}\n{shown['help']}")
+        self.assertIn("Kyrkan", kept.wording)
+        self.assertEqual(kept.source, InvitationConsent.Source.WEBSITE)
+        self.assertEqual((kept.email, kept.name), ("anna@example.com", "Anna"))
+        self.assertEqual((kept.event, kept.event_name), (None, ""))
+        self.assertGreater(kept.confirmed_at, kept.consented_at)
+
+    def test_a_link_that_is_old_or_not_ours_saves_nothing(self):
+        self.ask()
+        token = self.token()
+        self.assertEqual(self.confirm(token[:-2] + "xx").status_code, 410)
+        self.assertEqual(self.confirm("").status_code, 410)
+        with patch(
+            "django.core.signing.time.time",
+            return_value=timezone.now().timestamp() + 49 * 3600,
+        ):
+            self.assertEqual(self.confirm(token).status_code, 410)
+        self.assertFalse(InvitationConsent.objects.exists())
+
+    def test_an_address_gets_few_mails_and_the_answer_does_not_tell(self):
+        consent("anna@example.com")
+        answers = [self.ask() for _ in range(5)]
+        self.assertEqual(
+            {(a.status_code, str(a.data)) for a in answers}, {(202, "{'sent': True}")}
+        )
+        self.assertEqual(len(mail.outbox), 3)
+        self.assertEqual(self.ask("bo@example.com").status_code, 202)
+        self.assertEqual(len(mail.outbox), 4)
+
+    def test_says_so_when_the_mail_could_not_be_sent(self):
+        with (
+            patch("mailouts.signup.send_transactional_email", side_effect=OSError),
+            self.assertLogs("mailouts.signup", "ERROR"),
+        ):
+            self.assertEqual(self.ask().status_code, 503)
+
+    @override_settings(EMAIL_SEND_BUDGET_MAX=4)
+    def test_leaves_room_for_mail_about_registrations(self):
+        codes = [self.ask(f"p{i}@example.com").status_code for i in range(4)]
+        self.assertEqual(codes, [202, 202, 202, 503])
+
+    def test_closed_where_mailouts_cannot_be_sent(self):
+        self.mail_provider.allows_bulk = False
+        self.mail_provider.save()
+        self.assertEqual(self.client.get("/api/invitations/").status_code, 404)
+        self.assertEqual(self.ask().status_code, 404)
+        self.assertEqual(mail.outbox, [])
+
+    def test_needs_a_name_and_a_real_address(self):
+        self.assertEqual(self.ask(name="").status_code, 400)
+        self.assertEqual(self.ask(email="anna").status_code, 400)
+
+    def test_staff_get_the_link_and_a_qr_code(self):
+        url = "/api/mailouts/signup-page/"
+        self.assertEqual(self.client.get(url).status_code, 403)
+        self.client.force_authenticate(
+            AdminUser.objects.create_superuser("chef", password="x")
+        )
+        data = self.client.get(url).data
+        self.assertEqual(data["url"], "https://t.example/invitations")
+        self.assertTrue(data["qr"].startswith("data:image/png;base64,"))

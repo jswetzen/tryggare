@@ -3295,3 +3295,26 @@ msgstr "What they agreed to"
 
 msgid "You get this because you agreed to get invitations to future events. Here you can say no to more mailouts:"
 msgstr "You get this because you agreed to get invitations to future events. Here you can say no to more mailouts:"
+
+#, python-format
+msgid " from %(name)s"
+msgstr " from %(name)s"
+
+msgid "Confirm that you want invitations"
+msgstr "Confirm that you want invitations"
+
+msgid "How they agreed"
+msgstr "How they agreed"
+
+msgid "Registration for an event"
+msgstr "Registration for an event"
+
+msgid "Sign-up page on the website"
+msgstr "Sign-up page on the website"
+
+#, python-format
+msgid "Somebody, hopefully you, asked for invitations to future events to be sent to this address%(sender)s. Confirm by visiting the link below:\n%(url)s\n\nThe link works for 48 hours. If it was not you, you can ignore this email."
+msgstr "Somebody, hopefully you, asked for invitations to future events to be sent to this address%(sender)s. Confirm by visiting the link below:\n%(url)s\n\nThe link works for 48 hours. If it was not you, you can ignore this email."
+
+msgid "Your name and email address are kept for this. You can say no at any time with the link in every email."
+msgstr "Your name and email address are kept for this. You can say no at any time with the link in every email."

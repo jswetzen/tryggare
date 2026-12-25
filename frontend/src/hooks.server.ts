@@ -14,7 +14,7 @@ import { loginUrl } from '$lib/auth/returnTo';
 const API_BASE_URL = env.VITE_API_BASE_URL || 'http://localhost:8000';
 
 // Public paths that don't require authentication
-const PUBLIC_PATHS = ['/login', '/qr', '/privacy', '/register', '/unsubscribe', '/debug-cookies', '/__fallback'];
+const PUBLIC_PATHS = ['/login', '/qr', '/privacy', '/register', '/unsubscribe', '/invitations', '/debug-cookies', '/__fallback'];
 
 export const handle: Handle = async ({ event, resolve }) => {
   const path = event.url.pathname;

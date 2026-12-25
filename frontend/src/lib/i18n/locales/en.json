@@ -1350,6 +1350,15 @@
       "informationClosed": "The event was more than 30 days ago. Only invitations can be sent now.",
       "invitation": "Invitation",
       "invitationHint": "Goes only to those who have agreed to invitations. The next event, fundraising and advertising belong here."
+    },
+    "signupPage": {
+      "title": "Let more people get invitations",
+      "text": "Share the link or show the QR code. Those who sign up confirm their address first, and are then included when you send an invitation.",
+      "link": "Link to share",
+      "copy": "Copy link",
+      "copied": "✓ Copied",
+      "qr": "QR code for the sign-up page",
+      "open": "Open the page"
     }
   },
   "unsubscribe": {
@@ -1365,5 +1374,30 @@
     "error": "That didn't work. Try again.",
     "retry": "Try again",
     "loading": "Loading..."
+  },
+  "invitations": {
+    "pageTitle": "Invitations to future events",
+    "title": "Would you like to hear about future events?",
+    "name": "First name",
+    "email": "Email address",
+    "submit": "Yes, email me invitations",
+    "checkTitle": "Check your email",
+    "checkText": "We are sending a link to {email}. Open it to confirm that the address is yours. No invitations are sent until you do.",
+    "checkHint": "Nothing there? Look in the spam folder.",
+    "again": "Use another address",
+    "confirmTitle": "One step left",
+    "confirm": "Yes, I want this",
+    "doneTitle": "✓ You will get invitations",
+    "doneText": "You will hear from us when there is a new event. You can close this page.",
+    "expired": "The link has expired or is incomplete. Ask for a new one.",
+    "askAgain": "Get a new link",
+    "closed": "It is not possible to sign up for invitations here right now.",
+    "needName": "Enter your first name.",
+    "needEmail": "Enter an email address, for example name@example.com.",
+    "tooMany": "Many people are signing up right now. Try again in a while.",
+    "error": "It did not work. Try again.",
+    "retry": "Try again",
+    "loading": "Loading...",
+    "privacy": "Privacy policy"
   }
 }

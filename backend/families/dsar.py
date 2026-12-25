@@ -202,6 +202,7 @@ def _export_invitation_consents(family) -> list[dict]:
         {
             "email": c.email,
             "name": c.name,
+            "source": c.source,
             "agreed_at": c.event_name,
             "wording": c.wording,
             "consented_at": _iso(c.consented_at),
@@ -398,7 +399,14 @@ def family_export_to_csv(export: dict) -> str:
         writer.writerow([mailout[column] for column in mailout_columns])
 
     writer.writerow([])
-    consent_columns = ("email", "name", "agreed_at", "consented_at", "confirmed_at")
+    consent_columns = (
+        "email",
+        "name",
+        "source",
+        "agreed_at",
+        "consented_at",
+        "confirmed_at",
+    )
     writer.writerow(["invitation_consent_" + column for column in consent_columns])
     for consent in export.get("invitation_consents", []):
         writer.writerow([consent[column] for column in consent_columns])

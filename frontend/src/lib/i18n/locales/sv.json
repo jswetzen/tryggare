@@ -1350,6 +1350,15 @@
       "informationClosed": "Det är mer än 30 dagar sedan evenemanget. Nu går det bara att skicka inbjudningar.",
       "invitation": "Inbjudan",
       "invitationHint": "Går bara till dem som har sagt ja till inbjudningar. Nästa evenemang, insamlingar och reklam hör hit."
+    },
+    "signupPage": {
+      "title": "Låt fler få inbjudningar",
+      "text": "Dela länken eller visa QR-koden. De som anmäler sig bekräftar sin adress först, och är sedan med när ni skickar en inbjudan.",
+      "link": "Länk att dela",
+      "copy": "Kopiera länk",
+      "copied": "✓ Kopierad",
+      "qr": "QR-kod till anmälningssidan",
+      "open": "Öppna sidan"
     }
   },
   "unsubscribe": {
@@ -1365,5 +1374,30 @@
     "error": "Det gick inte. Försök igen.",
     "retry": "Försök igen",
     "loading": "Laddar..."
+  },
+  "invitations": {
+    "pageTitle": "Inbjudningar till kommande evenemang",
+    "title": "Vill du få veta när det är dags igen?",
+    "name": "Förnamn",
+    "email": "Mailadress",
+    "submit": "Ja, maila mig inbjudningar",
+    "checkTitle": "Kolla din mail",
+    "checkText": "Vi skickar en länk till {email}. Öppna den för att bekräfta att adressen är din. Innan dess får du inga inbjudningar.",
+    "checkHint": "Har det inte kommit? Titta i skräpposten.",
+    "again": "Använd en annan adress",
+    "confirmTitle": "Ett steg kvar",
+    "confirm": "Ja, det vill jag",
+    "doneTitle": "✓ Du får inbjudningar",
+    "doneText": "Vi hör av oss när det är dags för ett nytt evenemang. Du kan stänga sidan.",
+    "expired": "Länken har gått ut eller är inte hel. Be om en ny.",
+    "askAgain": "Få en ny länk",
+    "closed": "Det går inte att anmäla sig till inbjudningar här just nu.",
+    "needName": "Fyll i ditt förnamn.",
+    "needEmail": "Fyll i en mailadress, till exempel namn@example.com.",
+    "tooMany": "Många anmäler sig just nu. Försök igen om en stund.",
+    "error": "Det gick inte. Försök igen.",
+    "retry": "Försök igen",
+    "loading": "Laddar...",
+    "privacy": "Integritetspolicy"
   }
 }

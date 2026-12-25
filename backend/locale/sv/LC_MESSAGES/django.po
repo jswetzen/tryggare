@@ -3319,3 +3319,26 @@ msgstr "Vad de sa ja till"
 
 msgid "You get this because you agreed to get invitations to future events. Here you can say no to more mailouts:"
 msgstr "Du får det här för att du har sagt ja till inbjudningar till kommande evenemang. Här kan du säga nej till fler utskick:"
+
+#, python-format
+msgid " from %(name)s"
+msgstr " från %(name)s"
+
+msgid "Confirm that you want invitations"
+msgstr "Bekräfta att du vill ha inbjudningar"
+
+msgid "How they agreed"
+msgstr "Hur de sa ja"
+
+msgid "Registration for an event"
+msgstr "Anmälan till ett evenemang"
+
+msgid "Sign-up page on the website"
+msgstr "Anmälningssidan för inbjudningar"
+
+#, python-format
+msgid "Somebody, hopefully you, asked for invitations to future events to be sent to this address%(sender)s. Confirm by visiting the link below:\n%(url)s\n\nThe link works for 48 hours. If it was not you, you can ignore this email."
+msgstr "Någon, förhoppningsvis du, har bett om att få inbjudningar till kommande evenemang%(sender)s till den här adressen. Bekräfta genom att gå till länken nedan:\n%(url)s\n\nLänken gäller i 48 timmar. Var det inte du kan du bortse från det här mailet."
+
+msgid "Your name and email address are kept for this. You can say no at any time with the link in every email."
+msgstr "Ditt namn och din mailadress sparas för det här. Du kan säga nej när som helst med länken i varje mail."

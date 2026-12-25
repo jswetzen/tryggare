@@ -1,5 +1,5 @@
-"""Consent to be invited to future events: asked at registration, kept apart
-from the family so that it outlives the event's data, and the only thing an
+"""Consent to be invited to future events: asked at registration and on the
+sign-up page (signup.py), kept apart from the family so that it outlives the event's data, and the only thing an
 invitation can be sent on.
 
 The question is worded here, not in the frontend, so that what is stored as
@@ -34,7 +34,7 @@ def offered() -> bool:
     return bool(provider and provider.allows_bulk and not provider.forbids_bulk)
 
 
-def question(language: str) -> dict:
+def question(language: str, *, website: bool = False) -> dict:
     with translation.override(language):
         sender = settings.DATA_CONTROLLER_NAME
         return {
@@ -43,14 +43,19 @@ def question(language: str) -> dict:
             if sender
             else _("Email me invitations to the organizer's future events"),
             "help": _(
+                "Your name and email address are kept for this. You can say no at "
+                "any time with the link in every email."
+            )
+            if website
+            else _(
                 "Optional. Your name and email address are then kept after this "
                 "event too. You can say no at any time with the link in every email."
             ),
         }
 
 
-def wording(language: str) -> str:
-    asked = question(language)
+def wording(language: str, *, website: bool = False) -> str:
+    asked = question(language, website=website)
     return f"{asked['label']}\n{asked['help']}"
 
 
@@ -59,20 +64,24 @@ def record(registration) -> None:
     if not registration.invitation_wording:
         return
     parent = registration.family.parents.order_by("pk").first()
-    address_hash = optout.hash_address(registration.contact_email)
+    save(
+        registration.contact_email,
+        source=InvitationConsent.Source.REGISTRATION,
+        name=(parent.first_name if parent else "")
+        or registration.family.last_name
+        or "",
+        event=registration.event,
+        event_name=registration.event.name,
+        wording=registration.invitation_wording,
+        consented_at=registration.submitted_at,
+        confirmed_at=registration.verified_at,
+    )
+
+
+def save(email: str, **proof) -> None:
+    address_hash = optout.hash_address(email)
     InvitationConsent.objects.update_or_create(
-        address_hash=address_hash,
-        defaults={
-            "email": registration.contact_email,
-            "name": (parent.first_name if parent else "")
-            or registration.family.last_name
-            or "",
-            "event": registration.event,
-            "event_name": registration.event.name,
-            "wording": registration.invitation_wording,
-            "consented_at": registration.submitted_at,
-            "confirmed_at": registration.verified_at,
-        },
+        address_hash=address_hash, defaults={"email": email, **proof}
     )
     # The newer answer counts.
     optout.set_opted_out(address_hash, False)

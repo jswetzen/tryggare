@@ -102,6 +102,9 @@ export const mailoutApi = {
     apiClient.patch(`/mailout-filters/${id}/`, change),
   deleteFilter: (id: string): Promise<void> => apiClient.delete(`/mailout-filters/${id}/`),
 
+  /** Where anybody can agree to invitations. Null where mailouts are not allowed. */
+  signupPage: (): Promise<{ url: string | null; qr: string | null }> => apiClient.get('/mailouts/signup-page/'),
+
   list: (eventId: string): Promise<Mailout[]> => apiClient.get(`/mailouts/?event=${eventId}`),
   get: (id: string): Promise<Mailout> => apiClient.get(`/mailouts/${id}/`),
   create: (draft: Draft): Promise<Mailout> => apiClient.post('/mailouts/', draft),

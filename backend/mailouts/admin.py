@@ -7,11 +7,12 @@ from .models import InvitationConsent
 class InvitationConsentAdmin(admin.ModelAdmin):
     """Proof, so it cannot be added or changed by hand. It can be deleted."""
 
-    list_display = ["email", "name", "event_name", "consented_at"]
+    list_display = ["email", "name", "source", "event_name", "consented_at"]
     search_fields = ["email", "name"]
     fields = [
         "email",
         "name",
+        "source",
         "event_name",
         "wording",
         "consented_at",

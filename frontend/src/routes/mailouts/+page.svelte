@@ -8,6 +8,7 @@
   import type { Event as AppEvent } from '$lib/api/types';
   import { PERMISSION, hasPermission } from '$lib/auth/permissions';
   import { Alert, Button, EmptyState, PageHeader, Select } from '$lib/components/ui';
+  import SignupPageLink from '$lib/mailouts/SignupPageLink.svelte';
   import { formatDay, mailoutApi, titleOf, type Mailout } from '$lib/mailouts/mailouts';
   import { fillInWords } from '$lib/mailouts/words';
   import { defaultEvent } from '$lib/roster/roster';
@@ -176,4 +177,6 @@
       </ul>
     </section>
   {/if}
+
+  <SignupPageLink />
 </div>

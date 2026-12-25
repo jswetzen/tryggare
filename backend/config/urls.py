@@ -41,6 +41,8 @@ from assistant.views import (
 from mailouts.public_views import (
     UnsubscribePage,
     UnsubscribeView,
+    InvitationSignupView,
+    InvitationConfirmView,
     lettermint_webhook,
 )
 from mailouts.views import AudienceView, MailoutViewSet, SavedFilterViewSet
@@ -269,6 +271,12 @@ urlpatterns = [
     path("print-job/<uuid:job_uuid>/label/", label_page_view, name="print-job-label"),
     path("api/unsubscribe/<str:token>/", UnsubscribeView.as_view(), name="unsubscribe"),
     path("unsubscribe/<str:token>", UnsubscribePage.as_view(), name="unsubscribe-page"),
+    path("api/invitations/", InvitationSignupView.as_view(), name="invitation-signup"),
+    path(
+        "api/invitations/confirm/",
+        InvitationConfirmView.as_view(),
+        name="invitation-confirm",
+    ),
     path("api/webhooks/lettermint/", lettermint_webhook, name="lettermint-webhook"),
     # Serve frontend SPA - catch-all for client-side routing (must be last)
     # Exclude admin/, api/, and SvelteKit's __data.json endpoints from catch-all

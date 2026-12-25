@@ -186,7 +186,17 @@ class InvitationConsent(models.Model):
     Kept apart from the family and the registration, which are anonymised.
     """
 
+    class Source(models.TextChoices):
+        REGISTRATION = "registration", _("Registration for an event")
+        WEBSITE = "website", _("Sign-up page on the website")
+
     address_hash = models.CharField(max_length=43, unique=True, editable=False)
+    source = models.CharField(
+        max_length=20,
+        choices=Source.choices,
+        default=Source.REGISTRATION,
+        verbose_name=_("How they agreed"),
+    )
     email = models.EmailField(verbose_name=_("Email"))
     name = models.CharField(max_length=255, blank=True, verbose_name=_("Name"))
     event = models.ForeignKey(
@@ -196,7 +206,9 @@ class InvitationConsent(models.Model):
         related_name="+",
         verbose_name=_("Event"),
     )
-    event_name = models.CharField(max_length=255, verbose_name=_("Agreed at"))
+    event_name = models.CharField(
+        max_length=255, blank=True, verbose_name=_("Agreed at")
+    )
     wording = models.TextField(verbose_name=_("What they agreed to"))
     consented_at = models.DateTimeField(verbose_name=_("Agreed on"))
     confirmed_at = models.DateTimeField(verbose_name=_("Address confirmed on"))
