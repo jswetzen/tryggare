@@ -107,11 +107,11 @@ is as of the last full review (2026-07-04); it will have moved on.
 
 ## Missing documents (G1–G6)
 
-1. **Art. 30 records of processing** — missing entirely, and mandatory (the
-   Art. 30(5) small-enterprise exemption does not apply: processing is
-   regular, not occasional, and includes Art. 9 data). Needs both a
-   controller-facing template (for congregations) and the operator's own
-   processor-side version.
+1. **Art. 30 records of processing** — template added 2026-12-25:
+   `docs/legal/RECORD_OF_PROCESSING_TEMPLATE.md`, Part A for controllers and
+   Part B for a hosted operator. Its note on the small-organisation exemption
+   describes a rule that is changing (Omnibus IV, adopted December 2026):
+   re-check whether it has taken effect.
 2. **Consent form/wording for guardians** — the exact text shown at
    registration, EN + SV, versioned (the version string is what a consent
    record points at — check `HEALTH_CONSENT_NOTICE_VERSION` /

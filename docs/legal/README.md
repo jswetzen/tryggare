@@ -12,8 +12,9 @@ reviewed by someone qualified before relying on it.
 | [`TERMS_OF_SERVICE_TEMPLATE.md`](TERMS_OF_SERVICE_TEMPLATE.md) | Terms for staff/operators using the system. |
 | [`LEGITIMATE_INTEREST_ASSESSMENT_TEMPLATE.md`](LEGITIMATE_INTEREST_ASSESSMENT_TEMPLATE.md) | LIA documenting your lawful basis. |
 | [`DPIA_TEMPLATE.md`](DPIA_TEMPLATE.md) | Data Protection Impact Assessment — required for this kind of processing under Art. 35. |
-| [`DPA_NOTE.md`](DPA_NOTE.md) | Processor/sub-processor notes for hosted use and the import integrations. |
+| [`DPA_NOTE.md`](DPA_NOTE.md) | Processor/sub-processor notes for hosted use, import integrations and email providers. |
 | [`DPA_TEMPLATE.md`](DPA_TEMPLATE.md) | Signable Art. 28 DPA draft for the hosted/SaaS scenario. |
+| [`RECORD_OF_PROCESSING_TEMPLATE.md`](RECORD_OF_PROCESSING_TEMPLATE.md) | Art. 30 record of processing: one part for the organisation, one for a hosted operator. |
 | [`TECHNICAL_ANNEX.md`](TECHNICAL_ANNEX.md) | Confidential infra/security detail backing DPA §6 and DPIA §4/§6 (hosted/SaaS scenario). |
 | [`BREACH_NOTIFICATION_PROCESS.md`](BREACH_NOTIFICATION_PROCESS.md) | What to do if data is breached. |
 | [`ONBOARDING_CHECKLIST_TEMPLATE.md`](ONBOARDING_CHECKLIST_TEMPLATE.md) | Step-by-step checklist tying all of the above together before go-live. |

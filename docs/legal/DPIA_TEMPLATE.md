@@ -129,7 +129,7 @@ See `docs/architecture.md` for the full system diagram.
 | `GET /api/qr/{code}/` | **None (`AllowAny`)** | Birthdate, guardian name/phone (no email — see §2), always; allergies/notes text only for authenticated staff — an anonymous caller gets only a `has_safety_info` boolean, not the text |
 | `POST /api/qr/{code}/reveal-safety-info/` | **None (`AllowAny`)**, throttled tighter than page load (20/hour/IP, see §5) | Allergies, notes text — reachable by anonymous callers only via an explicit "show safety info" action; each call individually logged as `qr_safety_info_revealed`, distinct from the `qr_viewed` event logged on every page load |
 | DSAR export/erasure | Staff login | Full record, on request |
-| Outbound transactional email (if configured) | N/A — outbound, not an access point | Guardian name, email address, message content sent to the email sub-processor — see `DPA_NOTE.md` §2 and `DPA_TEMPLATE.md` §5 |
+| Outbound email: registration mail and mailouts (if configured) | N/A — outbound, not an access point | Guardian name, email address, message content sent to the email provider — see `DPA_NOTE.md` §4 and `DPA_TEMPLATE.md` §5 |
 
 **Why the QR endpoint is unauthenticated (by design, not oversight):** it must
 be usable by whoever is physically handed the label at pickup, without a staff
@@ -191,6 +191,7 @@ for calling this risk closed rather than merely mitigated.
 | R7 | Guardian email over-collected relative to need on the QR surface | Low | Low | Resolved — email dropped from this endpoint, see §2 |
 | R8 | Health data with unconfirmed Art. 9 basis (`needs_reconfirmation`) is displayed identically to consented data | Medium | Medium | Deliberate safety trade-off, see §4 "Quarantine display policy"; mitigated further once the staff reconfirmation banner exists. Applies to both the authenticated staff view and the anonymous reveal endpoint |
 | R9 | Anonymous QR viewer accesses a child's allergy/emergency-medical text | Low | Medium | Reduced from the previous design: an anonymous page load no longer includes the text at all, only a `has_safety_info` boolean; the text is only served via a separate, more tightly throttled (20/hour/IP) endpoint requiring an explicit "show safety info" click, individually audit-logged as `qr_safety_info_revealed` |
+| R10 | Email exposes personal data: staff write health details in a mailout, it goes to the wrong group, or the email provider is breached {{delete if you send no email}} | {{Low–Medium}} | {{Medium}} | Sent email cannot be recalled, and copies stay with the provider for a time (see `DPA_NOTE.md` §4). Registration mail contains no health data by design; for mailouts this depends on staff |
 
 ---
 
@@ -226,6 +227,8 @@ for calling this risk closed rather than merely mitigated.
       runs automatically via an in-app scheduler (daily, 03:00), no
       operator-configured cron needed.
 - [ ] Document backup encryption and access controls (R6).
+- [ ] If email is used: DPA with the email provider in place, and staff told
+      never to write health details in a mailout (R10).
 - [ ] Legal sign-off on the Art. 9 condition relied upon (§2).
 - [ ] Legal sign-off on the updated child health-consent notice wording
       (`checkin.healthConsentNotice`) describing the anonymous-reveal

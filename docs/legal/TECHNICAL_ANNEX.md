@@ -99,3 +99,6 @@ send this annex until the hosting model in this section matches reality.}}
   purely on residential/office premises, DNS provider, certificate
   authority (Let's Encrypt, informational only). Cross-check against
   DPA_TEMPLATE.md §5 so the two documents agree.}}
+- {{Email provider, if any: name, whether it carries registration mail,
+  mailouts or both, that the connection uses TLS, and that open and click
+  tracking is off.}}

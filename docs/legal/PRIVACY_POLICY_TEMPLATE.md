@@ -18,6 +18,9 @@ To safely manage children at our event we collect:
   allergy/medical information (e.g. for catered events).
 - **Check-in records:** when a child was checked in and out, by which staff
   member, and who collected them.
+- **Email we send you:** {{delete if you send no email}} what we sent, to which
+  address, whether it was delivered and whether you have unsubscribed from
+  mailouts.
 
 Allergy and medical-notes information — for children and for adults alike —
 is **special-category (health) data** under Article 9 GDPR. We only collect
@@ -32,22 +35,58 @@ never affect anyone's ability to attend.
 | Collecting and storing allergy/medical information | **Explicit consent — Art. 9(2)(a)**. Optional; declining does not affect attendance. |
 | Using allergy/medical information to respond in an actual emergency | Vital interests — Art. 6(1)(d), Art. 9(2)(c) |
 | Recording attendance at our activities | Legitimate interests — Art. 6(1)(f); where attendance itself reveals religious affiliation, Art. 9(2)(d) (processing by a religious non-profit about its own members/regular contacts, not disclosed outside the organisation) |
+| Emailing you about your own registration (confirmation, payment, changes) {{delete if not used}} | Legitimate interests (handling the registration you made) — Art. 6(1)(f) |
+| Mailouts with practical information about an event you are registered for or have a ticket to {{delete if not used}} | Legitimate interests (informing participants) — Art. 6(1)(f). You can unsubscribe at any time. |
+| Remembering that you unsubscribed {{delete if mailouts are not used}} | Legitimate interests (respecting your choice) — Art. 6(1)(f) |
 | Audit trail of staff actions | Legitimate interests (accountability/safeguarding) — Art. 6(1)(f) |
 
 See our Legitimate Interest Assessment for the balancing test.
+
+<!-- Mailouts here means information about an event the person is taking part
+     in. Advertising, such as an invitation to next year's event, normally
+     needs prior consent under Swedish marketing law. Do not cover it with the
+     rows above. Delete this comment before publishing. -->
+
+## Email from us
+
+{{Delete this section if you send no mailouts.}}
+
+If you are registered for one of our events or have a ticket to it, we may
+email you practical information about it. Every such email has an unsubscribe
+link. Unsubscribing covers mailouts from all our events. You will still get
+email about your own registration, such as confirmation and payment. We never
+put allergy or medical information in email.
 
 ## Who can see it
 
 Only authorised staff with a system login. The child information page reached by
 scanning a label is only available **while a child is actively checked in**, and
-uses an unguessable code. We do not sell or share this data.{{ We use the
-following processors/integrations: SEE DPA NOTE.}}
+uses an unguessable code. We do not sell this data or share it with anyone for
+their own purposes.
+
+These companies process data on our behalf and only on our instructions:
+
+{{Delete the rows that don't apply, or replace the table with "We use no
+outside companies to process this data." See the DPA note.}}
+
+| Company | What for | What data | Where |
+|---|---|---|---|
+| {{OPERATOR_NAME, if someone else hosts Tryggare for you}} | Running the system | All data described above | {{COUNTRY}} |
+| {{EMAIL_PROVIDER, e.g. Lettermint B.V.}} | Sending email | Name, email address, the content of the email and delivery information | {{COUNTRY, e.g. the Netherlands and Germany}} |
+
+{{We do not transfer the data outside the EU/EEA.}}
 
 ## How long we keep it
 
 Records that have been inactive for **{{RETENTION_DAYS}} days** (no participation)
 are automatically anonymised. Anonymised operational and audit records may be
 retained longer for safeguarding and statistical purposes.
+
+{{Delete if you send no email:}} Our email provider keeps sent email for
+{{EMAIL_RETENTION, e.g. 28 days, delivery information for up to 90 days, and
+backups for up to 14 days more}}. If you unsubscribe from mailouts, we keep a
+scrambled version (a hash) of your address, also after your other data is
+erased, so that we don't email you again by mistake.
 
 ## Your rights
 
@@ -56,7 +95,8 @@ You can ask us to:
 - access the data we hold about you or your child (we can provide an export);
 - correct inaccurate data;
 - erase the data ("right to be forgotten");
-- object to or restrict our processing;
+- object to or restrict our processing — for mailouts, use the unsubscribe link
+  or contact us;
 - withdraw consent for the health-data processing above at any time — this
   does not affect the lawfulness of processing before withdrawal, and does
   not affect your child's ability to attend.

@@ -49,6 +49,11 @@ comprising:
   Controller staff and, via the printed-label QR flow, to whoever collects a
   checked-in child
 - Data-subject-rights support (export, erasure) on the Controller's instruction
+- Email to guardians about their own registration (verification, confirmation,
+  payment, cancellation) {{delete if the service sends no email}}
+- Mailouts with event information, written and sent by the Controller's staff
+  to people registered for or holding a ticket to an event, including handling
+  of unsubscribes {{delete if mailouts are not used}}
 - Automated retention/anonymisation per §9
 
 2.3 **Duration:** from signature until terminated with {{NOTICE_PERIOD, e.g.
@@ -75,11 +80,17 @@ system access.
   reference code for manual Swish/Bankgiro verification — no card data,
   bank credentials, or third-party payment API is involved (see
   `docs/roadmap/payment_processing.md`)
+- Email {{delete if the service sends no email}}: recipient name and address,
+  subject and content, delivery status and, for mailouts, whether the address
+  has unsubscribed (stored as a hash)
 
 3.3 Allergy and medical-note fields are **special category data (health
 data)** under GDPR Art. 9. The Processor acknowledges the heightened duty of
 care this requires. See "Open questions" item 5 below for the specific
 Art. 9 condition relied on.
+
+3.4 Allergy and medical-note data shall not be included in email. The
+Controller ensures that its staff do not write such data in mailouts.
 
 ---
 
@@ -111,30 +122,40 @@ instruction from the Controller would infringe applicable data protection law.
 
 ## 5. Sub-processors
 
-5.1 As of {{DATE}}, the Tryggare service runs on infrastructure operated
-directly by the Processor (self-hosted) with **no third-party sub-processor**
-handling personal data. If this changes (e.g. a transactional email provider,
-managed hosting), the table below is updated and the Controller notified per
-§5.2 before the change takes effect.
+5.1 The Controller gives the Processor general written authorisation to
+engage sub-processors, subject to this section. As of {{DATE}}, the Processor
+engages the sub-processors in the table below and no others. All other
+processing takes place on infrastructure operated directly by the Processor.
 
 | Sub-processor | Purpose | Data categories | Location |
 |---|---|---|---|
-| {{none as of DATE — update when applicable}} | | | |
+| {{"None", or one row per sub-processor: email provider, hosting provider}} | | | |
 
-<!-- Example row, once a sub-processor is actually added (e.g. a
-     transactional email provider) — delete this comment and fill in real
-     values, don't leave it as a live row:
-| {{Provider name}} | Transactional email delivery | Guardian name, email address, message content | {{Country}} |
+<!-- Any third party that carries the service's email is a sub-processor,
+     whether it is Lettermint or the company behind an SMTP server. Only a
+     mail server the Processor runs itself is not. Example row for
+     Lettermint, checked 2026-12-25 against https://lettermint.co/dpa and
+     https://lettermint.co/subprocessors. Check again before signing, then
+     delete this comment:
+| Lettermint B.V., Zwolle, the Netherlands | Delivery of email about registrations {{and mailouts}} | Recipient name and email address, message content, delivery and engagement events | EU. Its own sub-processors for email: UpCloud (Netherlands, hosting), OVH Cloud (Germany, encrypted backups), Postmastery (Netherlands, delivery monitoring) |
 -->
-
 
 5.2 The Processor shall give the Controller at least {{30}} days' written
 notice of any new or replacement sub-processor, during which the Controller
 may object. If the parties cannot resolve an objection, the Controller may
-terminate this Agreement without penalty.
+terminate this Agreement without penalty. When a sub-processor announces a
+change among its own sub-processors, the Processor shall pass the notice on
+without undue delay, and the Controller may object until the sub-processor's
+own objection period ends.
 
-5.3 The Processor remains fully liable to the Controller for any
-sub-processor's processing of personal data.
+5.3 The Processor shall bind each sub-processor by a written contract with the
+same data protection obligations as in this Agreement (GDPR Art. 28(4)), and
+remains fully liable to the Controller for any sub-processor's processing of
+personal data.
+
+5.4 Personal data is processed within the EU/EEA. A transfer to a third
+country requires the Controller's documented instruction and a valid transfer
+mechanism under GDPR Chapter V.
 
 ---
 
@@ -212,6 +233,8 @@ and remediating the breach.
 | Audit logs | `AUDIT_LOG_RETENTION_DAYS` ({{value}}, default 1095 days) | Pruned automatically by the daily scheduled run (`--include-audit-logs` is always passed); the flag exists for manual/ad-hoc invocations of the command |
 | Import runs | `IMPORT_RUN_RETENTION_DAYS` ({{value}}, defaults to `DATA_RETENTION_DAYS`) | The same daily run removes the source file and names, and keeps the counts |
 | Families with an upcoming event | Never auto-anonymised while they hold a ticket or a live registration for an event that has not ended | Checked per family by the same daily run |
+| Mailouts {{delete if not used}} | Recipient names and addresses follow the family record. Unsubscribed addresses are kept as hashes until the person allows mailouts again, so that an erased family is not mailed by mistake | Same daily run, and erasure on request |
+| Email held by the sub-processor in §5.1 {{delete if none}} | {{e.g. for Lettermint: content and recipient address 28 days, delivery and engagement events up to 90 days, backups up to 14 days after deletion}} | Deleted by the sub-processor. Export and erasure in Tryggare do not reach these copies |
 | Checked-in children | Never auto-anonymised while actively checked in | Safeguarding — always resolvable during an event |
 | Backups | {{CONFIRM: state the actual maximum age a backup can reach under your rotation — daily/weekly/monthly tiers compound to a longer ceiling than any single number suggests; compute and state it explicitly}} | {{CONFIRM: rotation/pruning mechanism, e.g. keep-daily/weekly/monthly tiers plus the garbage-collection step that actually reclaims space}} |
 
@@ -238,6 +261,10 @@ in §9's retention table and in TECHNICAL_ANNEX.md §2, so this clause and the
 technical annex can't drift apart. On termination, no new backups should be
 taken for that Controller, and existing ones should simply age out via the
 standard rotation rather than requiring a manual early purge.}}
+
+10.1b Copies of sent email held by a sub-processor are deleted within the
+periods stated in §9, which may end after the §10.1 window.
+{{Delete if there is no email sub-processor.}}
 
 10.2 This obligation does not apply to data the Processor is required to
 retain by law or order of a public authority.
@@ -301,8 +328,11 @@ Date: _________________________ Signature: _________________________
 2. **Notice periods and audit cadence (§5.2, §10.1, §11.2):** confirm the
    placeholder day counts are reasonable for your jurisdiction and risk
    appetite.
-3. **Sub-processor table (§5.1):** keep current — this is the first thing
-   IMY asks for in an audit.
+3. **Sub-processors (§5):** keep the table current, and tell existing
+   Controllers {{30}} days before an email provider is first used, not after.
+   A sub-processor may give you only 30 days' notice of its own changes
+   (Lettermint does), so you cannot promise Controllers a full 30 days for
+   those. That is why §5.2 treats them separately.
 4. **Retention values (§9):** confirm `DATA_RETENTION_DAYS` /
    `AUDIT_LOG_RETENTION_DAYS` reflect a documented decision, not just the
    code defaults. Resolve §9's backup row and §10.1a together: if backups
@@ -313,5 +343,9 @@ Date: _________________________ Signature: _________________________
    recorded per child (see DPIA §2 and the LIA); vital interests
    (Art. 9(2)(c)) covers only *using* the data in an actual emergency, not
    collecting it. The attendance/religious-affiliation dimension rests on
-   Art. 9(2)(d). Confirm this reasoning holds for your specific deployment
-   and jurisdiction before relying on it.
+   Art. 9(2)(d), which does not allow disclosure outside the organisation
+   without consent. An email about a church event can reveal the same thing to
+   the email provider. The reasoning here is that a processor bound by Art. 28
+   is not an outside party (Art. 4(10)); have counsel confirm it. Confirm
+   that all of this holds for your specific deployment and jurisdiction
+   before relying on it.
