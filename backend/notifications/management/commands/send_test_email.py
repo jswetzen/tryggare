@@ -19,10 +19,9 @@ class Command(BaseCommand):
         if isinstance(provider, (NullProvider, DisabledProvider)):
             self.stdout.write(
                 self.style.WARNING(
-                    "No email provider is configured (EMAIL_HOST unset or "
-                    f"DEMO_MODE=true) — this would be a no-op, not a real "
-                    f"send to {to}. Set EMAIL_HOST/EMAIL_HOST_USER/"
-                    "EMAIL_HOST_PASSWORD to test real sending."
+                    "No mail provider is used for registration mail, or "
+                    f"DEMO_MODE=true: nothing was sent to {to}. Add one in "
+                    "Django admin under Mail providers."
                 )
             )
             return

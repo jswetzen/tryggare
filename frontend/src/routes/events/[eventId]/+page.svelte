@@ -260,6 +260,9 @@
         {#if hasPermission(data.user, PERMISSION.viewRoster)}
           <Button variant="ghost" href="/roster?event={event.id}">{$t('nav.item.roster')}</Button>
         {/if}
+        {#if hasPermission(data.user, PERMISSION.viewMailouts)}
+          <Button variant="ghost" href="/mailouts?event={event.id}">{$t('nav.item.mailouts')}</Button>
+        {/if}
         {#if canCopy && !copying}
           <Button variant="ghost" onclick={startCopy}>{$t('events.copy.button')}</Button>
         {/if}

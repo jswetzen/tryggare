@@ -27,7 +27,7 @@ export interface AuthCheckResponse {
 
 export async function load({ url }) {
   // Skip auth check entirely on login page, the privacy notice, the public
-  // self-serve registration form/verify pages, or if not in browser — all
+  // self-serve registration form/verify pages, the unsubscribe and invitation sign-up pages, or if not in browser — all
   // are publicly accessible without logging in. QR pages are also publicly
   // accessible but are handled separately below: they still attempt an auth
   // check (without redirecting) so logged-in staff see the fuller view.
@@ -35,7 +35,9 @@ export async function load({ url }) {
     !browser ||
     url.pathname === '/login' ||
     url.pathname === '/privacy' ||
-    url.pathname.startsWith('/register/')
+    url.pathname === '/invitations' ||
+    url.pathname.startsWith('/register/') ||
+    url.pathname.startsWith('/unsubscribe/')
   ) {
     return { user: null };
   }

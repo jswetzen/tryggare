@@ -123,6 +123,8 @@ class RegistrationSubmitSerializer(serializers.Serializer):
     promo_code = serializers.CharField(
         max_length=50, required=False, allow_blank=True, default=""
     )
+    # Optional, unticked: agrees to invitations to future events.
+    wants_invitations = serializers.BooleanField(required=False, default=False)
     # Honeypot: hidden on the real form via CSS; real guardians never fill
     # this in, bots filling every field typically do.
     website = serializers.CharField(

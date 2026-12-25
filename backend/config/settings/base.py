@@ -44,6 +44,7 @@ INSTALLED_APPS = [
     "demo",
     "notifications",
     "registrations",
+    "mailouts",
     "assistant",
     "feature_requests",
 ]
@@ -211,6 +212,10 @@ REST_FRAMEWORK = {
         # Dedup + resend-cooldown on (event, contact_email) is the actual
         # abuse control, not this per-IP cap.
         "registration_submit": "30/hour",
+        # Loose for the same reason: an organizer asks a whole hall to sign up
+        # on one wifi. mailouts/signup.py limits the mails to each address.
+        "invitation_signup": "300/hour",
+        "invitation_page": "1200/hour",
         "registration_payment_status": "20/hour",
         # Live-typing validation while filling the form — looser than the
         # submit rate itself since one guardian may retype a code a few
@@ -288,28 +293,25 @@ HEALTH_CONSENT_NOTICE_VERSION = os.getenv("HEALTH_CONSENT_NOTICE_VERSION", "v2-2
 # scheduler still reads the env var directly; this doesn't replace that.
 DEMO_MODE = os.getenv("DEMO_MODE", "false").lower() == "true"
 
-# Email sending (see notifications/providers.py). Deliberately optional —
-# leaving EMAIL_HOST unset is a supported "no email" deployment mode (e.g.
-# the public demo instance), not a misconfiguration. EMAIL_PROVIDER selects
-# the implementation; "smtp" is the only one that exists today.
-EMAIL_PROVIDER = os.getenv("EMAIL_PROVIDER", "smtp")
+# Mail providers are set up in Django admin. These only create the first one, at
+# a start where there is none (notifications/seeding.py). Afterwards they are not
+# read, so changing them here changes nothing.
 EMAIL_HOST = os.getenv("EMAIL_HOST", "")
 EMAIL_PORT = int(os.getenv("EMAIL_PORT", "587"))
 EMAIL_HOST_USER = os.getenv("EMAIL_HOST_USER", "")
 EMAIL_HOST_PASSWORD = os.getenv("EMAIL_HOST_PASSWORD", "")
-EMAIL_USE_TLS = os.getenv("EMAIL_USE_TLS", "true").lower() == "true"
+EMAIL_USE_TLS = os.getenv("EMAIL_USE_TLS", "true").lower() == "true"  # STARTTLS
+# The organizer's name and postal address, shown in every mail. "\n" breaks a line.
+EMAIL_POSTAL_ADDRESS = os.getenv("EMAIL_POSTAL_ADDRESS", "").replace("\\n", "\n")
+EMAIL_USE_SSL = os.getenv("EMAIL_USE_SSL", "false").lower() == "true"  # Port 465
 # Must stay below registrations.views.STALE_RESERVATION_AGE: a hung SMTP call
 # would otherwise let a retry reclaim the idempotency key mid-request.
 EMAIL_TIMEOUT = int(os.getenv("EMAIL_TIMEOUT", "15"))
 DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", "")
+EMAIL_ALLOWS_BULK = os.getenv("EMAIL_ALLOWS_BULK", "false").lower() == "true"
 
-# Escape hatch for NotificationsConfig.ready()'s startup check (see
-# notifications/apps.py): when DEMO_MODE is off and EMAIL_HOST is unset,
-# that's treated as a misconfigured production deployment and refused at
-# startup. Setting this to true is a deliberate operator acknowledgement —
-# "yes, I really am running this deployment without email" — that boots
-# normally but still logs a loud warning. Never default this to true
-# anywhere; it must be a conscious choice per deployment.
+# Silences the error logged at every start while no provider carries registration
+# mail. It must be a conscious choice per deployment, so never default it to true.
 EMAIL_DISABLED_ACK = os.getenv("EMAIL_DISABLED_ACK", "false").lower() == "true"
 
 # Base URL of the SvelteKit frontend, used to build links sent by email (e.g.
@@ -326,6 +328,13 @@ FRONTEND_BASE_URL = os.getenv("FRONTEND_BASE_URL", "http://localhost:5173")
 # threshold, leaving headroom for other senders sharing the same window.
 EMAIL_SEND_BUDGET_MAX = int(os.getenv("EMAIL_SEND_BUDGET_MAX", "200"))
 EMAIL_SEND_BUDGET_WINDOW_HOURS = int(os.getenv("EMAIL_SEND_BUDGET_WINDOW_HOURS", "4"))
+
+# Mailouts (notifications/bulk.py) have their own limit, so that one cannot use up
+# the registration mail's.
+MAILOUT_SEND_LIMIT_MAX = int(os.getenv("MAILOUT_SEND_LIMIT_MAX") or "200")
+MAILOUT_SEND_LIMIT_WINDOW_HOURS = int(
+    os.getenv("MAILOUT_SEND_LIMIT_WINDOW_HOURS") or "4"
+)
 
 CHANNEL_LAYERS = {
     "default": {

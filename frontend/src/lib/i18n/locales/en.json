@@ -24,6 +24,7 @@
       "callList": "Call List",
       "printQueue": "Print Queue",
       "roster": "Participants",
+      "mailouts": "Mailouts",
       "bookings": "Bookings",
       "payments": "Payments",
       "families": "Families",
@@ -39,7 +40,8 @@
       "roles": "Roles",
       "printers": "Printers",
       "auditLog": "Audit log",
-      "allAdmin": "All of Django admin"
+      "allAdmin": "All of Django admin",
+      "mailProviders": "Mail providers"
     }
   },
   "roster": {
@@ -912,7 +914,8 @@
     "deniedImport": "Importing bookings is available to coordinators and administrators. You have been brought back to the start page — everything you need for the door is here.",
     "tipLabel": "Tip: ",
     "tip": "Start with Check-In to search for a family by last name or scan their QR code.",
-    "deniedEvents": "Event setup is for coordinators and administrators. You're back on the home page — everything you need at the door is here."
+    "deniedEvents": "Event setup is for coordinators and administrators. You're back on the home page — everything you need at the door is here.",
+    "deniedMailouts": "Mailouts are for coordinators and administrators. You are back on the start page. Everything you need at the door is here."
   },
   "reports": {
     "pageTitle": "Reports - Tryggare",
@@ -1183,5 +1186,218 @@
         "discarded": "Feature request {id} discarded."
       }
     }
+  },
+  "mailouts": {
+    "pageTitle": "Mailouts",
+    "title": "Mailouts",
+    "loading": "Loading...",
+    "loadError": "Could not load the information.",
+    "retry": "Try again",
+    "all": "All mailouts",
+    "new": "New mailout",
+    "drafts": "Drafts",
+    "sentList": "Sent mailouts",
+    "none": "No mailouts yet",
+    "noneHint": "Mail everyone, or some of the people, registered for the event.",
+    "noSubject": "No subject",
+    "continueDraft": "Continue",
+    "deleteDraft": "Delete",
+    "deleteDraftLabel": "Delete the draft {name}",
+    "deleteError": "Could not delete it.",
+    "sentCount": "{count, plural, one {# mail sent} other {# mails sent}}",
+    "sendingNow": "Sending now",
+    "stopped": "Stopped",
+    "brokenFilter": "The filter can't be shown, because something in it has been deleted.",
+    "blocked": {
+      "title": "Mailouts can't be sent yet",
+      "not_configured": "No mail provider is chosen for mailouts. An administrator can choose one under Settings, Mail providers. You can prepare mailouts in the meantime.",
+      "bulk_not_allowed": "The mail provider is not approved for mail to many. An administrator can change that under Settings, Mail providers. You can prepare mailouts in the meantime.",
+      "no_postal_address": "The organizer's postal address is missing, and it must be in every email. An administrator can add it under Settings, Mail providers. You can prepare mailouts in the meantime.",
+      "paused": "Mailouts are paused because too many emails have bounced or been reported as spam. An administrator has to look into it under Settings, Mail providers. Emails that are waiting are sent if the pause is lifted within 24 hours."
+    },
+    "edit": "Change",
+    "editLabel": "Change: {step}",
+    "who": {
+      "title": "Who should get the mail?",
+      "startFrom": "Start from",
+      "saved": "Saved filters",
+      "manage": "Manage",
+      "recent": "Last used",
+      "usedAt": "Sent {date}",
+      "showAll": "Show all {count} saved",
+      "needsAttention": "Needs attention. Something in the filter has been deleted.",
+      "noneChosen": "Nothing chosen means everyone.",
+      "addFilter": "Add filter",
+      "choose": "Choose",
+      "removeFilter": "Remove the filter",
+      "removeFilterLabel": "Remove the filter {name}",
+      "noCancelled": "Cancelled registrations are left out.",
+      "continue": "Continue with {count, plural, one {# person} other {# people}}",
+      "nobody": "None of them can be reached by email. Change the filter.",
+      "broken": "A choice in the filter no longer exists. Choose again who should get the mail.",
+      "countError": "Could not work out who gets the mail.",
+      "nobodyInvited": "Nobody has agreed to invitations yet. The question is asked when people register."
+    },
+    "people": "{count, plural, one {# person} other {# people}}",
+    "addresses": "{count, plural, one {# address} other {# addresses}}",
+    "counts": {
+      "people": "{count, plural, one {person} other {people}}",
+      "addresses": "{count, plural, one {address} other {addresses}}",
+      "unreachable": "can't be reached",
+      "sent": "sent",
+      "failed": "failed"
+    },
+    "lists": {
+      "people": "People",
+      "addresses": "Email addresses",
+      "unreachable": "Can't be reached",
+      "sent": "Sent",
+      "failed": "Failed",
+      "empty": "Nobody",
+      "noEmail": "No email address",
+      "optedOut": "Has said no to mailouts"
+    },
+    "save": {
+      "button": "Save the filter",
+      "name": "Name of the filter",
+      "save": "Save",
+      "cancel": "Cancel",
+      "saved": "“{name}” is saved under Saved filters.",
+      "changed": "You have changed “{name}” for this mailout.",
+      "update": "Save the change",
+      "asNew": "Save as new",
+      "updated": "“{name}” is changed.",
+      "nameMissing": "Enter a name.",
+      "error": "Could not save the filter."
+    },
+    "manage": {
+      "title": "Saved filters",
+      "rename": "Rename",
+      "renameLabel": "Rename {name}",
+      "newName": "New name",
+      "delete": "Delete",
+      "deleteLabel": "Delete {name}",
+      "deleted": "“{name}” is deleted.",
+      "undo": "Undo",
+      "empty": "No saved filters"
+    },
+    "what": {
+      "title": "What should it say?",
+      "about": {
+        "information": "Information about the event. It only goes to people who are registered. At the end of the mail they get a link for saying no to more mailouts.",
+        "invitation": "Invitation. Goes only to those who have agreed. At the end of the email they get a link to say no to more mailouts."
+      },
+      "subject": "Subject",
+      "body": "Text",
+      "insert": "Insert in the text",
+      "insertHint": "Replaced with the right details in each mail.",
+      "health": "Don't write anything about allergies or health. Email is not protected.",
+      "continue": "Continue to check",
+      "subjectMissing": "Enter a subject.",
+      "bodyMissing": "Enter a text.",
+      "unknown": "{name} can't be filled in. Use the buttons below the text.",
+      "saveError": "Could not save the draft."
+    },
+    "fill": {
+      "name": "Name",
+      "event": "Event",
+      "dates": "Dates",
+      "link": "Registration link"
+    },
+    "token": {
+      "name": "name",
+      "event": "event",
+      "dates": "dates",
+      "link": "registration_link"
+    },
+    "check": {
+      "title": "Check and send",
+      "example": "This is the mail for",
+      "to": "To: {email}",
+      "testTo": "Send a test to yourself first",
+      "testPlaceholder": "Your email address",
+      "testSend": "Send test",
+      "testSent": "✓ The test was sent to {email}.",
+      "testInvalid": "Enter your email address.",
+      "testError": "The test could not be sent.",
+      "send": "Send to {count, plural, one {# address} other {# addresses}}",
+      "noUndo": "A mail that has been sent can't be undone.",
+      "changed": "Who gets the mail has changed since you checked. Look again before you send.",
+      "sendError": "The mailout could not be sent. Try again.",
+      "isInformation": "This is practical information about {event}, not advertising or an invitation to something else.",
+      "isInformationMissing": "Tick that it is event information. If it is an invitation, go back to step 1 and choose that."
+    },
+    "result": {
+      "done": "The mailout is finished",
+      "sending": "Sending, {done} of {total}",
+      "sendingHint": "You can leave this page. The mails keep sending.",
+      "stopped": "The mailout was stopped",
+      "contact": "Contact those who didn't get the mail in another way. Tap the numbers to see who they are.",
+      "stop": "Stop the mailout",
+      "stopQuestion": "Stop the mails that haven't been sent yet?",
+      "stopYes": "Yes, stop",
+      "stopNo": "Keep sending",
+      "stopError": "Could not stop it.",
+      "reuse": "Use as a new mailout",
+      "mail": "The mail"
+    },
+    "event": "Event",
+    "noEvents": "There are no events yet.",
+    "kind": {
+      "title": "What kind of email is it?",
+      "information": "Event information",
+      "informationHint": "Goes to those registered. Times, packing list, payment and other things they need to know.",
+      "informationClosed": "The event was more than 30 days ago. Only invitations can be sent now.",
+      "invitation": "Invitation",
+      "invitationHint": "Goes only to those who have agreed to invitations. The next event, fundraising and advertising belong here."
+    },
+    "signupPage": {
+      "title": "Let more people get invitations",
+      "text": "Share the link or show the QR code. Those who sign up confirm their address first, and are then included when you send an invitation.",
+      "link": "Link to share",
+      "copy": "Copy link",
+      "copied": "✓ Copied",
+      "qr": "QR code for the sign-up page",
+      "open": "Open the page"
+    }
+  },
+  "unsubscribe": {
+    "pageTitle": "Mailouts from Tryggare",
+    "title": "No more mailouts?",
+    "text": "You will no longer get information sent to many people, from any of our events. Your registration is not affected, and you still get the automatic mails about it, such as how to pay.",
+    "stop": "Stop sending mailouts",
+    "stopped": "You won't get any more mailouts",
+    "stoppedText": "Your registration is still valid. You may need to ask the organizer for important information about the event.",
+    "undo": "Undo, I want mailouts",
+    "resumed": "✓ You will get mailouts again.",
+    "invalid": "The link doesn't work. Check that the whole link from the mail was included.",
+    "error": "That didn't work. Try again.",
+    "retry": "Try again",
+    "loading": "Loading..."
+  },
+  "invitations": {
+    "pageTitle": "Invitations to future events",
+    "title": "Would you like to hear about future events?",
+    "name": "First name",
+    "email": "Email address",
+    "submit": "Yes, email me invitations",
+    "checkTitle": "Check your email",
+    "checkText": "We are sending a link to {email}. Open it to confirm that the address is yours. No invitations are sent until you do.",
+    "checkHint": "Nothing there? Look in the spam folder.",
+    "again": "Use another address",
+    "confirmTitle": "One step left",
+    "confirm": "Yes, I want this",
+    "doneTitle": "✓ You will get invitations",
+    "doneText": "You will hear from us when there is a new event. You can close this page.",
+    "expired": "The link has expired or is incomplete. Ask for a new one.",
+    "askAgain": "Get a new link",
+    "closed": "It is not possible to sign up for invitations here right now.",
+    "needName": "Enter your first name.",
+    "needEmail": "Enter an email address, for example name@example.com.",
+    "tooMany": "Many people are signing up right now. Try again in a while.",
+    "error": "It did not work. Try again.",
+    "retry": "Try again",
+    "loading": "Loading...",
+    "privacy": "Privacy policy"
   }
 }

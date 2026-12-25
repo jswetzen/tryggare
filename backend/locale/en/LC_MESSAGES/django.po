@@ -2885,3 +2885,436 @@ msgstr ""
 #, python-format
 msgid "Reminder: payment needed for %(event)s"
 msgstr "Reminder: payment needed for %(event)s"
+
+#, python-format
+msgid "%(everyone)s who %(conditions)s"
+msgstr "%(everyone)s who %(conditions)s"
+
+#, python-format
+msgid "%(field)s: a choice in the filter no longer exists."
+msgstr "%(field)s: a choice in the filter no longer exists."
+
+#, python-format
+msgid "%(first)s or %(last)s"
+msgstr "%(first)s or %(last)s"
+
+msgid ", and who "
+msgstr ", and who "
+
+msgid "Attendance"
+msgstr "Attendance"
+
+#, python-format
+msgid "Everyone at %(event)s"
+msgstr "Everyone at %(event)s"
+
+msgid "Everyone at the event"
+msgstr "Everyone at the event"
+
+msgid "Filter"
+msgstr "Filter"
+
+msgid "It could not be sent in time"
+msgstr "It could not be sent in time"
+
+msgid "Mailout"
+msgstr "Mailout"
+
+msgid "Mailout recipient"
+msgstr "Mailout recipient"
+
+msgid "Mailout recipients"
+msgstr "Mailout recipients"
+
+msgid "Mailouts"
+msgstr "Mailouts"
+
+msgid "No address"
+msgstr "No address"
+
+msgid "Not paid in full"
+msgstr "Not paid in full"
+
+msgid "Saved filter"
+msgstr "Saved filter"
+
+msgid "Saved filters"
+msgstr "Saved filters"
+
+msgid "Sending"
+msgstr "Sending"
+
+msgid "Sending Started At"
+msgstr "Sending Started At"
+
+msgid "Sent By"
+msgstr "Sent By"
+
+msgid "Stopped"
+msgstr "Stopped"
+
+msgid "Subject"
+msgstr "Subject"
+
+msgid "Text"
+msgstr "Text"
+
+msgid "The connection broke, so it may have arrived"
+msgstr "The connection broke, so it may have arrived"
+
+msgid "The event cannot be changed."
+msgstr "The event cannot be changed."
+
+msgid "The filter is not valid."
+msgstr "The filter is not valid."
+
+msgid "The filter uses something that no longer exists."
+msgstr "The filter uses something that no longer exists."
+
+msgid "The mail server refused it"
+msgstr "The mail server refused it"
+
+msgid "The mailout has been sent and cannot be changed."
+msgstr "The mailout has been sent and cannot be changed."
+
+msgid "The mailout was stopped"
+msgstr "The mailout was stopped"
+
+msgid "The subject must be one line."
+msgstr "The subject must be one line."
+
+msgid "Ticket type"
+msgstr "Ticket type"
+
+#, python-format
+msgid "Unknown fill-in: %(name)s"
+msgstr "Unknown fill-in: %(name)s"
+
+msgid "Waiting"
+msgstr "Waiting"
+
+#, python-format
+msgid "has a ticket to %(names)s"
+msgstr "has a ticket to %(names)s"
+
+#, python-format
+msgid "has added %(names)s"
+msgstr "has added %(names)s"
+
+msgid "has checked in"
+msgstr "has checked in"
+
+msgid "has not checked in"
+msgstr "has not checked in"
+
+#, python-format
+msgid "has the ticket type %(names)s"
+msgstr "has the ticket type %(names)s"
+
+msgid "Waiting for payment"
+msgstr "Waiting for payment"
+
+msgid "Waiting for review"
+msgstr "Waiting for review"
+
+msgid "Has cancelled"
+msgstr "Has cancelled"
+
+msgid "Added by staff or import"
+msgstr "Added by staff or import"
+
+msgid "has a confirmed registration"
+msgstr "has a confirmed registration"
+
+msgid "has a registration waiting for payment"
+msgstr "has a registration waiting for payment"
+
+msgid "has a registration waiting for review"
+msgstr "has a registration waiting for review"
+
+msgid "has cancelled"
+msgstr "has cancelled"
+
+msgid "was added by staff or import"
+msgstr "was added by staff or import"
+
+msgid "Paid in full"
+msgstr "Paid in full"
+
+msgid "Nothing to pay"
+msgstr "Nothing to pay"
+
+msgid "has not paid in full"
+msgstr "has not paid in full"
+
+msgid "has paid in full"
+msgstr "has paid in full"
+
+msgid "has nothing to pay"
+msgstr "has nothing to pay"
+
+msgid "Checked in"
+msgstr "Checked in"
+
+msgid "Not checked in"
+msgstr "Not checked in"
+
+msgid "There is already a filter with that name."
+msgstr "There is already a filter with that name."
+
+msgid "It bounced, so the address may be wrong"
+msgstr "It bounced, so the address may be wrong"
+
+msgid "Has said no to mailouts"
+msgstr "Has said no to mailouts"
+
+#, python-format
+msgid "You get this because you are registered for %(event)s. Here you can say no to more mailouts, without affecting your registration:"
+msgstr "You get this because you are registered for %(event)s. Here you can say no to more mailouts, without affecting your registration:"
+
+msgid "Add a webhook to this address in Lettermint to see bounces in the result of a mailout. Choose the events hard_bounced, failed, suppressed, spam_complaint and unsubscribed."
+msgstr "Add a webhook to this address in Lettermint to see bounces in the result of a mailout. Choose the events hard_bounced, failed, suppressed, spam_complaint and unsubscribed."
+
+msgid "Allows bulk mail"
+msgstr "Allows bulk mail"
+
+msgid "Confirmations, payment and consent. Replaces the provider used now."
+msgstr "Confirmations, payment and consent. Replaces the provider used now."
+
+msgid "For example info@example.com. The provider must be allowed to send from that domain."
+msgstr "For example info@example.com. The provider must be allowed to send from that domain."
+
+msgid "Login"
+msgstr "Login"
+
+msgid "Mail provider"
+msgstr "Mail provider"
+
+msgid "Mail providers"
+msgstr "Mail providers"
+
+msgid "Mail server (SMTP)"
+msgstr "Mail server (SMTP)"
+
+#, python-format
+msgid "Mail through %(name)s works."
+msgstr "Mail through %(name)s works."
+
+msgid "Mail to many at an event. Replaces the provider used now."
+msgstr "Mail to many at an event. Replaces the provider used now."
+
+msgid "Mailouts are only sent while this is on. Read the provider's terms first. Lettermint allows it, Simply.com does not."
+msgstr "Mailouts are only sent while this is on. Read the provider's terms first. Lettermint allows it, Simply.com does not."
+
+msgid "Needed to log in to the server."
+msgstr "Needed to log in to the server."
+
+msgid "No mail is sent in demo mode."
+msgstr "No mail is sent in demo mode."
+
+msgid "No provider is used for registration mail, so none is sent."
+msgstr "No provider is used for registration mail, so none is sent."
+
+msgid "Nothing is stored."
+msgstr "Nothing is stored."
+
+msgid "Password or API token"
+msgstr "Password or API token"
+
+msgid "Port"
+msgstr "Port"
+
+msgid "Route for mailouts"
+msgstr "Route for mailouts"
+
+#, python-format
+msgid "Saved, but the test was not sent: %(error)s"
+msgstr "Saved, but the test was not sent: %(error)s"
+
+msgid "Saved, but the test was not sent: the send limit is reached."
+msgstr "Saved, but the test was not sent: the send limit is reached."
+
+msgid "Send a test to"
+msgstr "Send a test to"
+
+msgid "Sender"
+msgstr "Sender"
+
+msgid "Sent through this provider when you save."
+msgstr "Sent through this provider when you save."
+
+msgid "Server"
+msgstr "Server"
+
+msgid "Stored, and never shown again. Leave empty to keep it."
+msgstr "Stored, and never shown again. Leave empty to keep it."
+
+msgid "Test"
+msgstr "Test"
+
+msgid "Test from Tryggare"
+msgstr "Test from Tryggare"
+
+msgid "The route's short name in Lettermint."
+msgstr "The route's short name in Lettermint."
+
+#, python-format
+msgid "The test was sent to %(to)s."
+msgstr "The test was sent to %(to)s."
+
+msgid "This provider's terms forbid bulk mail."
+msgstr "This provider's terms forbid bulk mail."
+
+msgid "Type it again for the new server."
+msgstr "Type it again for the new server."
+
+msgid "Use for mailouts"
+msgstr "Use for mailouts"
+
+msgid "Use for registration mail"
+msgstr "Use for registration mail"
+
+msgid "Used for"
+msgstr "Used for"
+
+msgid "Webhook address"
+msgstr "Webhook address"
+
+msgid "Webhook secret"
+msgstr "Webhook secret"
+
+msgid "What is stored can no longer be read. Type it in again."
+msgstr "What is stored can no longer be read. Type it in again."
+
+msgid "Write the server's address."
+msgstr "Write the server's address."
+
+msgid "STARTTLS (usually port 587)"
+msgstr "STARTTLS (usually port 587)"
+
+msgid "TLS from the start (usually port 465)"
+msgstr "TLS from the start (usually port 465)"
+
+msgid "None (usually port 25)"
+msgstr "None (usually port 25)"
+
+msgid "Encryption"
+msgstr "Encryption"
+
+msgid "Choose none only for a server on your own network."
+msgstr "Choose none only for a server on your own network."
+
+msgid "Check the server's certificate"
+msgstr "Check the server's certificate"
+
+msgid "Turn off only for a server on your own network with a certificate you made yourself."
+msgstr "Turn off only for a server on your own network with a certificate you made yourself."
+
+msgid "Leave empty if the server needs no login."
+msgstr "Leave empty if the server needs no login."
+
+msgid "The server's certificate is not trusted. If the server is your own, you can turn off the certificate check."
+msgstr "The server's certificate is not trusted. If the server is your own, you can turn off the certificate check."
+
+msgid "Try another kind of encryption, or another port."
+msgstr "Try another kind of encryption, or another port."
+
+msgid "The server does not offer STARTTLS. Try another encryption."
+msgstr "The server does not offer STARTTLS. Try another encryption."
+
+msgid "In a container, localhost is Tryggare itself. Write the machine's address on the network instead, for example 192.168.1.10."
+msgstr "In a container, localhost is Tryggare itself. Write the machine's address on the network instead, for example 192.168.1.10."
+
+msgid "The server may need to be told to accept mail from Tryggare's address."
+msgstr "The server may need to be told to accept mail from Tryggare's address."
+
+msgid "A recipient reported a mailout as spam"
+msgstr "A recipient reported a mailout as spam"
+
+msgid "Address confirmed on"
+msgstr "Address confirmed on"
+
+msgid "Agreed at"
+msgstr "Agreed at"
+
+msgid "Agreed on"
+msgstr "Agreed on"
+
+msgid "Consent to invitations"
+msgstr "Consent to invitations"
+
+msgid "Consents to invitations"
+msgstr "Consents to invitations"
+
+#, python-format
+msgid "Email me invitations to future events from %(name)s"
+msgstr "Email me invitations to future events from %(name)s"
+
+msgid "Email me invitations to the organizer's future events"
+msgstr "Email me invitations to the organizer's future events"
+
+msgid "Event information"
+msgstr "Event information"
+
+#, python-format
+msgid "Everyone who has agreed to get invitations and is not registered for %(event)s"
+msgstr "Everyone who has agreed to get invitations and is not registered for %(event)s"
+
+msgid "Invitation"
+msgstr "Invitation"
+
+msgid "Lettermint requires it in every mail."
+msgstr "Lettermint requires it in every mail."
+
+msgid "Mailouts are paused"
+msgstr "Mailouts are paused"
+
+msgid "Mailouts are paused. Open the provider to see why."
+msgstr "Mailouts are paused. Open the provider to see why."
+
+msgid "Optional. Your name and email address are then kept after this event too. You can say no at any time with the link in every email."
+msgstr "Optional. Your name and email address are then kept after this event too. You can say no at any time with the link in every email."
+
+msgid "Organizer's name and postal address"
+msgstr "Organizer's name and postal address"
+
+msgid "Paused because"
+msgstr "Paused because"
+
+msgid "Shown at the end of every mail. Needed for mailouts, and Lettermint requires it in all mail."
+msgstr "Shown at the end of every mail. Needed for mailouts, and Lettermint requires it in all mail."
+
+msgid "Too many mails bounced"
+msgstr "Too many mails bounced"
+
+msgid "Turned on automatically before bounces or spam complaints reach the provider's limits. Find out why before you turn it off."
+msgstr "Turned on automatically before bounces or spam complaints reach the provider's limits. Find out why before you turn it off."
+
+msgid "What they agreed to"
+msgstr "What they agreed to"
+
+msgid "You get this because you agreed to get invitations to future events. Here you can say no to more mailouts:"
+msgstr "You get this because you agreed to get invitations to future events. Here you can say no to more mailouts:"
+
+#, python-format
+msgid " from %(name)s"
+msgstr " from %(name)s"
+
+msgid "Confirm that you want invitations"
+msgstr "Confirm that you want invitations"
+
+msgid "How they agreed"
+msgstr "How they agreed"
+
+msgid "Registration for an event"
+msgstr "Registration for an event"
+
+msgid "Sign-up page on the website"
+msgstr "Sign-up page on the website"
+
+#, python-format
+msgid "Somebody, hopefully you, asked for invitations to future events to be sent to this address%(sender)s. Confirm by visiting the link below:\n%(url)s\n\nThe link works for 48 hours. If it was not you, you can ignore this email."
+msgstr "Somebody, hopefully you, asked for invitations to future events to be sent to this address%(sender)s. Confirm by visiting the link below:\n%(url)s\n\nThe link works for 48 hours. If it was not you, you can ignore this email."
+
+msgid "Your name and email address are kept for this. You can say no at any time with the link in every email."
+msgstr "Your name and email address are kept for this. You can say no at any time with the link in every email."

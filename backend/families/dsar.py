@@ -66,6 +66,9 @@ def build_family_export(family) -> dict:
 
     data["tickets"] = _export_tickets(family)
     data["registrations"] = _export_registrations(family)
+    data["mailouts"] = _export_mailouts(family)
+    data["unsubscribed_addresses"] = _unsubscribed_addresses(family)
+    data["invitation_consents"] = _export_invitation_consents(family)
 
     checkins = (
         CheckInRecord.objects.filter(attendee__family=family)
@@ -175,6 +178,65 @@ def _export_registrations(family) -> list[dict]:
         }
         for r in registrations
     ]
+
+
+def _addresses(family) -> set[str]:
+    return {
+        *(p.email for p in family.parents.all() if p.email),
+        *(r.contact_email for r in family.registrations.all()),
+    }
+
+
+def forget_invitations(family) -> None:
+    """Erasure only, before the family is deleted: a consent to invitations is
+    meant to outlive the retention run."""
+    from mailouts import invitations
+
+    invitations.forget(_addresses(family))
+
+
+def _export_invitation_consents(family) -> list[dict]:
+    from mailouts import invitations
+
+    return [
+        {
+            "email": c.email,
+            "name": c.name,
+            "source": c.source,
+            "agreed_at": c.event_name,
+            "wording": c.wording,
+            "consented_at": _iso(c.consented_at),
+            "confirmed_at": _iso(c.confirmed_at),
+        }
+        for c in invitations.held_about(_addresses(family))
+    ]
+
+
+def _export_mailouts(family) -> list[dict]:
+    from mailouts import invitations
+
+    return [
+        {
+            "event": r.mailout.event.name,
+            "subject": r.mailout.subject,
+            "body": r.mailout.body,
+            "name": r.name,
+            "email": r.email,
+            "status": r.status,
+            "attempted_at": _iso(r.attempted_at),
+        }
+        for r in (
+            family.mailout_recipients.all() | invitations.sent_to(_addresses(family))
+        )
+        .select_related("mailout__event")
+        .order_by("mailout__queued_at")
+    ]
+
+
+def _unsubscribed_addresses(family) -> list[str]:
+    from mailouts.optout import opted_out
+
+    return sorted(opted_out(_addresses(family)))
 
 
 def _export_payment(payment) -> dict | None:
@@ -331,6 +393,30 @@ def family_export_to_csv(export: dict) -> str:
             )
 
     writer.writerow([])
+    mailout_columns = ("event", "subject", "name", "email", "status", "attempted_at")
+    writer.writerow(["mailout_" + column for column in mailout_columns])
+    for mailout in export.get("mailouts", []):
+        writer.writerow([mailout[column] for column in mailout_columns])
+
+    writer.writerow([])
+    consent_columns = (
+        "email",
+        "name",
+        "source",
+        "agreed_at",
+        "consented_at",
+        "confirmed_at",
+    )
+    writer.writerow(["invitation_consent_" + column for column in consent_columns])
+    for consent in export.get("invitation_consents", []):
+        writer.writerow([consent[column] for column in consent_columns])
+
+    writer.writerow([])
+    writer.writerow(["unsubscribed_address"])
+    for address in export.get("unsubscribed_addresses", []):
+        writer.writerow([address])
+
+    writer.writerow([])
     writer.writerow(
         ["checkin_child", "session", "check_in_time", "check_out_time", "picked_up_by"]
     )
@@ -418,6 +504,10 @@ def scrub_family(family, *, when=None) -> None:
             external_ticket_code=None
         )
     family.registrations.update(contact_email=ANONYMIZED_EMAIL)
+    family.mailout_recipients.filter(status="pending").update(
+        status="failed", reason="stopped"
+    )
+    family.mailout_recipients.update(name=REDACTED, email="")
 
 
 def family_audit_logs(family):
