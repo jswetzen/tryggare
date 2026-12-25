@@ -26,6 +26,16 @@ qualified before relying on it.*
       term is coterminous with your commercial agreement with the operator —
       an independently-terminable DPA can create the state "service
       continues, DPA terminated."
+- [ ] **Record of processing** — fill in the part of
+      `RECORD_OF_PROCESSING_TEMPLATE.md` that applies to you: Part A for the
+      organisation holding events, Part B for whoever hosts Tryggare for others.
+- [ ] **Email provider, if a third party sends your email** — DPA in place and
+      a dated copy saved, provider named in the privacy policy, open and click
+      tracking off. If you are hosted, the operator lists the provider in the
+      DPA §5.1 instead. See `DPA_NOTE.md` §4.
+- [ ] **Invitations to future events, if you send them** — read the question
+      people see at registration, check that it matches your privacy policy, and
+      confirm that you agree with how long the consent is kept (up to 3 years).
 - [ ] **Breach process** — read `BREACH_NOTIFICATION_PROCESS.md` and confirm
       who on your side gets contacted and by when.
 - [ ] **Consent form/wording** — confirm the health-consent notice text
@@ -61,6 +71,9 @@ the defaults are placeholders, not a decision:
 - [ ] Staff know the health-consent capture flow: the notice must actually be
       read aloud or shown on-screen before ticking consent, and declining
       must never block a child's registration or attendance.
+- [ ] Staff who send mailouts know never to write allergies or other health
+      details in them, and to send advertising and invitations to other events
+      only as invitations, which reach only those who have agreed.
 - [ ] Staff know how to run a data-subject access/erasure request (DSAR):
       `FamilyViewSet` export/erase actions and the equivalent Django Admin
       actions, and what "erased" actually means (hard delete — see the DSAR
@@ -68,8 +81,6 @@ the defaults are placeholders, not a decision:
 
 ## 4. Recommended, not yet mandatory to start
 
-- [ ] **Art. 30 record of processing (ROPA)** — no template ships for this
-      yet; still worth drafting your own before an audit, not during one.
 - [ ] **Child-friendly notice** — a short, plain "what we know about you and
       why" aimed at children themselves (Art. 12 age-appropriate
       transparency).

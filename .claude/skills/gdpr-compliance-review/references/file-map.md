@@ -19,6 +19,8 @@ documents claim.
 - `docs/legal/TERMS_OF_SERVICE_TEMPLATE.md` — staff/operator-facing ToS.
 - `docs/legal/LEGITIMATE_INTEREST_ASSESSMENT_TEMPLATE.md` — LIA for the
   legitimate-interest lawful basis.
+- `docs/legal/RECORD_OF_PROCESSING_TEMPLATE.md` — Art. 30 record, controller
+  and processor parts.
 - `docs/legal/BREACH_NOTIFICATION_PROCESS.md` — breach response process
   (controller-perspective only — see the routing table's note on the
   breach-sentinel skill for the missing processor-side runbook).

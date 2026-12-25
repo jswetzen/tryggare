@@ -45,6 +45,24 @@ dimension rests on **Art. 9(2)(d)** (religious non-profit processing data
 about its own members/regular contacts, no external disclosure) rather than
 on this LIA.
 
+## Email and mailouts
+
+{{Delete if you send no email. Email is a separate purpose, so it needs its own
+test.}}
+
+- **Interest:** handling registrations, and giving participants practical
+  information about an event they are taking part in.
+- **Necessity:** {{Why email, and why these recipients? Say how staff limit a
+  mailout to those it concerns.}}
+- **Balance:** participants can expect event information by email. Every mailout
+  has an unsubscribe link, health data is never included, and
+  {{EMAIL_PROVIDER}} processes the email only on our instructions. An email about
+  a religious organisation's event can reveal religious affiliation, see the
+  note above. {{Your assessment of the impact.}}
+- **Not covered:** advertising and invitations to other events. These normally
+  need prior consent under Swedish marketing law, and rest on that consent
+  instead.
+
 ## Conclusion
 
 {{State whether legitimate interest is appropriate, who approved this assessment,
