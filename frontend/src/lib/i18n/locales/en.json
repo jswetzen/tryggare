@@ -1211,7 +1211,9 @@
     "blocked": {
       "title": "Mailouts can't be sent yet",
       "not_configured": "No mail provider is chosen for mailouts. An administrator can choose one under Settings, Mail providers. You can prepare mailouts in the meantime.",
-      "bulk_not_allowed": "The mail provider is not approved for mail to many. An administrator can change that under Settings, Mail providers. You can prepare mailouts in the meantime."
+      "bulk_not_allowed": "The mail provider is not approved for mail to many. An administrator can change that under Settings, Mail providers. You can prepare mailouts in the meantime.",
+      "no_postal_address": "The organizer's postal address is missing, and it must be in every email. An administrator can add it under Settings, Mail providers. You can prepare mailouts in the meantime.",
+      "paused": "Mailouts are paused because too many emails have bounced or been reported as spam. An administrator has to look into it under Settings, Mail providers. Emails that are waiting are sent if the pause is lifted within 24 hours."
     },
     "edit": "Change",
     "editLabel": "Change: {step}",
@@ -1233,7 +1235,8 @@
       "continue": "Continue with {count, plural, one {# person} other {# people}}",
       "nobody": "None of them can be reached by email. Change the filter.",
       "broken": "A choice in the filter no longer exists. Choose again who should get the mail.",
-      "countError": "Could not work out who gets the mail."
+      "countError": "Could not work out who gets the mail.",
+      "nobodyInvited": "Nobody has agreed to invitations yet. The question is asked when people register."
     },
     "people": "{count, plural, one {# person} other {# people}}",
     "addresses": "{count, plural, one {# address} other {# addresses}}",
@@ -1280,7 +1283,10 @@
     },
     "what": {
       "title": "What should it say?",
-      "about": "Information about the event. It only goes to people who are registered. At the end of the mail they get a link for saying no to more mailouts.",
+      "about": {
+        "information": "Information about the event. It only goes to people who are registered. At the end of the mail they get a link for saying no to more mailouts.",
+        "invitation": "Invitation. Goes only to those who have agreed. At the end of the email they get a link to say no to more mailouts."
+      },
       "subject": "Subject",
       "body": "Text",
       "insert": "Insert in the text",
@@ -1295,12 +1301,14 @@
     "fill": {
       "name": "Name",
       "event": "Event",
-      "dates": "Dates"
+      "dates": "Dates",
+      "link": "Registration link"
     },
     "token": {
       "name": "name",
       "event": "event",
-      "dates": "dates"
+      "dates": "dates",
+      "link": "registration_link"
     },
     "check": {
       "title": "Check and send",
@@ -1315,7 +1323,9 @@
       "send": "Send to {count, plural, one {# address} other {# addresses}}",
       "noUndo": "A mail that has been sent can't be undone.",
       "changed": "Who gets the mail has changed since you checked. Look again before you send.",
-      "sendError": "The mailout could not be sent. Try again."
+      "sendError": "The mailout could not be sent. Try again.",
+      "isInformation": "This is practical information about {event}, not advertising or an invitation to something else.",
+      "isInformationMissing": "Tick that it is event information. If it is an invitation, go back to step 1 and choose that."
     },
     "result": {
       "done": "The mailout is finished",
@@ -1332,7 +1342,15 @@
       "mail": "The mail"
     },
     "event": "Event",
-    "noEvents": "There are no events yet."
+    "noEvents": "There are no events yet.",
+    "kind": {
+      "title": "What kind of email is it?",
+      "information": "Event information",
+      "informationHint": "Goes to those registered. Times, packing list, payment and other things they need to know.",
+      "informationClosed": "The event was more than 30 days ago. Only invitations can be sent now.",
+      "invitation": "Invitation",
+      "invitationHint": "Goes only to those who have agreed to invitations. The next event, fundraising and advertising belong here."
+    }
   },
   "unsubscribe": {
     "pageTitle": "Mailouts from Tryggare",

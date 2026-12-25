@@ -17,6 +17,7 @@ from notifications.bulk import (
     OutcomeUnknown,
     Refused,
     blocked_reason,
+    bulk_provider,
 )
 
 from . import optout
@@ -31,6 +32,9 @@ Reason = MailoutRecipient.Reason
 
 # A mail that says "tomorrow" is worse late than never.
 GIVE_UP_AFTER = timedelta(hours=24)
+# Long enough for thanks and lost property. After that a mail to last time's
+# participants is an invitation, and needs their consent.
+INFORMATION_UNTIL = timedelta(days=30)
 # Far longer than one mail can take (EMAIL_TIMEOUT).
 CLAIM_IS_STALE_AFTER = timedelta(minutes=10)
 
@@ -42,10 +46,15 @@ class CannotSend(Exception):
     INCOMPLETE = "incomplete"
     AUDIENCE_CHANGED = "audience_changed"
     NOBODY = "nobody"
+    EVENT_OVER = "event_over"
 
     def __init__(self, code):
         super().__init__(code)
         self.code = code
+
+
+def information_closed(event) -> bool:
+    return timezone.localdate() > event.end_date + INFORMATION_UNTIL
 
 
 def start(mailout_id, *, token, user) -> Mailout:
@@ -59,7 +68,11 @@ def start(mailout_id, *, token, user) -> Mailout:
             raise CannotSend(CannotSend.NOT_A_DRAFT)
         if not mailout.subject.strip() or not mailout.body.strip():
             raise CannotSend(CannotSend.INCOMPLETE)
-        found = audience(mailout.event, mailout.criteria)
+        if mailout.kind == Mailout.Kind.INFORMATION and information_closed(
+            mailout.event
+        ):
+            raise CannotSend(CannotSend.EVENT_OVER)
+        found = audience(mailout.event, mailout.criteria, mailout.kind)
         if found.token != token:
             raise CannotSend(CannotSend.AUDIENCE_CHANGED)
         if not found.reachable:
@@ -189,6 +202,11 @@ def filled_in(mailout, name, unsubscribe) -> tuple[str, str]:
         fill_in(text, mailout.event, name=name, language=mailout.language)
         for text in (mailout.subject, mailout.body)
     )
+    provider = bulk_provider()
     return one_line(subject), body + footer(
-        mailout.event, unsubscribe, mailout.language
+        mailout.event,
+        unsubscribe,
+        mailout.language,
+        invitation=mailout.kind == Mailout.Kind.INVITATION,
+        address=provider.postal_address if provider else "",
     )

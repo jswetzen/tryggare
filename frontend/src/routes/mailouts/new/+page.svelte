@@ -20,6 +20,7 @@
   import CheckStep from '$lib/mailouts/CheckStep.svelte';
   import FilterPicker from '$lib/mailouts/FilterPicker.svelte';
   import MailoutStep from '$lib/mailouts/MailoutStep.svelte';
+  import KindPicker from '$lib/mailouts/KindPicker.svelte';
   import ManageFilters from '$lib/mailouts/ManageFilters.svelte';
   import SaveFilter from '$lib/mailouts/SaveFilter.svelte';
   import WriteStep from '$lib/mailouts/WriteStep.svelte';
@@ -31,6 +32,7 @@
     type Audience,
     type AudienceSetup,
     type Criteria,
+    type Kind,
     type Mailout,
     type Preview
   } from '$lib/mailouts/mailouts';
@@ -45,6 +47,7 @@
   let step = $state(1);
   let reached = $state(1);
 
+  let kind = $state<Kind>('information');
   let criteria = $state<Criteria>({});
   /** The saved filter the person started from; changing a choice keeps it. */
   let baseId = $state<string | null>(null);
@@ -64,7 +67,7 @@
   let sending = $state(false);
   let sendError = $state('');
 
-  const contents = () => JSON.stringify([criteria, subject, body]);
+  const contents = () => JSON.stringify([kind, criteria, subject, body]);
   let savedContents = contents();
   /** Set once there is nothing left to keep, or keeping it has failed. */
   let leaveFreely = false;
@@ -90,6 +93,7 @@
       if (source) {
         subject = source.subject;
         body = source.body;
+        kind = source.kind;
         criteria = source.criteria;
         if (isDraft) draftId = source.id;
         savedContents = contents();
@@ -98,6 +102,7 @@
           whoError = $t('mailouts.who.broken');
         }
       }
+      if (described.information_closed) kind = 'invitation';
       if (!whoError) await count();
     } catch {
       loadFailed = true;
@@ -108,11 +113,17 @@
     const request = ++countNumber;
     audience = null;
     try {
-      const found = await mailoutApi.audience(event!.id, criteria);
+      const found = await mailoutApi.audience(event!.id, criteria, kind);
       if (request === countNumber) audience = found;
     } catch {
       if (request === countNumber) whoError = $t('mailouts.who.countError');
     }
+  }
+
+  function chooseKind(chosen: Kind) {
+    kind = chosen;
+    whoError = '';
+    void count();
   }
 
   function choose(chosen: Criteria, savedId?: string | null) {
@@ -137,13 +148,13 @@
 
   function continueToText() {
     if (!audience) return;
-    if (audience.addresses === 0) whoError = $t('mailouts.who.nobody');
+    if (audience.addresses === 0) whoError = $t(kind === 'invitation' ? 'mailouts.who.nobodyInvited' : 'mailouts.who.nobody');
     else void show(2);
   }
 
   async function save() {
     const now = contents();
-    const draft = { event: event!.id, criteria: $state.snapshot(criteria), subject, body };
+    const draft = { event: event!.id, kind, criteria: $state.snapshot(criteria), subject, body };
     const saved = draftId ? await mailoutApi.update(draftId, draft) : await mailoutApi.create(draft);
     savedContents = now;
     if (!draftId) {
@@ -193,7 +204,11 @@
         leaveFreely = true;
         await goto(result, { replaceState: true });
       } else {
-        sendError = $t(code === 'audience_changed' ? 'mailouts.check.changed' : 'mailouts.check.sendError');
+        const known: Record<string, string> = {
+          audience_changed: 'mailouts.check.changed',
+          event_over: 'mailouts.kind.informationClosed'
+        };
+        sendError = $t(known[code ?? ''] ?? 'mailouts.check.sendError');
         // Without a fresh look there is nothing approved to send.
         preview = await mailoutApi.preview(draftId).catch(() => preview);
       }
@@ -260,17 +275,20 @@
           : ''}
         onedit={() => show(1)}
       >
-        <FilterPicker {setup} {criteria} {canManage} onchange={choose} onmanage={() => (managing = true)} />
+        <KindPicker {kind} informationClosed={setup.information_closed} onchange={chooseKind} />
+        {#if kind === 'information'}
+          <FilterPicker {setup} {criteria} {canManage} onchange={choose} onmanage={() => (managing = true)} />
+        {/if}
         <!-- Its height stays while a new count is on its way, so nothing jumps. -->
         <div class="min-h-[180px]" aria-busy={!audience}>
           {#if audience}
-            <AudienceSummary {audience} note={criteria.status?.includes('cancelled') ? '' : $t('mailouts.who.noCancelled')} />
+            <AudienceSummary {audience} note={kind === 'invitation' || criteria.status?.includes('cancelled') ? '' : $t('mailouts.who.noCancelled')} />
           {:else if !whoError}
             <p class="text-neutral-600">{$t('mailouts.loading')}</p>
           {/if}
           {#if whoError}<p role="alert" class="mt-3 font-semibold text-danger-700">{whoError}</p>{/if}
         </div>
-        {#if canManage && audience}
+        {#if canManage && audience && kind === 'information'}
           <SaveFilter
             eventId={event.id}
             {setup}
@@ -300,12 +318,12 @@
         summary={preview?.example?.subject}
         onedit={() => show(2)}
       >
-        <WriteStep bind:subject bind:body busy={saving} error={writeError} oncontinue={continueToCheck} />
+        <WriteStep {kind} bind:subject bind:body busy={saving} error={writeError} oncontinue={continueToCheck} />
       </MailoutStep>
 
       <MailoutStep number={3} title={$t('mailouts.check.title')} current={step} {reached}>
         {#if preview && draftId}
-          <CheckStep {draftId} {preview} {sending} error={sendError} onexample={showExample} onsend={send} />
+          <CheckStep {draftId} {kind} eventName={event.name} {preview} {sending} error={sendError} onexample={showExample} onsend={send} />
         {/if}
       </MailoutStep>
     </div>

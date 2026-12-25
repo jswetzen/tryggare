@@ -2,10 +2,11 @@
   /** Subject and text. The writer sees the fill-ins in their own language; what is kept is the stored form. */
   import { t } from 'svelte-i18n';
   import { Button } from '$lib/components/ui';
-  import { FILL_INS, toShown, toStored, unknownFillIn, type FillIn } from './mailouts';
+  import { FILL_INS, toShown, toStored, unknownFillIn, type FillIn, type Kind } from './mailouts';
   import { fillInWords } from './words';
 
   interface Props {
+    kind: Kind;
     subject: string;
     body: string;
     busy: boolean;
@@ -13,7 +14,7 @@
     oncontinue: () => void;
   }
 
-  let { subject = $bindable(), body = $bindable(), busy, error, oncontinue }: Props = $props();
+  let { kind, subject = $bindable(), body = $bindable(), busy, error, oncontinue }: Props = $props();
 
   let problem = $state('');
   let bodyInput = $state<HTMLTextAreaElement | null>(null);
@@ -41,7 +42,7 @@
 </script>
 
 <form onsubmit={submit} class="space-y-4">
-  <p class="text-sm text-neutral-600">{$t('mailouts.what.about')}</p>
+  <p class="text-sm text-neutral-600">{$t(`mailouts.what.about.${kind}`)}</p>
   <div>
     <label for="mail-subject" class="block font-semibold mb-1.5">{$t('mailouts.what.subject')}</label>
     <input

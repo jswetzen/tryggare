@@ -23,12 +23,19 @@ export interface SavedFilter extends StartingPoint {
   sentence: string | null;
 }
 
+/** Decides who can get it: an event's people, or those who agreed to invitations. */
+export type Kind = 'information' | 'invitation';
+
+export type Blocked = 'not_configured' | 'bulk_not_allowed' | 'no_postal_address' | 'paused';
+
 export interface AudienceSetup {
   fields: FilterField[];
   presets: (StartingPoint & { key: string })[];
   saved: SavedFilter[];
   recent: (StartingPoint & { id: string; used_at: string })[];
-  blocked: 'not_configured' | 'bulk_not_allowed' | null;
+  blocked: Blocked | null;
+  /** Too long after the event for anything but an invitation. */
+  information_closed: boolean;
 }
 
 export interface Person {
@@ -54,7 +61,7 @@ export interface Audience {
 
 export interface Preview extends Audience {
   example: { to: string; subject: string; body: string } | null;
-  blocked: AudienceSetup['blocked'];
+  blocked: Blocked | null;
 }
 
 export type RecipientStatus = 'pending' | 'sending' | 'sent' | 'failed' | 'no_address' | 'opted_out';
@@ -63,12 +70,15 @@ export interface Mailout {
   id: string;
   event: string;
   event_name: string;
+  kind: Kind;
   criteria: Criteria;
   sentence: string | null;
   subject: string;
   body: string;
   status: 'draft' | 'sending' | 'sent' | 'stopped';
   results: Partial<Record<RecipientStatus, number>>;
+  /** Why one that is being sent stands still. */
+  blocked: Blocked | null;
   created_at: string;
   queued_at: string | null;
   finished_at: string | null;
@@ -79,12 +89,12 @@ export interface Recipient extends Person {
   reason: string;
 }
 
-export type Draft = Pick<Mailout, 'event' | 'criteria' | 'subject' | 'body'>;
+export type Draft = Pick<Mailout, 'event' | 'kind' | 'criteria' | 'subject' | 'body'>;
 
 export const mailoutApi = {
   setup: (eventId: string): Promise<AudienceSetup> => apiClient.get(`/mailouts/events/${eventId}/audience/`),
-  audience: (eventId: string, criteria: Criteria): Promise<Audience> =>
-    apiClient.post(`/mailouts/events/${eventId}/audience/`, { criteria }),
+  audience: (eventId: string, criteria: Criteria, kind: Kind): Promise<Audience> =>
+    apiClient.post(`/mailouts/events/${eventId}/audience/`, { criteria, kind }),
 
   saveFilter: (event: string, name: string, criteria: Criteria): Promise<SavedFilter> =>
     apiClient.post('/mailout-filters/', { event, name, criteria }),
@@ -157,7 +167,7 @@ export function suggestName(criteria: Criteria, fields: FilterField[]): string {
     .slice(0, 100);
 }
 
-export const FILL_INS = ['name', 'event', 'dates'] as const;
+export const FILL_INS = ['name', 'event', 'dates', 'link'] as const;
 export type FillIn = (typeof FILL_INS)[number];
 /** What each fill-in is called in the writer's language. */
 export type FillInWords = Record<FillIn, string>;

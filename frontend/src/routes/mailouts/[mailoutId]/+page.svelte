@@ -6,6 +6,7 @@
   import { page } from '$app/stores';
   import { PERMISSION, hasPermission } from '$lib/auth/permissions';
   import { Alert, Button, Card } from '$lib/components/ui';
+  import BlockedNotice from '$lib/mailouts/BlockedNotice.svelte';
   import Counts from '$lib/mailouts/Counts.svelte';
   import {
     formatDay,
@@ -129,6 +130,7 @@
     <h1 class="mb-4 text-3xl font-bold text-primary-900 break-words">{titleOf(mailout, $fillInWords)}</h1>
 
     <div class="space-y-4">
+      {#if mailout.blocked}<BlockedNotice reason={mailout.blocked} />{/if}
       <Card variant="bordered">
         <div class="space-y-4">
           <h2 class="text-xl font-bold" aria-live="polite">

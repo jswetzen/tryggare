@@ -104,6 +104,7 @@
       "end_time": "2030-07-01T16:00:00+00:00"
     }
   ],
+  "invitation_question": null,
   "fields": {
     "parent": [
       {

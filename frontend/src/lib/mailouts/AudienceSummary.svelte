@@ -21,7 +21,8 @@
       title: $t('mailouts.lists.people'),
       rows: everyone
         .flatMap((person) =>
-          (person.people ?? []).map((name) => ({
+          // An invitation goes to the person who agreed, not to somebody's family.
+          (person.people?.length ? person.people : [fullName(person)]).map((name) => ({
             title: name,
             note: person.email && !person.opted_out ? undefined : $t('mailouts.lists.unreachable')
           }))

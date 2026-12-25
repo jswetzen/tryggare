@@ -2,11 +2,12 @@
 
 import re
 
+from django.conf import settings
 from django.utils import translation
 from django.utils.formats import date_format
 from django.utils.translation import gettext as _
 
-FILL_INS = ("name", "event", "dates")
+FILL_INS = ("name", "event", "dates", "link")
 _FILL_IN = re.compile(r"\{([^{}\s]*)\}")
 
 
@@ -35,17 +36,34 @@ def fill_in(text: str, event, *, name: str, language: str) -> str:
             "name": name,
             "event": event.name,
             "dates": _dates(event.start_date, event.end_date),
+            "link": f"{settings.FRONTEND_BASE_URL}/register/{event.pk}",
         }
     return _FILL_IN.sub(lambda m: values.get(m[1], m[0]), text)
 
 
-def footer(event, unsubscribe: str, language: str) -> str:
+def footer(
+    event, unsubscribe: str, language: str, *, invitation: bool, address: str
+) -> str:
+    """Why they get it, how to stop it, and who sent it. ``address`` is the
+    postal address mail providers require in every mail."""
     with translation.override(language):
-        text = _(
-            "You get this because you are registered for %(event)s. Here you can say "
-            "no to more mailouts, without affecting your registration:"
-        ) % {"event": event.name}
-    return f"\n\n--\n{text}\n{unsubscribe}\n"
+        if invitation:
+            text = _(
+                "You get this because you agreed to get invitations to future "
+                "events. Here you can say no to more mailouts:"
+            )
+        else:
+            text = _(
+                "You get this because you are registered for %(event)s. Here you can say "
+                "no to more mailouts, without affecting your registration:"
+            ) % {"event": event.name}
+    return (
+        "\n\n--\n"
+        + "\n\n".join(
+            part for part in (f"{text}\n{unsubscribe}", address.strip()) if part
+        )
+        + "\n"
+    )
 
 
 def one_line(text: str) -> str:

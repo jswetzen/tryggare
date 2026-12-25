@@ -4,6 +4,7 @@ import ssl
 from django import forms
 from django.conf import settings
 from django.contrib import admin, messages
+from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
 from .models import MailProvider
@@ -74,9 +75,11 @@ class MailProviderForm(forms.ModelForm):
             "name",
             "kind",
             "sender",
+            "postal_address",
             "for_registrations",
             "for_mailouts",
             "allows_bulk",
+            "mailouts_paused",
             "host",
             "port",
             "encryption",
@@ -113,13 +116,28 @@ class MailProviderForm(forms.ModelForm):
 @admin.register(MailProvider)
 class MailProviderAdmin(admin.ModelAdmin):
     form = MailProviderForm
-    list_display = ["name", "kind", "for_registrations", "for_mailouts", "allows_bulk"]
-    readonly_fields = ["webhook_address", "updated_at"]
+    list_display = [
+        "name",
+        "kind",
+        "for_registrations",
+        "for_mailouts",
+        "allows_bulk",
+        "mailouts_paused",
+    ]
+    readonly_fields = ["pause_reason", "webhook_address", "updated_at"]
     fieldsets = [
-        (None, {"fields": ["name", "kind", "sender"]}),
+        (None, {"fields": ["name", "kind", "sender", "postal_address"]}),
         (
             _("Used for"),
-            {"fields": ["for_registrations", "for_mailouts", "allows_bulk"]},
+            {
+                "fields": [
+                    "for_registrations",
+                    "for_mailouts",
+                    "allows_bulk",
+                    "mailouts_paused",
+                    "pause_reason",
+                ]
+            },
         ),
         (
             _("Mail server (SMTP)"),
@@ -174,6 +192,14 @@ class MailProviderAdmin(admin.ModelAdmin):
                 _("No provider is used for registration mail, so none is sent."),
                 messages.WARNING,
             )
+        if MailProvider.objects.filter(
+            for_mailouts=True, mailouts_paused=True
+        ).exists():
+            self.message_user(
+                request,
+                _("Mailouts are paused. Open the provider to see why."),
+                messages.WARNING,
+            )
         return super().changelist_view(request, extra_context)
 
     def save_model(self, request, obj, form, change):
@@ -181,6 +207,9 @@ class MailProviderAdmin(admin.ModelAdmin):
             obj.set_password(password)
         if secret := form.cleaned_data.get("webhook_secret"):
             obj.set_webhook_secret(secret)
+        if "mailouts_paused" in form.changed_data and not obj.mailouts_paused:
+            obj.pause_reason = ""
+            obj.resumed_at = timezone.now()
         super().save_model(request, obj, form, change)
         if to := form.cleaned_data.get("test_to"):
             self._send_test(request, obj, to)

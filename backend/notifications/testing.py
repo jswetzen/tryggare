@@ -10,6 +10,7 @@ def mail_provider(**fields) -> MailProvider:
         "name": "Test",
         "host": "smtp.example.com",
         "sender": "info@example.com",
+        "postal_address": "Lägret\nVägen 1, 123 45 Orten",
         "for_registrations": True,
         "for_mailouts": True,
         **fields,

@@ -48,6 +48,7 @@ const setup = (over: Partial<AudienceSetup> = {}): AudienceSetup => ({
   saved: [],
   recent: [],
   blocked: null,
+  information_closed: false,
   ...over
 });
 const berg = { name: 'Eva', family: 'Berg', email: 'eva@example.com', people: ['Ida Berg'] };
@@ -70,12 +71,14 @@ const mailout = (over: Partial<Mailout> = {}): Mailout => ({
   id: 'm1',
   event: 'e1',
   event_name: 'Lägret',
+  kind: 'information',
   criteria: {},
   sentence: 'Alla på Lägret',
   subject: '',
   body: '',
   status: 'draft',
   results: {},
+  blocked: null,
   created_at: '2027-01-01T10:00:00Z',
   queued_at: null,
   finished_at: null,
@@ -108,12 +111,14 @@ const show = () =>
     data: { user: { permissions: ['mailouts.add_savedfilter'], is_staff: false } }
   } as never);
 
-async function toStep3() {
+async function toStep3(confirmed = true) {
   show();
   await user.click(await screen.findByRole('button', { name: 'Fortsätt med 1 person' }));
   await user.type(screen.getByLabelText('Ämne'), 'Snart');
   await user.type(screen.getByLabelText('Text'), 'Hej');
   await user.click(screen.getByRole('button', { name: 'Fortsätt till kontroll' }));
+  const confirm = await screen.findByRole('checkbox', { name: /praktisk information om Lägret/ }).catch(() => null);
+  if (confirm && confirmed) await user.click(confirm);
   return screen.findByRole('button', { name: 'Skicka till 1 mailadress' });
 }
 
@@ -130,7 +135,7 @@ describe('who', () => {
     answerOld(audience({ people: 99 }));
     await new Promise((resolve) => setTimeout(resolve));
     expect(screen.queryByText(/99/)).toBeNull();
-    expect(api.audience).toHaveBeenLastCalledWith('e1', { payment: ['unpaid'], session: ['s1'] });
+    expect(api.audience).toHaveBeenLastCalledWith('e1', { payment: ['unpaid'], session: ['s1'] }, 'information');
   });
 
   it('does not go on when nobody can be reached', async () => {
@@ -177,7 +182,46 @@ describe('who', () => {
     expect(api.audience).not.toHaveBeenCalled();
     await user.click(screen.getByRole('checkbox', { name: 'Fredag' }));
     expect(await screen.findByRole('button', { name: 'Fortsätt med 1 person' })).toBeEnabled();
-    expect(api.audience).toHaveBeenCalledWith('e1', { session: ['s1'] });
+    expect(api.audience).toHaveBeenCalledWith('e1', { session: ['s1'] }, 'information');
+  });
+});
+
+describe('kind', () => {
+  it('sends an invitation only to those who agreed, whatever was filtered before', async () => {
+    show();
+    await user.click(await screen.findByRole('radio', { name: /Inte betalat hela/ }));
+    await user.click(screen.getByRole('radio', { name: /^Inbjudan/ }));
+    expect(api.audience).toHaveBeenLastCalledWith('e1', { payment: ['unpaid'] }, 'invitation');
+    expect(screen.queryByText('Börja från')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Spara filtret' })).toBeNull();
+    await user.click(await screen.findByRole('button', { name: 'Fortsätt med 1 person' }));
+    expect(screen.getByText(/Går bara till dem som har sagt ja\./)).toBeInTheDocument();
+    await user.type(screen.getByLabelText('Ämne'), 'Välkommen');
+    await user.type(screen.getByLabelText('Text'), 'Hej');
+    await user.click(screen.getByRole('button', { name: 'Fortsätt till kontroll' }));
+    expect(api.create).toHaveBeenCalledWith(expect.objectContaining({ kind: 'invitation' }));
+    // Nothing to confirm: the group itself is the safeguard.
+    api.send.mockResolvedValue(mailout({ status: 'sending' }));
+    await user.click(await screen.findByRole('button', { name: 'Skicka till 1 mailadress' }));
+    expect(api.send).toHaveBeenCalled();
+  });
+
+  it('is only an invitation long after the event', async () => {
+    api.setup.mockResolvedValue(setup({ information_closed: true }));
+    api.audience.mockResolvedValue(audience({ people: 0, addresses: 0, reachable: [] }));
+    show();
+    expect(await screen.findByRole('radio', { name: /^Information.*mer än 30 dagar sedan/ })).toBeDisabled();
+    expect(screen.getByRole('radio', { name: /^Inbjudan/ })).toBeChecked();
+    await user.click(await screen.findByRole('button', { name: 'Fortsätt med 0 personer' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('Ingen har sagt ja till inbjudningar än');
+  });
+
+  it('has to be confirmed when it is event information', async () => {
+    const send = await toStep3(false);
+    await user.click(send);
+    expect(api.send).not.toHaveBeenCalled();
+    expect(screen.getByRole('alert')).toHaveTextContent('Är det en inbjudan');
+    expect(screen.getByRole('checkbox', { name: /praktisk information/ })).toHaveFocus();
   });
 });
 
@@ -193,7 +237,7 @@ describe('what', () => {
     await user.click(screen.getByRole('button', { name: 'Namn' }));
     expect(screen.getByLabelText('Text')).toHaveValue('Hej {namn}');
     await user.click(screen.getByRole('button', { name: 'Fortsätt till kontroll' }));
-    expect(api.create).toHaveBeenCalledWith({ event: 'e1', criteria: {}, subject: 'Till {event}', body: 'Hej {name}' });
+    expect(api.create).toHaveBeenCalledWith({ event: 'e1', kind: 'information', criteria: {}, subject: 'Till {event}', body: 'Hej {name}' });
   });
 });
 

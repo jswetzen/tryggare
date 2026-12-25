@@ -44,9 +44,14 @@ class SavedFilter(models.Model):
 class Mailout(models.Model):
     """One text sent once to the people a filter matched when it was sent.
 
-    Event information only: it always belongs to an event and can only reach
-    that event's people, except those who have unsubscribed (OptOut).
+    Its kind decides who it can reach: event information only that event's
+    people, and an invitation only those who agreed to get them. Neither reaches
+    anyone who has unsubscribed (OptOut).
     """
+
+    class Kind(models.TextChoices):
+        INFORMATION = "information", _("Event information")
+        INVITATION = "invitation", _("Invitation")
 
     class Status(models.TextChoices):
         DRAFT = "draft", _("Draft")
@@ -61,6 +66,13 @@ class Mailout(models.Model):
         related_name="mailouts",
         verbose_name=_("Event"),
     )
+    kind = models.CharField(
+        max_length=20,
+        choices=Kind.choices,
+        default=Kind.INFORMATION,
+        verbose_name=_("Kind"),
+    )
+    # Not used by an invitation.
     criteria = models.JSONField(default=dict, blank=True, verbose_name=_("Filter"))
     subject = models.CharField(max_length=200, blank=True, verbose_name=_("Subject"))
     body = models.TextField(max_length=20000, blank=True, verbose_name=_("Text"))
@@ -130,8 +142,13 @@ class MailoutRecipient(models.Model):
     mailout = models.ForeignKey(
         Mailout, on_delete=models.CASCADE, related_name="recipients"
     )
+    # None for an invitation: it goes to a consent, which has no family. Those
+    # rows are cleared by invitations.py instead.
     family = models.ForeignKey(
-        "families.Family", on_delete=models.CASCADE, related_name="mailout_recipients"
+        "families.Family",
+        on_delete=models.CASCADE,
+        null=True,
+        related_name="mailout_recipients",
     )
     name = models.CharField(max_length=255)
     email = models.EmailField(blank=True)
@@ -139,6 +156,7 @@ class MailoutRecipient(models.Model):
         max_length=20, choices=Status.choices, default=Status.PENDING
     )
     reason = models.CharField(max_length=20, choices=Reason.choices, blank=True)
+    complained = models.BooleanField(default=False)
     attempted_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
@@ -160,3 +178,33 @@ class OptOut(models.Model):
 
     def __str__(self) -> str:
         return self.address_hash
+
+
+class InvitationConsent(models.Model):
+    """A yes to invitations, with what was asked and when. See invitations.py.
+
+    Kept apart from the family and the registration, which are anonymised.
+    """
+
+    address_hash = models.CharField(max_length=43, unique=True, editable=False)
+    email = models.EmailField(verbose_name=_("Email"))
+    name = models.CharField(max_length=255, blank=True, verbose_name=_("Name"))
+    event = models.ForeignKey(
+        "events.Event",
+        on_delete=models.SET_NULL,
+        null=True,
+        related_name="+",
+        verbose_name=_("Event"),
+    )
+    event_name = models.CharField(max_length=255, verbose_name=_("Agreed at"))
+    wording = models.TextField(verbose_name=_("What they agreed to"))
+    consented_at = models.DateTimeField(verbose_name=_("Agreed on"))
+    confirmed_at = models.DateTimeField(verbose_name=_("Address confirmed on"))
+
+    class Meta:
+        verbose_name = _("Consent to invitations")
+        verbose_name_plural = _("Consents to invitations")
+        ordering = ["-consented_at"]
+
+    def __str__(self) -> str:
+        return self.email

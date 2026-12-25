@@ -24,7 +24,7 @@ const fields = [
     ]
   }
 ];
-const words = { name: 'namn', event: 'evenemang', dates: 'datum' };
+const words = { name: 'namn', event: 'evenemang', dates: 'datum', link: 'anmälningslänk' };
 
 describe('criteria', () => {
   it('are the same whatever the order, and an empty field is no field', () => {

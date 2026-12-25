@@ -37,6 +37,10 @@ class MailProvider(models.Model):
         TLS = "tls", _("TLS from the start (usually port 465)")
         NONE = "none", _("None (usually port 25)")
 
+    class PauseReason(models.TextChoices):
+        BOUNCES = "bounces", _("Too many mails bounced")
+        COMPLAINTS = "complaints", _("A recipient reported a mailout as spam")
+
     name = models.CharField(max_length=100, verbose_name=_("Name"))
     kind = models.CharField(
         max_length=20,
@@ -51,6 +55,15 @@ class MailProvider(models.Model):
         help_text=_(
             "For example info@example.com. The provider must be allowed to send "
             "from that domain."
+        ),
+    )
+    postal_address = models.TextField(
+        blank=True,
+        max_length=500,
+        verbose_name=_("Organizer's name and postal address"),
+        help_text=_(
+            "Shown at the end of every mail. Needed for mailouts, and Lettermint "
+            "requires it in all mail."
         ),
     )
     for_registrations = models.BooleanField(
@@ -73,6 +86,23 @@ class MailProvider(models.Model):
             "first. Lettermint allows it, Simply.com does not."
         ),
     )
+    mailouts_paused = models.BooleanField(
+        default=False,
+        verbose_name=_("Mailouts are paused"),
+        help_text=_(
+            "Turned on automatically before bounces or spam complaints reach the "
+            "provider's limits. Find out why before you turn it off."
+        ),
+    )
+    pause_reason = models.CharField(
+        max_length=20,
+        choices=PauseReason.choices,
+        blank=True,
+        editable=False,
+        verbose_name=_("Paused because"),
+    )
+    # Bounces and complaints before this have been dealt with.
+    resumed_at = models.DateTimeField(null=True, blank=True, editable=False)
     host = models.CharField(max_length=255, blank=True, verbose_name=_("Server"))
     port = models.PositiveIntegerField(default=587, verbose_name=_("Port"))
     encryption = models.CharField(
@@ -130,6 +160,11 @@ class MailProvider(models.Model):
         if self.allows_bulk and self.forbids_bulk:
             raise ValidationError(
                 {"allows_bulk": _("This provider's terms forbid bulk mail.")}
+            )
+
+        if self.kind == self.Kind.LETTERMINT and not self.postal_address.strip():
+            raise ValidationError(
+                {"postal_address": _("Lettermint requires it in every mail.")}
             )
 
     def validate_constraints(self, exclude=None):

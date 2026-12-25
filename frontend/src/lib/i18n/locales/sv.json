@@ -1211,7 +1211,9 @@
     "blocked": {
       "title": "Utskick kan inte skickas än",
       "not_configured": "Ingen mailleverantör är vald för utskick. En administratör kan välja en under Inställningar, Mailleverantörer. Du kan förbereda utskick så länge.",
-      "bulk_not_allowed": "Mailleverantören är inte godkänd för utskick till många. En administratör kan ändra det under Inställningar, Mailleverantörer. Du kan förbereda utskick så länge."
+      "bulk_not_allowed": "Mailleverantören är inte godkänd för utskick till många. En administratör kan ändra det under Inställningar, Mailleverantörer. Du kan förbereda utskick så länge.",
+      "no_postal_address": "Arrangörens postadress saknas, och den måste stå i varje mail. En administratör kan skriva in den under Inställningar, Mailleverantörer. Du kan förbereda utskick så länge.",
+      "paused": "Utskick är pausade för att för många mail har studsat eller anmälts som skräppost. En administratör måste titta på det under Inställningar, Mailleverantörer. Mail som väntar skickas om pausen hävs inom 24 timmar."
     },
     "edit": "Ändra",
     "editLabel": "Ändra: {step}",
@@ -1233,7 +1235,8 @@
       "continue": "Fortsätt med {count, plural, one {# person} other {# personer}}",
       "nobody": "Ingen av dem går att nå med mail. Ändra filtret.",
       "broken": "Ett val i filtret finns inte längre. Välj på nytt vilka som ska få mailet.",
-      "countError": "Det gick inte att räkna ut vilka som får mailet."
+      "countError": "Det gick inte att räkna ut vilka som får mailet.",
+      "nobodyInvited": "Ingen har sagt ja till inbjudningar än. Frågan ställs när man anmäler sig."
     },
     "people": "{count, plural, one {# person} other {# personer}}",
     "addresses": "{count, plural, one {# mailadress} other {# mailadresser}}",
@@ -1280,7 +1283,10 @@
     },
     "what": {
       "title": "Vad ska det stå?",
-      "about": "Information om evenemanget. Går bara till anmälda. Längst ner i mailet får de en länk för att säga nej till fler utskick.",
+      "about": {
+        "information": "Information om evenemanget. Går bara till anmälda. Längst ner i mailet får de en länk för att säga nej till fler utskick.",
+        "invitation": "Inbjudan. Går bara till dem som har sagt ja. Längst ner i mailet får de en länk för att säga nej till fler utskick."
+      },
       "subject": "Ämne",
       "body": "Text",
       "insert": "Infoga i texten",
@@ -1295,12 +1301,14 @@
     "fill": {
       "name": "Namn",
       "event": "Evenemang",
-      "dates": "Datum"
+      "dates": "Datum",
+      "link": "Anmälningslänk"
     },
     "token": {
       "name": "namn",
       "event": "evenemang",
-      "dates": "datum"
+      "dates": "datum",
+      "link": "anmälningslänk"
     },
     "check": {
       "title": "Kontrollera och skicka",
@@ -1315,7 +1323,9 @@
       "send": "Skicka till {count, plural, one {# mailadress} other {# mailadresser}}",
       "noUndo": "Det går inte att ångra ett mail som har skickats.",
       "changed": "Vilka som får mailet har ändrats sedan du kontrollerade. Titta igen innan du skickar.",
-      "sendError": "Utskicket kunde inte skickas. Försök igen."
+      "sendError": "Utskicket kunde inte skickas. Försök igen.",
+      "isInformation": "Det här är praktisk information om {event}, inte reklam eller en inbjudan till något annat.",
+      "isInformationMissing": "Kryssa i att det är information om evenemanget. Är det en inbjudan, gå tillbaka till steg 1 och välj det."
     },
     "result": {
       "done": "Utskicket är klart",
@@ -1332,7 +1342,15 @@
       "mail": "Mailet"
     },
     "event": "Evenemang",
-    "noEvents": "Det finns inga evenemang än."
+    "noEvents": "Det finns inga evenemang än.",
+    "kind": {
+      "title": "Vad är det för mail?",
+      "information": "Information om evenemanget",
+      "informationHint": "Går till dem som är anmälda. Tider, packlista, betalning och annat de behöver veta.",
+      "informationClosed": "Det är mer än 30 dagar sedan evenemanget. Nu går det bara att skicka inbjudningar.",
+      "invitation": "Inbjudan",
+      "invitationHint": "Går bara till dem som har sagt ja till inbjudningar. Nästa evenemang, insamlingar och reklam hör hit."
+    }
   },
   "unsubscribe": {
     "pageTitle": "Utskick från Tryggare",

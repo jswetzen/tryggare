@@ -673,8 +673,11 @@ class UnsubscribeTests(MailoutTestCase):
         """The link as it stands in the mail that was sent."""
         self.send(self.draft())
         run_mailouts()
-        link = mail.outbox[-1].body.strip().splitlines()[-1]
-        self.assertTrue(link.startswith("https://t.example/unsubscribe/"))
+        [link] = [
+            line
+            for line in mail.outbox[-1].body.splitlines()
+            if line.startswith("https://t.example/unsubscribe/")
+        ]
         return link
 
     def test_the_page_and_changing_ones_mind(self):
@@ -744,7 +747,7 @@ class UnsubscribeTests(MailoutTestCase):
     def test_staff_cannot_unsubscribe_someone_from_the_preview(self):
         self.registered("Berg")
         body = self.post(self.draft(), "preview").data["example"]["body"]
-        self.assertTrue(body.strip().endswith("https://t.example/unsubscribe/\u2026"))
+        self.assertIn("https://t.example/unsubscribe/\u2026\n", body)
 
 
 @with_mail(kind="lettermint", allows_bulk=True)

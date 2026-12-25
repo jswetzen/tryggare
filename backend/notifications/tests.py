@@ -155,6 +155,7 @@ class AdminTests(TestCase):
             "name": "Server",
             "kind": "smtp",
             "sender": "Lägret <info@example.com>",
+            "postal_address": "Lägret, Vägen 1",
             "for_registrations": "on",
             "host": "smtp.example.com",
             "port": "587",
@@ -219,6 +220,10 @@ class AdminTests(TestCase):
             ({"host": "", "password": "x"}, "host"),
             ({"sender": "nobody", "password": "x"}, "sender"),
             (
+                {"kind": "lettermint", "password": "x", "postal_address": " "},
+                "postal_address",
+            ),
+            (
                 {"host": "smtp.simply.com", "allows_bulk": "on", "password": "x"},
                 "allows_bulk",
             ),
@@ -260,6 +265,20 @@ class AdminTests(TestCase):
             ):
                 response = self.save(host=host, username="", test_to="me@example.com")
                 self.assertContains(response, advice)
+
+    def test_starting_paused_mailouts_again(self):
+        provider = mail_provider(username="", mailouts_paused=True)
+        provider.pause_reason = "bounces"
+        provider.save()
+        self.save(provider, username="", mailouts_paused="on")
+        provider.refresh_from_db()
+        self.assertEqual(
+            (provider.pause_reason, provider.resumed_at), ("bounces", None)
+        )
+        self.save(provider, username="")
+        provider.refresh_from_db()
+        self.assertEqual(provider.pause_reason, "")
+        self.assertIsNotNone(provider.resumed_at)
 
     def test_the_list_warns_when_no_registration_mail_is_sent(self):
         url = reverse("admin:notifications_mailprovider_changelist")

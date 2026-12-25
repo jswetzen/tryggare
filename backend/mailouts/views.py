@@ -47,8 +47,10 @@ def _starting_points(event) -> dict:
 
     recent = []
     taken = [f["criteria"] for f in [*presets, *working]]
-    for mailout in event.mailouts.exclude(status=Mailout.Status.DRAFT).order_by(
-        "-queued_at"
+    for mailout in (
+        event.mailouts.filter(kind=Mailout.Kind.INFORMATION)
+        .exclude(status=Mailout.Status.DRAFT)
+        .order_by("-queued_at")
     ):
         try:
             criteria = audience.clean(event, mailout.criteria)
@@ -75,10 +77,14 @@ def _starting_points(event) -> dict:
     return {"presets": presets, "saved": saved, "recent": recent}
 
 
-def _audience_payload(event, criteria) -> tuple[dict, audience.Audience]:
+def _audience_payload(event, criteria, kind) -> tuple[dict, audience.Audience]:
     try:
-        found = audience.audience(event, criteria)
-        sentence = audience.sentence(event, criteria)
+        found = audience.audience(event, criteria, kind)
+        sentence = (
+            audience.invitation_sentence(event)
+            if kind == Mailout.Kind.INVITATION
+            else audience.sentence(event, criteria)
+        )
     except audience.BrokenFilter as exc:
         raise ValidationError({"criteria": [str(exc)]}) from exc
     listed = [*found.reachable, *found.unreachable]
@@ -128,6 +134,7 @@ class AudienceView(APIView):
                 **_starting_points(event),
                 "fill_ins": FILL_INS,
                 "blocked": bulk.blocked_reason(),
+                "information_closed": sending.information_closed(event),
             }
         )
 
@@ -136,7 +143,9 @@ class AudienceView(APIView):
         serializer = AudienceRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         payload, _found = _audience_payload(
-            event, serializer.validated_data["criteria"]
+            event,
+            serializer.validated_data["criteria"],
+            serializer.validated_data["kind"],
         )
         return Response(payload)
 
@@ -189,7 +198,9 @@ class MailoutViewSet(viewsets.ModelViewSet):
         """The audience, and the mail as one of them would get it: the one at
         the address in ``to`` if it is still among them, else the first."""
         mailout = self.get_object()
-        payload, found = _audience_payload(mailout.event, mailout.criteria)
+        payload, found = _audience_payload(
+            mailout.event, mailout.criteria, mailout.kind
+        )
         example = None
         if found.reachable:
             to = request.data.get("to")
@@ -236,7 +247,12 @@ class MailoutViewSet(viewsets.ModelViewSet):
         except sending.CannotSend as exc:
             return self._refuse(exc.code)
         data = self.get_serializer(mailout).data
-        self._log(request, "mailout_sent", mailout, {"results": data["results"]})
+        self._log(
+            request,
+            "mailout_sent",
+            mailout,
+            {"kind": mailout.kind, "results": data["results"]},
+        )
         return Response(data, status=status.HTTP_202_ACCEPTED)
 
     @action(detail=True, methods=["post"])
@@ -252,7 +268,7 @@ class MailoutViewSet(viewsets.ModelViewSet):
             [
                 {
                     "name": r.name,
-                    "family": r.family.last_name or "",
+                    "family": (r.family.last_name if r.family else "") or "",
                     "email": r.email,
                     "status": r.status,
                     "reason": r.get_reason_display(),

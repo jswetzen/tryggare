@@ -3227,3 +3227,71 @@ msgstr "In a container, localhost is Tryggare itself. Write the machine's addres
 
 msgid "The server may need to be told to accept mail from Tryggare's address."
 msgstr "The server may need to be told to accept mail from Tryggare's address."
+
+msgid "A recipient reported a mailout as spam"
+msgstr "A recipient reported a mailout as spam"
+
+msgid "Address confirmed on"
+msgstr "Address confirmed on"
+
+msgid "Agreed at"
+msgstr "Agreed at"
+
+msgid "Agreed on"
+msgstr "Agreed on"
+
+msgid "Consent to invitations"
+msgstr "Consent to invitations"
+
+msgid "Consents to invitations"
+msgstr "Consents to invitations"
+
+#, python-format
+msgid "Email me invitations to future events from %(name)s"
+msgstr "Email me invitations to future events from %(name)s"
+
+msgid "Email me invitations to the organizer's future events"
+msgstr "Email me invitations to the organizer's future events"
+
+msgid "Event information"
+msgstr "Event information"
+
+#, python-format
+msgid "Everyone who has agreed to get invitations and is not registered for %(event)s"
+msgstr "Everyone who has agreed to get invitations and is not registered for %(event)s"
+
+msgid "Invitation"
+msgstr "Invitation"
+
+msgid "Lettermint requires it in every mail."
+msgstr "Lettermint requires it in every mail."
+
+msgid "Mailouts are paused"
+msgstr "Mailouts are paused"
+
+msgid "Mailouts are paused. Open the provider to see why."
+msgstr "Mailouts are paused. Open the provider to see why."
+
+msgid "Optional. Your name and email address are then kept after this event too. You can say no at any time with the link in every email."
+msgstr "Optional. Your name and email address are then kept after this event too. You can say no at any time with the link in every email."
+
+msgid "Organizer's name and postal address"
+msgstr "Organizer's name and postal address"
+
+msgid "Paused because"
+msgstr "Paused because"
+
+msgid "Shown at the end of every mail. Needed for mailouts, and Lettermint requires it in all mail."
+msgstr "Shown at the end of every mail. Needed for mailouts, and Lettermint requires it in all mail."
+
+msgid "Too many mails bounced"
+msgstr "Too many mails bounced"
+
+msgid "Turned on automatically before bounces or spam complaints reach the provider's limits. Find out why before you turn it off."
+msgstr "Turned on automatically before bounces or spam complaints reach the provider's limits. Find out why before you turn it off."
+
+msgid "What they agreed to"
+msgstr "What they agreed to"
+
+msgid "You get this because you agreed to get invitations to future events. Here you can say no to more mailouts:"
+msgstr "You get this because you agreed to get invitations to future events. Here you can say no to more mailouts:"

@@ -26,6 +26,8 @@ from events.models import Event, EventTicket, SessionTicket
 from families.models import Family, Parent
 from registrations.models import Payment, Registration, RegistrationExtra
 
+from . import invitations
+from .models import Mailout
 from .optout import opted_out
 
 S = Registration.Status
@@ -440,7 +442,31 @@ class Audience:
         return hashlib.sha256("\n".join(addresses).encode()).hexdigest()
 
 
-def audience(event: Event, criteria) -> Audience:
+def _invited(event) -> Audience:
+    """Everyone who agreed to invitations and is not already coming."""
+    coming = {
+        email.lower()
+        for email in Registration.objects.filter(event=event)
+        .exclude(status__in=[S.PENDING_VERIFICATION, S.CANCELLED])
+        .values_list("contact_email", flat=True)
+    }
+    found = [
+        Recipient(None, consent.name, consent.email, "")
+        for consent in invitations.valid().order_by("name", "pk")
+        if consent.email.lower() not in coming
+    ]
+    return Audience(people=len(found), reachable=found, unreachable=[])
+
+
+def invitation_sentence(event) -> str:
+    return _(
+        "Everyone who has agreed to get invitations and is not registered for %(event)s"
+    ) % {"event": event.name}
+
+
+def audience(event: Event, criteria, kind=Mailout.Kind.INFORMATION) -> Audience:
+    if kind == Mailout.Kind.INVITATION:
+        return _invited(event)
     holdings = people(event, criteria)
     found = recipients(event, holdings)
     return Audience(

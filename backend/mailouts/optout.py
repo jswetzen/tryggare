@@ -15,7 +15,7 @@ from .models import OptOut
 _signer = Signer(sep=".", salt="mailouts.unsubscribe")
 
 
-def _hash(email: str) -> str:
+def hash_address(email: str) -> str:
     digest = hashlib.sha256(email.strip().lower().encode()).digest()
     return urlsafe_b64encode(digest).decode().rstrip("=")
 
@@ -23,7 +23,9 @@ def _hash(email: str) -> str:
 def link(email: str) -> str:
     """The page where the owner of ``email`` unsubscribes. The link names no
     address, and works for as long as SECRET_KEY stays the same."""
-    return f"{settings.FRONTEND_BASE_URL}/unsubscribe/{_signer.sign(_hash(email))}"
+    return (
+        f"{settings.FRONTEND_BASE_URL}/unsubscribe/{_signer.sign(hash_address(email))}"
+    )
 
 
 def example_link() -> str:
@@ -51,12 +53,12 @@ def set_opted_out(address_hash: str, opted_out: bool) -> None:
 
 
 def opt_out(email: str) -> None:
-    set_opted_out(_hash(email), True)
+    set_opted_out(hash_address(email), True)
 
 
 def opted_out(emails) -> set[str]:
     """Those of ``emails`` that have unsubscribed."""
-    hashes = {email: _hash(email) for email in emails if email}
+    hashes = {email: hash_address(email) for email in emails if email}
     found = set(
         OptOut.objects.filter(address_hash__in=hashes.values()).values_list(
             "address_hash", flat=True

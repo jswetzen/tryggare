@@ -16,7 +16,7 @@ from django.db.models import Q
 from notifications.models import MailProvider
 from notifications.secrets import SecretUnreadable
 
-from . import optout
+from . import health, optout
 from .models import MailoutRecipient
 
 logger = logging.getLogger(__name__)
@@ -60,6 +60,8 @@ def handle(payload: dict) -> None:
     address = data.get("recipient")
     if event in WANTS_NO_MORE and isinstance(address, str):
         optout.opt_out(address)
+        if event == "message.spam_complaint":
+            _update(data, complained=True)
     elif event in NOT_DELIVERED:
         reasons = [data.get("reason"), *(data.get("matching_reasons") or [])]
         if event == "message.suppressed" and "unsubscribe" in reasons:
@@ -68,6 +70,7 @@ def handle(payload: dict) -> None:
             _update(data, status=R.OPTED_OUT, reason="")
         else:
             _update(data, status=R.FAILED, reason=Reason.BOUNCED)
+    health.check()
 
 
 def _update(data, **outcome) -> None:

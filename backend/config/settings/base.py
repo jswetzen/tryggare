@@ -297,6 +297,8 @@ EMAIL_PORT = int(os.getenv("EMAIL_PORT", "587"))
 EMAIL_HOST_USER = os.getenv("EMAIL_HOST_USER", "")
 EMAIL_HOST_PASSWORD = os.getenv("EMAIL_HOST_PASSWORD", "")
 EMAIL_USE_TLS = os.getenv("EMAIL_USE_TLS", "true").lower() == "true"  # STARTTLS
+# The organizer's name and postal address, shown in every mail. "\n" breaks a line.
+EMAIL_POSTAL_ADDRESS = os.getenv("EMAIL_POSTAL_ADDRESS", "").replace("\\n", "\n")
 EMAIL_USE_SSL = os.getenv("EMAIL_USE_SSL", "false").lower() == "true"  # Port 465
 # Must stay below registrations.views.STALE_RESERVATION_AGE: a hung SMTP call
 # would otherwise let a retry reclaim the idempotency key mid-request.

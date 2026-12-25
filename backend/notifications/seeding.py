@@ -41,6 +41,7 @@ def seed_mail_provider(using, apps=global_apps, **_kwargs):
                 else "none"
             ),
             sender=settings.DEFAULT_FROM_EMAIL,
+            postal_address=settings.EMAIL_POSTAL_ADDRESS,
             allows_bulk=settings.EMAIL_ALLOWS_BULK,
             for_registrations=True,
             for_mailouts=True,

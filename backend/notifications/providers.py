@@ -78,6 +78,8 @@ class SmtpProvider:
             )
             return False
 
+        if address := self.provider.postal_address.strip():
+            body = f"{body.rstrip()}\n\n--\n{address}\n"
         send_mail(
             subject=subject,
             message=body,

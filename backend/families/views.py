@@ -13,6 +13,7 @@ from config.permissions import DjangoModelPermissionsWithView, model_permissions
 from events.models import EventTicket, SessionTicket
 from registrations.models import Registration
 from .dsar import (
+    forget_invitations,
     build_family_export,
     family_export_to_csv,
     scrub_family_audit_logs,
@@ -423,6 +424,7 @@ class FamilyViewSet(viewsets.ModelViewSet):
             },
         )
         scrub_family_audit_logs(family)
+        forget_invitations(family)
         family.delete()
 
         return Response({"erased": True, "export": export})

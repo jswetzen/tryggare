@@ -19,6 +19,8 @@ logger = logging.getLogger(__name__)
 
 NOT_CONFIGURED = "not_configured"
 BULK_NOT_ALLOWED = "bulk_not_allowed"
+NO_POSTAL_ADDRESS = "no_postal_address"
+PAUSED = "paused"
 
 
 class NotSentYet(Exception):
@@ -46,6 +48,10 @@ def blocked_reason() -> str | None:
         return NOT_CONFIGURED
     if not provider.allows_bulk or provider.forbids_bulk:
         return BULK_NOT_ALLOWED
+    if not provider.postal_address.strip():
+        return NO_POSTAL_ADDRESS
+    if provider.mailouts_paused:
+        return PAUSED
     return None
 
 

@@ -1,0 +1,133 @@
+"""Consent to be invited to future events: asked at registration, kept apart
+from the family so that it outlives the event's data, and the only thing an
+invitation can be sent on.
+
+The question is worded here, not in the frontend, so that what is stored as
+proof is what the person read.
+"""
+
+from datetime import timedelta
+
+from django.conf import settings
+from django.db.models import Q
+from django.utils import timezone, translation
+from django.utils.translation import gettext as _
+
+from notifications.bulk import bulk_provider
+
+from . import optout
+from .models import InvitationConsent, MailoutRecipient, OptOut
+
+REDACTED = "REDACTED"
+# A yes is not for ever. Registering again with the box ticked renews it.
+CONSENT_LASTS = timedelta(days=3 * 365)
+# How long a withdrawn consent, and who got which invitation, can be shown to
+# somebody who complains.
+PROOF_KEPT = timedelta(days=365)
+
+
+def offered() -> bool:
+    """Never ask for a consent this deployment has no way to use."""
+    if settings.DEMO_MODE:
+        return True
+    provider = bulk_provider()
+    return bool(provider and provider.allows_bulk and not provider.forbids_bulk)
+
+
+def question(language: str) -> dict:
+    with translation.override(language):
+        sender = settings.DATA_CONTROLLER_NAME
+        return {
+            "label": _("Email me invitations to future events from %(name)s")
+            % {"name": sender}
+            if sender
+            else _("Email me invitations to the organizer's future events"),
+            "help": _(
+                "Optional. Your name and email address are then kept after this "
+                "event too. You can say no at any time with the link in every email."
+            ),
+        }
+
+
+def wording(language: str) -> str:
+    asked = question(language)
+    return f"{asked['label']}\n{asked['help']}"
+
+
+def record(registration) -> None:
+    """Called once the address is confirmed: anybody can type somebody else's."""
+    if not registration.invitation_wording:
+        return
+    parent = registration.family.parents.order_by("pk").first()
+    address_hash = optout.hash_address(registration.contact_email)
+    InvitationConsent.objects.update_or_create(
+        address_hash=address_hash,
+        defaults={
+            "email": registration.contact_email,
+            "name": (parent.first_name if parent else "")
+            or registration.family.last_name
+            or "",
+            "event": registration.event,
+            "event_name": registration.event.name,
+            "wording": registration.invitation_wording,
+            "consented_at": registration.submitted_at,
+            "confirmed_at": registration.verified_at,
+        },
+    )
+    # The newer answer counts.
+    optout.set_opted_out(address_hash, False)
+
+
+def valid():
+    """The consents that count today."""
+    return InvitationConsent.objects.filter(
+        consented_at__gte=timezone.now() - CONSENT_LASTS
+    ).exclude(address_hash__in=OptOut.objects.values("address_hash"))
+
+
+def _hashes(addresses) -> set[str]:
+    return {optout.hash_address(address) for address in addresses if address}
+
+
+def held_about(addresses):
+    return InvitationConsent.objects.filter(address_hash__in=_hashes(addresses))
+
+
+def sent_to(addresses):
+    """The invitations' recipient rows, which belong to no family."""
+    match = Q(pk__in=[])
+    for address in addresses:
+        if address:
+            match |= Q(email__iexact=address)
+    return MailoutRecipient.objects.filter(match, family=None)
+
+
+def forget(addresses) -> None:
+    """Erasure. A no stays, as a hash, or the person could be mailed again."""
+    held_about(addresses).delete()
+    _redact(sent_to(addresses))
+
+
+def _redact(recipients) -> None:
+    recipients.filter(status=MailoutRecipient.Status.PENDING).update(
+        status=MailoutRecipient.Status.FAILED, reason=MailoutRecipient.Reason.STOPPED
+    )
+    recipients.update(name=REDACTED, email="")
+
+
+def purge() -> None:
+    """Daily, with the rest of the retention run."""
+    now = timezone.now()
+    InvitationConsent.objects.filter(
+        Q(consented_at__lt=now - CONSENT_LASTS)
+        | Q(
+            address_hash__in=OptOut.objects.filter(
+                created_at__lt=now - PROOF_KEPT
+            ).values("address_hash")
+        )
+    ).delete()
+    _redact(
+        MailoutRecipient.objects.filter(
+            family=None, mailout__queued_at__lt=now - PROOF_KEPT
+        ).exclude(email="")
+    )

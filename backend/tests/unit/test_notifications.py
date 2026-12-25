@@ -48,7 +48,8 @@ class TestSmtpProvider:
         sent = mail.outbox[0]
         assert sent.to == ["guardian@example.com"]
         assert sent.subject == "Subject"
-        assert sent.body == "Body text"
+        # The provider's terms ask for the organizer's address in every mail.
+        assert sent.body == "Body text\n\n--\nLägret\nVägen 1, 123 45 Orten\n"
 
     @pytest.mark.django_db
     def test_send_records_a_send_log_entry(self, settings):

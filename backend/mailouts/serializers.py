@@ -2,6 +2,8 @@ from django.db.models import Count
 from django.utils.translation import gettext as _
 from rest_framework import serializers
 
+from notifications.bulk import blocked_reason
+
 from . import audience
 from .models import Mailout, SavedFilter
 from .text import unknown_fill_ins
@@ -14,6 +16,8 @@ class _FilteredSerializer(serializers.ModelSerializer):
 
     def get_sentence(self, obj) -> str | None:
         """None when the filter is broken: "needs attention"."""
+        if getattr(obj, "kind", None) == Mailout.Kind.INVITATION:
+            return audience.invitation_sentence(obj.event)
         try:
             return audience.sentence(obj.event, obj.criteria)
         except audience.BrokenFilter:
@@ -59,6 +63,8 @@ class SavedFilterSerializer(_FilteredSerializer):
 class MailoutSerializer(_FilteredSerializer):
     event_name = serializers.CharField(source="event.name", read_only=True)
     results = serializers.SerializerMethodField()
+    # Why one that is being sent stands still, such as a pause.
+    blocked = serializers.SerializerMethodField()
 
     class Meta:
         model = Mailout
@@ -66,17 +72,22 @@ class MailoutSerializer(_FilteredSerializer):
             "id",
             "event",
             "event_name",
+            "kind",
             "criteria",
             "sentence",
             "subject",
             "body",
             "status",
             "results",
+            "blocked",
             "created_at",
             "queued_at",
             "finished_at",
         ]
         read_only_fields = ["status", "created_at", "queued_at", "finished_at"]
+
+    def get_blocked(self, obj) -> str | None:
+        return blocked_reason() if obj.status == Mailout.Status.SENDING else None
 
     def get_results(self, obj) -> dict:
         return dict(
@@ -102,6 +113,9 @@ class MailoutSerializer(_FilteredSerializer):
 
 class AudienceRequestSerializer(serializers.Serializer):
     criteria = serializers.JSONField(default=dict)
+    kind = serializers.ChoiceField(
+        Mailout.Kind.choices, default=Mailout.Kind.INFORMATION
+    )
 
 
 class TestMailSerializer(serializers.Serializer):

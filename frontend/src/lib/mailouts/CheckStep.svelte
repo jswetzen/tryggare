@@ -4,10 +4,12 @@
   import { Button, Input } from '$lib/components/ui';
   import AudienceSummary from './AudienceSummary.svelte';
   import BlockedNotice from './BlockedNotice.svelte';
-  import { fullName, mailoutApi, type Preview } from './mailouts';
+  import { fullName, mailoutApi, type Kind, type Preview } from './mailouts';
 
   interface Props {
     draftId: string;
+    kind: Kind;
+    eventName: string;
     preview: Preview;
     sending: boolean;
     error: string;
@@ -15,7 +17,17 @@
     onsend: () => void;
   }
 
-  let { draftId, preview, sending, error, onexample, onsend }: Props = $props();
+  let { draftId, kind, eventName, preview, sending, error, onexample, onsend }: Props = $props();
+
+  // Staff say so themselves: this is where an invitation would otherwise slip through.
+  let isInformation = $state(false);
+  let unconfirmed = $state(false);
+
+  function send() {
+    unconfirmed = kind === 'information' && !isInformation;
+    if (unconfirmed) document.getElementById('is-information')?.focus();
+    else onsend();
+  }
 
   let testTo = $state('');
   let testing = $state(false);
@@ -93,13 +105,30 @@
 {/if}
 
 <div class="pt-4 space-y-2 border-t border-neutral-200">
+  {#if kind === 'information' && !preview.blocked}
+    <label class="flex items-start gap-3 py-2 cursor-pointer">
+      <input
+        id="is-information"
+        type="checkbox"
+        bind:checked={isInformation}
+        aria-describedby={unconfirmed && !isInformation ? 'is-information-error' : undefined}
+        class="mt-0.5 w-5 h-5 rounded text-primary-600 border-neutral-500 focus:ring-2 focus:ring-primary-500"
+      />
+      <span>{$t('mailouts.check.isInformation', { values: { event: eventName } })}</span>
+    </label>
+    {#if unconfirmed && !isInformation}
+      <p id="is-information-error" role="alert" class="font-semibold text-danger-700">
+        {$t('mailouts.check.isInformationMissing')}
+      </p>
+    {/if}
+  {/if}
   {#if error}<p role="alert" class="font-semibold text-danger-700">{error}</p>{/if}
   <Button
     fullWidth
     class="min-h-12"
     loading={sending}
     disabled={preview.blocked !== null || preview.addresses === 0}
-    onclick={onsend}
+    onclick={send}
   >
     {$t('mailouts.check.send', { values: { count: preview.addresses } })}
   </Button>

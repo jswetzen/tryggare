@@ -3251,3 +3251,71 @@ msgstr "I en container är localhost Tryggare självt. Skriv datorns adress på 
 
 msgid "The server may need to be told to accept mail from Tryggare's address."
 msgstr "Servern kan behöva ställas in så att den tar emot mail från Tryggares adress."
+
+msgid "A recipient reported a mailout as spam"
+msgstr "En mottagare har anmält ett utskick som skräppost"
+
+msgid "Address confirmed on"
+msgstr "Adressen bekräftad"
+
+msgid "Agreed at"
+msgstr "Sa ja vid"
+
+msgid "Agreed on"
+msgstr "Sa ja den"
+
+msgid "Consent to invitations"
+msgstr "Samtycke till inbjudningar"
+
+msgid "Consents to invitations"
+msgstr "Samtycken till inbjudningar"
+
+#, python-format
+msgid "Email me invitations to future events from %(name)s"
+msgstr "Maila mig inbjudningar till kommande evenemang från %(name)s"
+
+msgid "Email me invitations to the organizer's future events"
+msgstr "Maila mig inbjudningar till arrangörens kommande evenemang"
+
+msgid "Event information"
+msgstr "Information om evenemanget"
+
+#, python-format
+msgid "Everyone who has agreed to get invitations and is not registered for %(event)s"
+msgstr "Alla som har sagt ja till inbjudningar och inte är anmälda till %(event)s"
+
+msgid "Invitation"
+msgstr "Inbjudan"
+
+msgid "Lettermint requires it in every mail."
+msgstr "Lettermint kräver den i varje mail."
+
+msgid "Mailouts are paused"
+msgstr "Utskick är pausade"
+
+msgid "Mailouts are paused. Open the provider to see why."
+msgstr "Utskick är pausade. Öppna leverantören för att se varför."
+
+msgid "Optional. Your name and email address are then kept after this event too. You can say no at any time with the link in every email."
+msgstr "Frivilligt. Då sparas ditt namn och din mailadress även efter det här evenemanget. Du kan säga nej när som helst med länken i varje mail."
+
+msgid "Organizer's name and postal address"
+msgstr "Arrangörens namn och postadress"
+
+msgid "Paused because"
+msgstr "Pausat för att"
+
+msgid "Shown at the end of every mail. Needed for mailouts, and Lettermint requires it in all mail."
+msgstr "Står sist i varje mail. Behövs för utskick, och Lettermint kräver den i alla mail."
+
+msgid "Too many mails bounced"
+msgstr "För många mail studsade"
+
+msgid "Turned on automatically before bounces or spam complaints reach the provider's limits. Find out why before you turn it off."
+msgstr "Slås på automatiskt innan studsar eller skräppostanmälningar når leverantörens gränser. Ta reda på varför innan du stänger av det."
+
+msgid "What they agreed to"
+msgstr "Vad de sa ja till"
+
+msgid "You get this because you agreed to get invitations to future events. Here you can say no to more mailouts:"
+msgstr "Du får det här för att du har sagt ja till inbjudningar till kommande evenemang. Här kan du säga nej till fler utskick:"

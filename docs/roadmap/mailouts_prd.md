@@ -371,5 +371,35 @@ Moved to Django admin at the product owner's request:
 - A server on the own network works too, without login, without encryption or
   with a certificate of its own: `docs/local-mail-server.md`.
 
+Safeguards, added after the product owner's talk with Lettermint about its
+[acceptable use policy](https://lettermint.co/acceptable-use), 2026-12-25:
+
+- **A mailout is event information or an invitation.** Information reaches the
+  event's participants and closes 30 days after the event, so that it can't be
+  used to advertise the next one. Staff confirm on the last step that it is
+  information. An invitation reaches only those who agreed, minus those already
+  registered for the event it is about.
+- **Consent is an unticked, optional box at registration**, shown only where
+  mailouts can be sent. The exact wording, the time and the event are kept from
+  the moment the address is confirmed. The wording lives in the backend
+  (`mailouts/invitations.py`) so that the proof is what the person read.
+- Lettermint asked that nobody who didn't tick the box gets an opt-in mail
+  afterwards. Tryggare has no such mail.
+- **A consent lasts three years** (provisional) unless it is renewed. It outlives
+  the family's anonymization. An erasure request removes it and an export
+  includes it. After a no it is kept one year as proof, unused, like the record of
+  who got which invitation.
+- **The organizer's postal address is in every mail**, also registration mail. It
+  is set per provider, and mailouts are refused without it.
+- **Mailouts pause themselves** at half of Lettermint's limits: 5 % bounces (three
+  or more) or 0.05 % complaints in 30 days. With fewer than 2000 mails a month,
+  one complaint is enough. A superuser starts them again. This relies on
+  Lettermint's webhook: other mail servers don't report back.
+- There is a fill-in for the registration link.
+
+Left for later: agreeing on the website without registering (needs a confirmation
+mail, and an answer from Lettermint), and telling superusers about a pause by
+mail. The consent wording still needs legal review.
+
 Not built yet: requiring an email when staff add a family (open question 6).
 Lettermint has not been tried with a real account.
