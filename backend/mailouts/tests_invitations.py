@@ -6,14 +6,15 @@ from unittest.mock import patch
 
 from django.core import mail
 from django.core.cache import cache
-from django.test import TestCase, override_settings
+from django.test import Client, TestCase, override_settings
+from django.urls import reverse
 from django.utils import timezone
 from rest_framework.test import APIClient
 
 from accounts.models import AdminUser
 from events.models import Event
 from families.dsar import build_family_export, family_export_to_csv, scrub_family
-from families.models import Family
+from families.models import Family, Parent
 from notifications.testing import with_mail
 from registrations.models import Registration
 
@@ -403,3 +404,50 @@ class SignupPageTests(TestCase):
         data = self.client.get(url).data
         self.assertEqual(data["url"], "https://t.example/invitations")
         self.assertTrue(data["qr"].startswith("data:image/png;base64,"))
+
+
+@with_mail(allows_bulk=True)
+class ErasingAndGreetingTests(MailoutTestCase):
+    def test_deleting_a_consent_in_the_admin_stops_its_mail(self):
+        boss = Client()
+        boss.force_login(AdminUser.objects.create_superuser("chef", password="x"))
+        listing = reverse("admin:mailouts_invitationconsent_changelist")
+        for many in (False, True):
+            with self.subTest(many=many):
+                kept = consent("vera@example.com")
+                mailout = self.draft(kind=Mailout.Kind.INVITATION)
+                self.assertEqual(self.send(mailout).status_code, 202)
+                if many:
+                    data = {
+                        "action": "delete_selected",
+                        "_selected_action": [kept.pk],
+                        "post": "yes",
+                    }
+                    boss.post(listing, data)
+                else:
+                    boss.post(
+                        reverse(
+                            "admin:mailouts_invitationconsent_delete", args=[kept.pk]
+                        ),
+                        {"post": "yes"},
+                    )
+                self.assertFalse(InvitationConsent.objects.exists())
+                run_mailouts()
+                self.assertEqual(mail.outbox, [])
+                row = mailout.recipients.get()
+                self.assertEqual((row.name, row.email), ("REDACTED", ""))
+
+    def test_greets_the_parent_whose_address_it_is(self):
+        registration = self.registered("Berg")
+        registration.invitation_wording = "Ja"
+        registration.submitted_at = registration.verified_at = timezone.now()
+        for name, email in (("Per", ""), ("Anna", "BERG@example.com")):
+            Parent.objects.create(
+                family=registration.family, first_name=name, last_name="B", email=email
+            )
+        invitations.record(registration)
+        self.assertEqual(InvitationConsent.objects.get().name, "Anna")
+        Parent.objects.filter(first_name="Anna").update(email="")
+        Parent.objects.filter(first_name="Bergförälder").delete()
+        invitations.record(registration)
+        self.assertEqual(InvitationConsent.objects.get().name, "Anna & Per")

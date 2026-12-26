@@ -270,13 +270,24 @@ class AdminTests(TestCase):
         provider = mail_provider(username="", mailouts_paused=True)
         provider.pause_reason = "bounces"
         provider.save()
-        self.save(provider, username="", mailouts_paused="on")
+        shown = {"initial-mailouts_paused": "True"}
+        self.save(provider, username="", mailouts_paused="on", **shown)
         provider.refresh_from_db()
         self.assertEqual(
             (provider.pause_reason, provider.resumed_at), ("bounces", None)
         )
-        self.save(provider, username="")
+        # A page from before the pause does not lift it.
+        page = self.client.get(
+            reverse("admin:notifications_mailprovider_change", args=[provider.pk])
+        ).content.decode()
+        self.assertIn('name="initial-mailouts_paused"', page)
+        self.save(provider, username="", **{"initial-mailouts_paused": "False"})
         provider.refresh_from_db()
+        self.assertTrue(provider.mailouts_paused)
+        self.assertEqual(provider.pause_reason, "bounces")
+        self.save(provider, username="", **shown)
+        provider.refresh_from_db()
+        self.assertFalse(provider.mailouts_paused)
         self.assertEqual(provider.pause_reason, "")
         self.assertIsNotNone(provider.resumed_at)
 

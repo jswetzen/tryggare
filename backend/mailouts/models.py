@@ -105,6 +105,9 @@ class Mailout(models.Model):
     finished_at = models.DateTimeField(
         null=True, blank=True, verbose_name=_("Finished At")
     )
+    # Why it stands still while it is being sent: a code from bulk.py, or
+    # sending.RETRYING. Empty when it does not.
+    held_by = models.CharField(max_length=20, blank=True, editable=False)
 
     class Meta:
         verbose_name = _("Mailout")
@@ -158,6 +161,9 @@ class MailoutRecipient(models.Model):
     reason = models.CharField(max_length=20, choices=Reason.choices, blank=True)
     complained = models.BooleanField(default=False)
     attempted_at = models.DateTimeField(null=True, blank=True)
+    # Set when the server asked to have this address tried again later.
+    retry_at = models.DateTimeField(null=True, blank=True)
+    tries = models.PositiveSmallIntegerField(default=0)
 
     class Meta:
         verbose_name = _("Mailout recipient")

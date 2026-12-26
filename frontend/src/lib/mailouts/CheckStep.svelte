@@ -4,7 +4,7 @@
   import { Button, Input } from '$lib/components/ui';
   import AudienceSummary from './AudienceSummary.svelte';
   import BlockedNotice from './BlockedNotice.svelte';
-  import { fullName, mailoutApi, type Kind, type Preview } from './mailouts';
+  import { fullName, mailoutApi, refusalCode, type Kind, type Preview } from './mailouts';
 
   interface Props {
     draftId: string;
@@ -47,8 +47,10 @@
     try {
       await mailoutApi.test(draftId, to);
       testedTo = to;
-    } catch {
-      testError = $t('mailouts.check.testError');
+    } catch (reason) {
+      if (refusalCode(reason) === 'opted_out') testError = $t('mailouts.check.testOptedOut', { values: { email: to } });
+      else if ((reason as { status?: number } | null)?.status === 429) testError = $t('mailouts.check.testTooMany');
+      else testError = $t('mailouts.check.testError');
     } finally {
       testing = false;
     }
@@ -121,6 +123,9 @@
         {$t('mailouts.check.isInformationMissing')}
       </p>
     {/if}
+  {/if}
+  {#if preview.hours > 0 && !preview.blocked}
+    <p class="font-semibold">{$t('mailouts.check.takesHours', { values: { hours: preview.hours } })}</p>
   {/if}
   {#if error}<p role="alert" class="font-semibold text-danger-700">{error}</p>{/if}
   <Button

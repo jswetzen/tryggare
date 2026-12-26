@@ -8,9 +8,11 @@ refused outright unless the provider is marked as allowing bulk mail. Everything
 import logging
 import smtplib
 from datetime import timedelta
+from math import ceil
 
 from django.conf import settings
 from django.core.mail import EmailMessage
+from django.db.models import Max
 from django.utils import timezone
 
 from .models import EmailSendLog, MailProvider
@@ -23,8 +25,23 @@ NO_POSTAL_ADDRESS = "no_postal_address"
 PAUSED = "paused"
 
 
+# Why a mailout that has been started stands still for now.
+LIMIT = "limit"
+SERVER = "server"
+SENDER_REFUSED = "sender_refused"
+
+
 class NotSentYet(Exception):
-    """Certainly not delivered, and worth another try later."""
+    """Certainly not delivered, and nobody else's mail will be either for now.
+    ``code`` says why, to staff."""
+
+    def __init__(self, message, code=SERVER):
+        super().__init__(message)
+        self.code = code
+
+
+class RecipientLater(Exception):
+    """Certainly not delivered. This address may work later, others now."""
 
 
 class Refused(Exception):
@@ -55,12 +72,30 @@ def blocked_reason() -> str | None:
     return None
 
 
-def within_limit() -> bool:
+def _recently_sent() -> int:
     since = timezone.now() - timedelta(hours=settings.MAILOUT_SEND_LIMIT_WINDOW_HOURS)
-    sent = EmailSendLog.objects.filter(
+    return EmailSendLog.objects.filter(
         channel=EmailSendLog.Channel.MAILOUT, sent_at__gte=since
     ).count()
-    return sent < settings.MAILOUT_SEND_LIMIT_MAX
+
+
+def within_limit() -> bool:
+    return _recently_sent() < settings.MAILOUT_SEND_LIMIT_MAX
+
+
+def hours_to_send(mails: int) -> int:
+    """About how long the limit makes so many mails take. 0 if they fit now."""
+    limit = settings.MAILOUT_SEND_LIMIT_MAX
+    if settings.DEMO_MODE or limit < 1:
+        return 0
+    over = _recently_sent() + mails - limit
+    return max(0, ceil(over / limit)) * settings.MAILOUT_SEND_LIMIT_WINDOW_HOURS
+
+
+def last_sent_at():
+    return EmailSendLog.objects.filter(channel=EmailSendLog.Channel.MAILOUT).aggregate(
+        last=Max("sent_at")
+    )["last"]
 
 
 class BulkSender:
@@ -117,14 +152,14 @@ class BulkSender:
         of the three exceptions above. ``reference`` comes back in Lettermint's
         reports about the mail."""
         if blocked_reason():
-            raise NotSentYet("mailouts are not allowed")
+            raise NotSentYet("mailouts are not allowed", code="")
         if settings.DEMO_MODE:
             # Unlike the registration mail's NullProvider, no text or address in
             # the log: there is no link in it that a demo visitor needs.
             logger.info("DEMO_MODE: mailout mail not sent")
             return
         if not within_limit():
-            raise NotSentYet("the mailout limit is reached")
+            raise NotSentYet("the mailout limit is reached", code=LIMIT)
         try:
             connection = self._open()
         except Exception as exc:
@@ -143,7 +178,17 @@ class BulkSender:
         except smtplib.SMTPRecipientsRefused as exc:
             self.close()
             codes = [code for code, _text in exc.recipients.values()]
-            self._raise_for(codes[0] if codes else 550, exc)
+            code = codes[0] if codes else 550
+            if 400 <= code < 500 and code != 421:  # 421: the server is closing.
+                raise RecipientLater(f"server answered {code}") from exc
+            self._raise_for(code, exc)
+        except smtplib.SMTPSenderRefused as exc:
+            # Our sender or account, so no other address would do better.
+            self.close()
+            raise NotSentYet(
+                f"sender refused, server answered {exc.smtp_code}",
+                code=SERVER if 400 <= exc.smtp_code < 500 else SENDER_REFUSED,
+            ) from exc
         except smtplib.SMTPResponseException as exc:
             self.close()
             self._raise_for(exc.smtp_code, exc)

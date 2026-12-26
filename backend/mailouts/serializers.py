@@ -5,7 +5,8 @@ from rest_framework import serializers
 from notifications.bulk import blocked_reason
 
 from . import audience
-from .models import Mailout, SavedFilter
+from .models import Mailout, MailoutRecipient, SavedFilter
+from .sending import CAN_BE_RETRIED
 from .text import unknown_fill_ins
 
 
@@ -65,6 +66,7 @@ class MailoutSerializer(_FilteredSerializer):
     results = serializers.SerializerMethodField()
     # Why one that is being sent stands still, such as a pause.
     blocked = serializers.SerializerMethodField()
+    can_retry = serializers.SerializerMethodField()
 
     class Meta:
         model = Mailout
@@ -80,6 +82,7 @@ class MailoutSerializer(_FilteredSerializer):
             "status",
             "results",
             "blocked",
+            "can_retry",
             "created_at",
             "queued_at",
             "finished_at",
@@ -87,7 +90,21 @@ class MailoutSerializer(_FilteredSerializer):
         read_only_fields = ["status", "created_at", "queued_at", "finished_at"]
 
     def get_blocked(self, obj) -> str | None:
-        return blocked_reason() if obj.status == Mailout.Status.SENDING else None
+        if obj.status != Mailout.Status.SENDING:
+            return None
+        return blocked_reason() or obj.held_by or None
+
+    def get_can_retry(self, obj) -> int:
+        """How many of those who missed it can be tried again."""
+        if obj.status != Mailout.Status.SENT:
+            return 0
+        return (
+            obj.recipients.filter(
+                status=MailoutRecipient.Status.FAILED, reason__in=CAN_BE_RETRIED
+            )
+            .exclude(email="")
+            .count()
+        )
 
     def get_results(self, obj) -> dict:
         return dict(

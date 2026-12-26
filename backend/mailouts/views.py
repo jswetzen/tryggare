@@ -13,6 +13,7 @@ from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
+from rest_framework.throttling import UserRateThrottle
 from rest_framework.views import APIView
 
 from checkins.audit import log_audit
@@ -118,6 +119,12 @@ def _audience_payload(event, criteria, kind) -> tuple[dict, audience.Audience]:
     }, found
 
 
+class TestMailThrottle(UserRateThrottle):
+    """A test can go to any address, so it must not become a way to mail many."""
+
+    scope = "mailout_test"
+
+
 class AudienceView(APIView):
     """GET: the filter's fields and starting points for this event. POST: who a filter matches.
 
@@ -220,10 +227,18 @@ class MailoutViewSet(viewsets.ModelViewSet):
             )
             example = {"to": shown.email, "subject": subject, "body": body}
         return Response(
-            {**payload, "example": example, "blocked": bulk.blocked_reason()}
+            {
+                **payload,
+                "token": sending.approval(mailout, found),
+                "example": example,
+                "blocked": bulk.blocked_reason(),
+                "hours": bulk.hours_to_send(
+                    sending.waiting_mails() + len(found.reachable)
+                ),
+            }
         )
 
-    @action(detail=True, methods=["post"])
+    @action(detail=True, methods=["post"], throttle_classes=[TestMailThrottle])
     def test(self, request, pk=None):
         """One mail, to an address staff type: staff accounts have none."""
         mailout = self.get_object()
@@ -232,6 +247,8 @@ class MailoutViewSet(viewsets.ModelViewSet):
         if reason := bulk.blocked_reason():
             return self._refuse(reason)
         to = serializer.validated_data["to"]
+        if optout.opted_out([to]):
+            return self._refuse("opted_out")
         link = optout.link(to)
         subject, body = sending.filled_in(
             mailout, request.user.name or request.user.username, link
@@ -239,8 +256,16 @@ class MailoutViewSet(viewsets.ModelViewSet):
         try:
             with bulk.BulkSender() as sender:
                 sender.send(to, subject, body, unsubscribe=link)
-        except (bulk.NotSentYet, bulk.Refused, bulk.OutcomeUnknown):
+        except (
+            bulk.NotSentYet,
+            bulk.RecipientLater,
+            bulk.Refused,
+            bulk.OutcomeUnknown,
+        ):
             return Response({"code": "failed"}, status=status.HTTP_502_BAD_GATEWAY)
+        # Enough to see misuse, without keeping an address erasure would miss.
+        masked = f"{to[0]}***@{to.rpartition('@')[2]}"
+        self._log(request, "mailout_test_sent", mailout, {"to": masked})
         return Response({"sent": True})
 
     @action(detail=True, methods=["post"])
@@ -261,6 +286,17 @@ class MailoutViewSet(viewsets.ModelViewSet):
             mailout,
             {"kind": mailout.kind, "results": data["results"]},
         )
+        return Response(data, status=status.HTTP_202_ACCEPTED)
+
+    @action(detail=True, methods=["post"])
+    def retry(self, request, pk=None):
+        """Again to those who certainly did not get it, and nobody else."""
+        try:
+            mailout = sending.retry(self.get_object().pk)
+        except sending.CannotSend as exc:
+            return self._refuse(exc.code)
+        data = self.get_serializer(mailout).data
+        self._log(request, "mailout_retried", mailout, {"results": data["results"]})
         return Response(data, status=status.HTTP_202_ACCEPTED)
 
     @action(detail=True, methods=["post"])

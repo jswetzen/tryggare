@@ -20,7 +20,10 @@
   } from '$lib/mailouts/mailouts';
   import { fillInWords } from '$lib/mailouts/words';
 
+  // Often while someone is likely to watch, then seldom: a big mailout takes hours.
   const POLL_MS = 3000;
+  const POLL_LATER_MS = 30000;
+  const WATCHED_MS = 60000;
 
   let { data } = $props();
   const canAdd = $derived(hasPermission(data.user, PERMISSION.addMailout));
@@ -33,6 +36,9 @@
   let stopFailed = $state(false);
   let timer: ReturnType<typeof setTimeout> | undefined;
   let gone = false;
+  let pollingSince = Date.now();
+  let retrying = $state(false);
+  let retryFailed = $state(false);
 
   onMount(load);
   onDestroy(() => {
@@ -58,7 +64,9 @@
       // A failed refresh keeps what is on screen, and tries again.
       failed = mailout === null;
     }
-    if (mailout?.status === 'sending') timer = setTimeout(load, POLL_MS);
+    if (mailout?.status === 'sending') {
+      timer = setTimeout(load, Date.now() - pollingSince < WATCHED_MS ? POLL_MS : POLL_LATER_MS);
+    }
   }
 
   async function stop() {
@@ -73,6 +81,21 @@
       stopFailed = true;
     } finally {
       stopping = false;
+    }
+  }
+
+  async function retry() {
+    if (!mailout) return;
+    retrying = true;
+    retryFailed = false;
+    try {
+      await mailoutApi.retry(mailout.id);
+      pollingSince = Date.now();
+      await load();
+    } catch {
+      retryFailed = true;
+    } finally {
+      retrying = false;
     }
   }
 
@@ -151,6 +174,12 @@
           {/if}
 
           {#if canAdd}
+            {#if mailout.can_retry > 0}
+              {#if retryFailed}<p role="alert" class="font-semibold text-danger-700">{$t('mailouts.result.retryError')}</p>{/if}
+              <Button fullWidth class="min-h-12" loading={retrying} onclick={retry}>
+                {$t('mailouts.result.retry', { values: { count: mailout.can_retry } })}
+              </Button>
+            {/if}
             {#if mailout.status !== 'sending'}
               <Button variant="ghost" fullWidth class="min-h-12 border border-neutral-400" href="/mailouts/new?copy={mailout.id}">
                 {$t('mailouts.result.reuse')}

@@ -10,7 +10,9 @@ from importlib import import_module
 from unittest.mock import patch
 
 from django.core import mail
+from django.core.cache import cache
 from django.core.mail import get_connection
+from django.core.mail.backends.locmem import EmailBackend as LocmemBackend
 from django.test import Client, TestCase, override_settings
 from django.utils import timezone, translation
 from rest_framework.test import APIClient
@@ -39,10 +41,11 @@ from registrations.models import (
     RegistrationExtra,
 )
 
-from . import audience, optout
+from . import audience, optout, sending
 from .models import Mailout, MailoutRecipient, OptOut, SavedFilter
 from .sending import run_mailouts
 from .text import fill_in
+from .views import TestMailThrottle
 
 S = Registration.Status
 R = MailoutRecipient.Status
@@ -838,3 +841,137 @@ class PrivacyTests(MailoutTestCase):
         self.assertEqual((row.name, row.email, row.status), ("REDACTED", "", "sent"))
         registration.family.delete()
         self.assertEqual(mailout.recipients.count(), 0)
+
+
+@BULK
+class ReviewTests(MailoutTestCase):
+    """What went wrong before a real mailout did."""
+
+    def refuse(self, address, code, kind=smtplib.SMTPRecipientsRefused):
+        """A server that refuses one address, and takes the rest."""
+        real = LocmemBackend.send_messages
+
+        def send(backend, messages):
+            if messages[0].to == [address]:
+                raise kind({address: (code, b"no")})
+            return real(backend, messages)
+
+        return patch.object(LocmemBackend, "send_messages", send)
+
+    def three(self):
+        for name in ("A", "B", "C"):
+            self.registered(name)
+        mailout = self.draft()
+        self.send(mailout)
+        return mailout
+
+    def shown(self, mailout):
+        return self.api.get(f"/api/mailouts/{mailout.pk}/").data
+
+    def test_one_address_that_must_wait_does_not_hold_up_the_rest(self):
+        mailout = self.three()
+        with self.refuse("a@example.com", 450):
+            run_mailouts()
+            run_mailouts()
+        self.assertEqual(len(mail.outbox), 2)
+        late = mailout.recipients.get(status="pending")
+        self.assertEqual((late.email, late.tries), ("a@example.com", 1))
+        self.assertEqual(self.shown(mailout)["blocked"], "retrying")
+        MailoutRecipient.objects.update(retry_at=timezone.now())
+        run_mailouts()
+        self.assertEqual(len(mail.outbox), 3)
+        self.assertEqual(self.shown(mailout)["status"], "sent")
+
+    def test_an_address_is_not_tried_for_ever(self):
+        mailout = self.three()
+        with self.refuse("a@example.com", 450):
+            for _ in range(sending.MAX_TRIES):
+                MailoutRecipient.objects.update(retry_at=None)
+                run_mailouts()
+        self.assertEqual(mailout.recipients.get(status="failed").reason, "refused")
+        self.assertEqual(self.shown(mailout)["status"], "sent")
+
+    def test_a_refused_sender_fails_nobody(self):
+        mailout = self.three()
+        refused = smtplib.SMTPSenderRefused(550, b"no", "info@example.com")
+        with patch(SEND, side_effect=refused) as send:
+            run_mailouts()
+        self.assertEqual(send.call_count, 1)
+        self.assertEqual(self.shown(mailout)["results"], {"pending": 3})
+        self.assertEqual(self.shown(mailout)["blocked"], "sender_refused")
+        run_mailouts()
+        self.assertEqual(self.shown(mailout)["results"], {"sent": 3})
+        self.assertIsNone(self.shown(mailout)["blocked"])
+
+    def test_again_to_those_who_missed_it_and_nobody_else(self):
+        mailout = self.three()
+        with self.refuse("a@example.com", 550):
+            run_mailouts()
+        unsure = mailout.recipients.get(email="b@example.com")
+        MailoutRecipient.objects.filter(pk=unsure.pk).update(
+            status="failed", reason="unknown"
+        )
+        mail.outbox.clear()
+        self.assertEqual(self.shown(mailout)["can_retry"], 1)
+        self.assertEqual(self.post(mailout, "retry").status_code, 202)
+        run_mailouts()
+        self.assertEqual([m.to for m in mail.outbox], [["a@example.com"]])
+        self.assertEqual(self.post(mailout, "retry").status_code, 409)
+
+    def test_text_nobody_has_looked_at_is_not_sent(self):
+        self.registered("Berg")
+        for change in ({"subject": "Nytt"}, {"body": "Nytt"}, {"language": "en"}):
+            with self.subTest(change):
+                mailout = self.draft()
+                token = self.post(mailout, "preview").data["token"]
+                Mailout.objects.filter(pk=mailout.pk).update(**change)
+                response = self.post(mailout, "send", {"token": token})
+                self.assertEqual(response.data["code"], "audience_changed")
+
+    @override_settings(MAILOUT_SEND_LIMIT_MAX=1, MAILOUT_SEND_LIMIT_WINDOW_HOURS=4)
+    def test_a_big_mailout_is_not_cut_off_while_it_is_moving(self):
+        for name in ("A", "B", "C"):
+            self.registered(name)
+        mailout = self.draft()
+        self.assertEqual(self.post(mailout, "preview").data["hours"], 8)
+        self.send(mailout)
+        run_mailouts()
+        self.assertEqual(self.shown(mailout)["blocked"], "limit")
+        Mailout.objects.update(queued_at=timezone.now() - timedelta(hours=30))
+        EmailSendLog.objects.update(sent_at=timezone.now() - timedelta(hours=5))
+        run_mailouts()
+        self.assertEqual(self.shown(mailout)["results"], {"sent": 2, "pending": 1})
+        EmailSendLog.objects.update(sent_at=timezone.now() - timedelta(hours=25))
+        run_mailouts()
+        self.assertEqual(self.shown(mailout)["results"], {"sent": 2, "failed": 1})
+
+    def test_tests_are_logged_and_not_sent_to_those_who_said_no(self):
+        mailout = self.draft()
+        self.post(mailout, "test", {"to": "me@example.com"})
+        logged = AuditLog.objects.get(action="mailout_test_sent")
+        self.assertEqual(logged.details["to"], "m***@example.com")
+        optout.opt_out("me@example.com")
+        response = self.post(mailout, "test", {"to": "Me@example.com"})
+        self.assertEqual(response.data["code"], "opted_out")
+        self.assertEqual(len(mail.outbox), 1)
+
+    def test_tests_are_limited(self):
+        cache.clear()
+        mailout = self.draft()
+        with patch.object(TestMailThrottle, "get_rate", return_value="2/hour"):
+            codes = [
+                self.post(mailout, "test", {"to": "me@example.com"}).status_code
+                for _ in range(3)
+            ]
+        self.assertEqual(codes, [200, 200, 429])
+
+    def test_a_shared_address_is_in_both_families_exports(self):
+        first = self.registered("A", email="delad@example.com")
+        second = self.registered("B", email="delad@example.com")
+        self.send(self.draft())
+        run_mailouts()
+        names = [
+            [m["name"] for m in build_family_export(r.family)["mailouts"]]
+            for r in (first, second)
+        ]
+        self.assertEqual(names, [["Aförälder"], [""]])

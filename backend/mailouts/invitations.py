@@ -63,19 +63,25 @@ def record(registration) -> None:
     """Called once the address is confirmed: anybody can type somebody else's."""
     if not registration.invitation_wording:
         return
-    parent = registration.family.parents.order_by("pk").first()
     save(
         registration.contact_email,
         source=InvitationConsent.Source.REGISTRATION,
-        name=(parent.first_name if parent else "")
-        or registration.family.last_name
-        or "",
+        name=_greeting(registration),
         event=registration.event,
         event_name=registration.event.name,
         wording=registration.invitation_wording,
         consented_at=registration.submitted_at,
         confirmed_at=registration.verified_at,
     )
+
+
+def _greeting(registration) -> str:
+    """The parent whose address it is, or all of them when nothing says who."""
+    parents = list(registration.family.parents.order_by("first_name", "pk"))
+    address = registration.contact_email.lower()
+    own = [p for p in parents if (p.email or "").lower() == address]
+    names = " & ".join(p.first_name for p in own[:1] or parents if p.first_name)
+    return (names or registration.family.last_name or "")[:255]
 
 
 def save(email: str, **proof) -> None:
@@ -103,18 +109,19 @@ def held_about(addresses):
 
 
 def sent_to(addresses):
-    """The invitations' recipient rows, which belong to no family."""
+    """Every mailout to these addresses, also one shared with another family."""
     match = Q(pk__in=[])
     for address in addresses:
         if address:
             match |= Q(email__iexact=address)
-    return MailoutRecipient.objects.filter(match, family=None)
+    return MailoutRecipient.objects.filter(match)
 
 
 def forget(addresses) -> None:
     """Erasure. A no stays, as a hash, or the person could be mailed again."""
     held_about(addresses).delete()
-    _redact(sent_to(addresses))
+    # The others belong to a family, and go with it.
+    _redact(sent_to(addresses).filter(family=None))
 
 
 def _redact(recipients) -> None:
