@@ -222,6 +222,73 @@ class MailProvider(models.Model):
         return connection
 
 
+class MailTestMode(models.Model):
+    """One row for the whole installation. See testmode.py."""
+
+    enabled = models.BooleanField(
+        default=False,
+        verbose_name=_("Test mode is on"),
+        help_text=_(
+            "Only the addresses below get mail. All other mail is captured: you "
+            "can read it under Captured emails for a week, but it is never sent, "
+            "not even when you turn test mode off."
+        ),
+    )
+    addresses = models.TextField(
+        blank=True,
+        verbose_name=_("Addresses that get real mail"),
+        help_text=_("One per line. If it is empty, nobody gets mail."),
+    )
+    updated_at = models.DateTimeField(auto_now=True, verbose_name=_("Updated at"))
+
+    class Meta:
+        verbose_name = _("Test mode")
+        verbose_name_plural = _("Test mode")
+
+    def __str__(self) -> str:
+        return str(_("On") if self.enabled else _("Off"))
+
+    def listed(self) -> list[str]:
+        return [a.strip().lower() for a in self.addresses.splitlines() if a.strip()]
+
+    def clean(self):
+        super().clean()
+        for address in self.listed():
+            try:
+                validate_email(address)
+            except ValidationError as exc:
+                raise ValidationError(
+                    {
+                        "addresses": _("%(address)s is not an email address.")
+                        % {"address": address}
+                    }
+                ) from exc
+
+    def save(self, *args, **kwargs):
+        self.pk = 1
+        super().save(*args, **kwargs)
+
+
+class CapturedMail(models.Model):
+    """A mail that test mode kept from being sent."""
+
+    to = models.CharField(max_length=254, verbose_name=_("To"))
+    subject = models.CharField(max_length=500, verbose_name=_("Subject"))
+    body = models.TextField(verbose_name=_("Text"))
+    mailout = models.BooleanField(default=False, verbose_name=_("From a mailout"))
+    captured_at = models.DateTimeField(
+        auto_now_add=True, db_index=True, verbose_name=_("Captured on")
+    )
+
+    class Meta:
+        verbose_name = _("Captured email")
+        verbose_name_plural = _("Captured emails")
+        ordering = ["-captured_at"]
+
+    def __str__(self) -> str:
+        return self.subject
+
+
 class EmailSendLog(models.Model):
     """One row per mail handed to a mail server.
 

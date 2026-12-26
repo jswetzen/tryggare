@@ -41,7 +41,8 @@
       "printers": "Skrivare",
       "auditLog": "Händelselogg",
       "allAdmin": "Hela Django admin",
-      "mailProviders": "Mailleverantörer"
+      "mailProviders": "Mailleverantörer",
+      "mailTestMode": "Testläge för mail"
     }
   },
   "roster": {
@@ -1245,7 +1246,8 @@
       "addresses": "{count, plural, one {adress} other {adresser}}",
       "unreachable": "går inte att nå",
       "sent": "{count, plural, one {skickat} other {skickade}}",
-      "failed": "{count, plural, one {misslyckat} other {misslyckade}}"
+      "failed": "{count, plural, one {misslyckat} other {misslyckade}}",
+      "captured": "{count, plural, one {fångat, inte skickat} other {fångade, inte skickade}}"
     },
     "lists": {
       "people": "Personer",
@@ -1255,7 +1257,8 @@
       "failed": "Misslyckade",
       "empty": "Ingen",
       "noEmail": "Ingen mailadress",
-      "optedOut": "Har sagt nej till utskick"
+      "optedOut": "Har sagt nej till utskick",
+      "captured": "Fångade, inte skickade"
     },
     "save": {
       "button": "Spara filtret",
@@ -1325,7 +1328,8 @@
       "changed": "Vilka som får mailet har ändrats sedan du kontrollerade. Titta igen innan du skickar.",
       "sendError": "Utskicket kunde inte skickas. Försök igen.",
       "isInformation": "Det här är praktisk information om {event}, inte reklam eller en inbjudan till något annat.",
-      "isInformationMissing": "Kryssa i att det är information om evenemanget. Är det en inbjudan, gå tillbaka till steg 1 och välj det."
+      "isInformationMissing": "Kryssa i att det är information om evenemanget. Är det en inbjudan, gå tillbaka till steg 1 och välj det.",
+      "testCaptured": "Fångat, inte skickat. {email} står inte på testlägets lista."
     },
     "result": {
       "done": "Utskicket är klart",
@@ -1359,7 +1363,8 @@
       "copied": "✓ Kopierad",
       "qr": "QR-kod till anmälningssidan",
       "open": "Öppna sidan"
-    }
+    },
+    "capturedCount": "{count, plural, one {# fångat, inte skickat} other {# fångade, inte skickade}}"
   },
   "unsubscribe": {
     "pageTitle": "Utskick från Tryggare",
@@ -1399,5 +1404,10 @@
     "retry": "Försök igen",
     "loading": "Laddar...",
     "privacy": "Integritetspolicy"
+  },
+  "mailTestMode": {
+    "title": "Testläge",
+    "none": "Inga mail skickas på riktigt härifrån.",
+    "some": "Bara {count, plural, one {# godkänd adress} other {# godkända adresser}} får mail på riktigt härifrån."
   }
 }

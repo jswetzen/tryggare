@@ -5,6 +5,7 @@
    * signed-in staff, and carries its own switch).
    */
   import type { Snippet } from 'svelte';
+  import MailTestNotice from '$lib/components/MailTestNotice.svelte';
   import LanguageSwitcher from '$lib/components/LanguageSwitcher.svelte';
 
   let { data, children }: { data: { user?: unknown }; children: Snippet } = $props();
@@ -16,5 +17,6 @@
       <LanguageSwitcher />
     </div>
   {/if}
+  <MailTestNotice />
   {@render children()}
 </div>

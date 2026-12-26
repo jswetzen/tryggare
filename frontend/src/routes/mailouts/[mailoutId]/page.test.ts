@@ -72,3 +72,11 @@ it('asks before stopping', async () => {
   await user.click(screen.getByRole('button', { name: 'Ja, stoppa' }));
   expect(stop).toHaveBeenCalledWith('m1');
 });
+
+it('does not show captured mail as sent', async () => {
+  vi.spyOn(mailoutApi, 'get').mockResolvedValue(mailout('sent'));
+  vi.spyOn(mailoutApi, 'recipients').mockResolvedValue([person('Eva', 'captured'), person('Ola', 'captured')]);
+  show();
+  expect(await screen.findByRole('button', { name: /^2 fångade, inte skickade/ })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: /^0 skickade/ })).toBeInTheDocument();
+});

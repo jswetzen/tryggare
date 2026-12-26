@@ -310,6 +310,15 @@ EMAIL_TIMEOUT = int(os.getenv("EMAIL_TIMEOUT", "15"))
 DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", "")
 EMAIL_ALLOWS_BULK = os.getenv("EMAIL_ALLOWS_BULK", "false").lower() == "true"
 
+# Test mode (notifications/testmode.py): mail only to these addresses. Like the
+# provider it is only created from here, and then changed in Django admin.
+EMAIL_TEST_MODE = os.getenv("EMAIL_TEST_MODE", "false").lower() == "true"
+EMAIL_TEST_ADDRESSES = [
+    address.strip()
+    for address in os.getenv("EMAIL_TEST_ADDRESSES", "").split(",")
+    if address.strip()
+]
+
 # Silences the error logged at every start while no provider carries registration
 # mail. It must be a conscious choice per deployment, so never default it to true.
 EMAIL_DISABLED_ACK = os.getenv("EMAIL_DISABLED_ACK", "false").lower() == "true"

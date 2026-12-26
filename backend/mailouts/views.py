@@ -239,6 +239,8 @@ class MailoutViewSet(viewsets.ModelViewSet):
         try:
             with bulk.BulkSender() as sender:
                 sender.send(to, subject, body, unsubscribe=link)
+        except bulk.Captured:
+            return Response({"sent": False, "captured": True})
         except (bulk.NotSentYet, bulk.Refused, bulk.OutcomeUnknown):
             return Response({"code": "failed"}, status=status.HTTP_502_BAD_GATEWAY)
         return Response({"sent": True})

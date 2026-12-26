@@ -88,7 +88,7 @@
     detail: person.email || $t('mailouts.lists.noEmail'),
     note: person.status === 'opted_out' ? $t('mailouts.lists.optedOut') : person.reason || undefined
   });
-  const count = (id: 'sent' | 'failed' | 'unreachable', list: Recipient[], tone?: 'good' | 'bad') => ({
+  const count = (id: 'sent' | 'captured' | 'failed' | 'unreachable', list: Recipient[], tone?: 'good' | 'bad') => ({
     id,
     count: list.length,
     label: $t(`mailouts.counts.${id}`, { values: { count: list.length } }),
@@ -98,6 +98,8 @@
   });
   const counts = $derived([
     count('sent', withStatus('sent'), 'good'),
+    // Only in test mode.
+    ...(withStatus('captured').length > 0 ? [count('captured', withStatus('captured'))] : []),
     count('failed', withStatus('failed'), 'bad'),
     count('unreachable', unreachable, 'bad')
   ]);

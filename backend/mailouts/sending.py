@@ -13,6 +13,7 @@ from django.utils import timezone
 
 from notifications.bulk import (
     BulkSender,
+    Captured,
     NotSentYet,
     OutcomeUnknown,
     Refused,
@@ -157,6 +158,8 @@ def _run(mailout, now) -> None:
                     unsubscribe=link,
                     reference=str(recipient.pk),
                 )
+            except Captured:
+                outcome = {"status": R.CAPTURED}
             except NotSentYet as exc:
                 logger.warning("Mailout %s waits: %s", mailout.pk, exc)
                 outcome, keep_going = {"status": R.PENDING}, False

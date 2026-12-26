@@ -46,6 +46,8 @@ services:
       - MAILOUT_SEND_LIMIT_WINDOW_HOURS=${MAILOUT_SEND_LIMIT_WINDOW_HOURS:-4}
       # Silences the error logged while no provider carries registration mail.
       # Never default this to true.
+      - EMAIL_TEST_MODE=${EMAIL_TEST_MODE:-false}
+      - EMAIL_TEST_ADDRESSES=${EMAIL_TEST_ADDRESSES:-}
       - EMAIL_DISABLED_ACK=${EMAIL_DISABLED_ACK:-false}
     ports:
       - "${WEB_HOST_PORT:-8080}:8000"

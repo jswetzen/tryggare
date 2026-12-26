@@ -1,5 +1,5 @@
 """
-Unit tests for notifications: provider selection and the SMTP/Null providers.
+Unit tests for notifications: provider selection and the SMTP provider.
 """
 
 import pytest
@@ -9,7 +9,6 @@ from django.test import override_settings
 from notifications.models import EmailSendLog
 from notifications.providers import (
     DisabledProvider,
-    NullProvider,
     SmtpProvider,
     get_provider,
 )
@@ -27,11 +26,6 @@ class TestGetProvider:
     def test_returns_disabled_provider_when_none_carries_registration_mail(self):
         mail_provider(for_registrations=False)
         assert isinstance(get_provider(), DisabledProvider)
-
-    @override_settings(DEMO_MODE=True)
-    def test_returns_null_provider_in_demo_mode_even_if_configured(self):
-        mail_provider()
-        assert isinstance(get_provider(), NullProvider)
 
 
 class TestSmtpProvider:
@@ -92,24 +86,6 @@ class TestSmtpProvider:
         )
 
         assert len(mail.outbox) == 1
-
-
-class TestNullProvider:
-    def test_send_is_a_true_no_op(self, caplog):
-        sent = NullProvider().send(
-            to="guardian@example.com", subject="Subject", body="Body"
-        )
-        assert sent is True  # simulated delivery, see NullProvider
-        assert len(mail.outbox) == 0
-        assert "guardian@example.com" in caplog.text
-
-    def test_send_logs_the_body(self, caplog):
-        NullProvider().send(
-            to="guardian@example.com",
-            subject="Verify your registration",
-            body="Click https://example.com/verify/abc123 to confirm.",
-        )
-        assert "https://example.com/verify/abc123" in caplog.text
 
 
 class TestDisabledProvider:
