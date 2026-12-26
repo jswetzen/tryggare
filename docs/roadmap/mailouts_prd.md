@@ -396,6 +396,16 @@ Safeguards, added after the product owner's talk with Lettermint about its
   one complaint is enough. A superuser starts them again. This relies on
   Lettermint's webhook: other mail servers don't report back.
 - There is a fill-in for the registration link.
+- **What holds a mailout back is shown on its page.** An address the server wants
+  tried later is tried again for about 20 hours, while the others go on. A refused
+  sender, a dead server or the limit holds back everybody and fails nobody. The
+  mailout gives up when nothing has left for 24 hours.
+- **Those who certainly did not get it can be tried again** from the result page.
+  The ones who may have got it are left out.
+- The check step covers the text too: if a colleague changes it, it has to be
+  looked at again. It also says how long a big mailout takes.
+- Test mails are logged, limited to 20 an hour per person, and never sent to
+  somebody who has said no to mailouts.
 - **Anybody can also agree on `/invitations`**, without registering. A mailed link
   confirms the address, and a button on the page saves the consent with its
   wording, time and that it came from the website. Nothing is stored before that.

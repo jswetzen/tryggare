@@ -25,6 +25,16 @@ def _address_hash(token) -> str:
     return address_hash
 
 
+class InvitationSignupThrottle(AnonRateThrottle):
+    scope = "invitation_signup"
+
+
+class InvitationPageThrottle(AnonRateThrottle):
+    """For pages many may open from one wifi."""
+
+    scope = "invitation_page"
+
+
 class OptOutSerializer(serializers.Serializer):
     opted_out = serializers.BooleanField()
 
@@ -34,6 +44,7 @@ class UnsubscribeView(APIView):
 
     authentication_classes = []
     permission_classes = [AllowAny]
+    throttle_classes = [InvitationPageThrottle]
     # In a form, a choice left out would read as "no" and sign the person up.
     parser_classes = [JSONParser]
 
@@ -46,14 +57,6 @@ class UnsubscribeView(APIView):
         serializer.is_valid(raise_exception=True)
         optout.set_opted_out(address_hash, serializer.validated_data["opted_out"])
         return Response(serializer.validated_data)
-
-
-class InvitationSignupThrottle(AnonRateThrottle):
-    scope = "invitation_signup"
-
-
-class InvitationPageThrottle(AnonRateThrottle):
-    scope = "invitation_page"
 
 
 class SignupSerializer(serializers.Serializer):

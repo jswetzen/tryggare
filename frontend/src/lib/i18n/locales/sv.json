@@ -1214,7 +1214,12 @@
       "not_configured": "Ingen mailleverantör är vald för utskick. En administratör kan välja en under Inställningar, Mailleverantörer. Du kan förbereda utskick så länge.",
       "bulk_not_allowed": "Mailleverantören är inte godkänd för utskick till många. En administratör kan ändra det under Inställningar, Mailleverantörer. Du kan förbereda utskick så länge.",
       "no_postal_address": "Arrangörens postadress saknas, och den måste stå i varje mail. En administratör kan skriva in den under Inställningar, Mailleverantörer. Du kan förbereda utskick så länge.",
-      "paused": "Utskick är pausade för att för många mail har studsat eller anmälts som skräppost. En administratör måste titta på det under Inställningar, Mailleverantörer. Mail som väntar skickas om pausen hävs inom 24 timmar."
+      "paused": "Utskick är pausade för att för många mail har studsat eller anmälts som skräppost. En administratör måste titta på det under Inställningar, Mailleverantörer. Mail som väntar skickas om pausen hävs inom 24 timmar.",
+      "waitingTitle": "Utskicket väntar",
+      "limit": "Gränsen för hur många mail som får skickas på några timmar är nådd. Resten skickas automatiskt.",
+      "server": "Mailservern svarar inte just nu. Tryggare fortsätter försöka i 24 timmar.",
+      "sender_refused": "Mailleverantören godtar inte avsändaradressen eller kontot. En administratör kan kontrollera det under Inställningar, Mailleverantörer. Resten skickas om det åtgärdas inom 24 timmar.",
+      "retrying": "Några adresser kunde inte ta emot mailet just nu. Tryggare försöker igen under det närmaste dygnet."
     },
     "edit": "Ändra",
     "editLabel": "Ändra: {step}",
@@ -1325,11 +1330,14 @@
       "testError": "Testet gick inte att skicka.",
       "send": "Skicka till {count, plural, one {# mailadress} other {# mailadresser}}",
       "noUndo": "Det går inte att ångra ett mail som har skickats.",
-      "changed": "Vilka som får mailet har ändrats sedan du kontrollerade. Titta igen innan du skickar.",
+      "changed": "Mailet eller vilka som får det har ändrats sedan du kontrollerade. Titta igen innan du skickar.",
       "sendError": "Utskicket kunde inte skickas. Försök igen.",
       "isInformation": "Det här är praktisk information om {event}, inte reklam eller en inbjudan till något annat.",
       "isInformationMissing": "Kryssa i att det är information om evenemanget. Är det en inbjudan, gå tillbaka till steg 1 och välj det.",
-      "testCaptured": "Fångat, inte skickat. {email} står inte på testlägets lista."
+      "testCaptured": "Fångat, inte skickat. {email} står inte på testlägets lista.",
+      "takesHours": "Det här tar ungefär {hours} timmar, för att bara ett visst antal mail får skickas åt gången.",
+      "testOptedOut": "{email} har sagt nej till utskick, så det går inte att skicka test dit.",
+      "testTooMany": "Du har skickat många test. Försök igen om en stund."
     },
     "result": {
       "done": "Utskicket är klart",
@@ -1343,7 +1351,9 @@
       "stopNo": "Fortsätt skicka",
       "stopError": "Det gick inte att stoppa.",
       "reuse": "Använd som nytt utskick",
-      "mail": "Mailet"
+      "mail": "Mailet",
+      "retry": "Försök igen med {count, plural, one {# som inte fick det} other {# som inte fick det}}",
+      "retryError": "Det gick inte. Försök igen."
     },
     "event": "Evenemang",
     "noEvents": "Det finns inga evenemang än.",

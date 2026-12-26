@@ -5,10 +5,13 @@ that dies half-way continues with the ones not yet claimed and never mails
 anyone twice. The one it died on is reported as unknown rather than tried again.
 """
 
+import hashlib
+import json
 import logging
 from datetime import timedelta
 
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 
 from notifications.bulk import (
@@ -16,9 +19,11 @@ from notifications.bulk import (
     Captured,
     NotSentYet,
     OutcomeUnknown,
+    RecipientLater,
     Refused,
     blocked_reason,
     bulk_provider,
+    last_sent_at,
 )
 
 from . import optout
@@ -31,8 +36,17 @@ logger = logging.getLogger(__name__)
 R = MailoutRecipient.Status
 Reason = MailoutRecipient.Reason
 
-# A mail that says "tomorrow" is worse late than never.
+# A mail that says "tomorrow" is worse late than never. Counted from the last
+# mail that left, so a big mailout that is held back by the limit goes on.
 GIVE_UP_AFTER = timedelta(hours=24)
+# An address the server wants tried later: after 15 minutes, then ever more
+# seldom, for about 20 hours.
+RETRY_FIRST = timedelta(minutes=15)
+RETRY_MOST = timedelta(hours=4)
+MAX_TRIES = 9
+RETRYING = "retrying"
+# Certainly not delivered, so these can be sent again without mailing twice.
+CAN_BE_RETRIED = (MailoutRecipient.Reason.REFUSED, MailoutRecipient.Reason.EXPIRED)
 # Long enough for thanks and lost property. After that a mail to last time's
 # participants is an invitation, and needs their consent.
 INFORMATION_UNTIL = timedelta(days=30)
@@ -48,6 +62,7 @@ class CannotSend(Exception):
     AUDIENCE_CHANGED = "audience_changed"
     NOBODY = "nobody"
     EVENT_OVER = "event_over"
+    NOTHING_TO_RETRY = "nothing_to_retry"
 
     def __init__(self, code):
         super().__init__(code)
@@ -58,9 +73,25 @@ def information_closed(event) -> bool:
     return timezone.localdate() > event.end_date + INFORMATION_UNTIL
 
 
+def approval(mailout, found) -> str:
+    """Stands for everything staff saw in the preview: who, and the text."""
+    event = mailout.event
+    seen = [
+        found.token,
+        mailout.kind,
+        mailout.language,
+        mailout.subject,
+        mailout.body,
+        event.name,
+        str(event.start_date),
+        str(event.end_date),
+    ]
+    return hashlib.sha256(json.dumps(seen).encode()).hexdigest()
+
+
 def start(mailout_id, *, token, user) -> Mailout:
     """Fixes who gets the mail and hands it to the background job. ``token`` is
-    the audience staff approved in the preview."""
+    what staff approved in the preview."""
     if reason := blocked_reason():
         raise CannotSend(reason)
     with transaction.atomic():
@@ -74,7 +105,7 @@ def start(mailout_id, *, token, user) -> Mailout:
         ):
             raise CannotSend(CannotSend.EVENT_OVER)
         found = audience(mailout.event, mailout.criteria, mailout.kind)
-        if found.token != token:
+        if approval(mailout, found) != token:
             raise CannotSend(CannotSend.AUDIENCE_CHANGED)
         if not found.reachable:
             raise CannotSend(CannotSend.NOBODY)
@@ -99,6 +130,34 @@ def start(mailout_id, *, token, user) -> Mailout:
         mailout.queued_at = timezone.now()
         mailout.save(update_fields=["status", "sent_by", "queued_at"])
     return mailout
+
+
+def retry(mailout_id) -> Mailout:
+    """Tries again with those who certainly did not get the mail."""
+    if reason := blocked_reason():
+        raise CannotSend(reason)
+    with transaction.atomic():
+        mailout = Mailout.objects.select_for_update().get(pk=mailout_id)
+        if mailout.kind == Mailout.Kind.INFORMATION and information_closed(
+            mailout.event
+        ):
+            raise CannotSend(CannotSend.EVENT_OVER)
+        failed = mailout.recipients.filter(
+            status=R.FAILED, reason__in=CAN_BE_RETRIED
+        ).exclude(email="")
+        if mailout.status != Mailout.Status.SENT or not failed.exists():
+            raise CannotSend(CannotSend.NOTHING_TO_RETRY)
+        failed.update(status=R.PENDING, reason="", tries=0, retry_at=None)
+        mailout.status = Mailout.Status.SENDING
+        mailout.queued_at = timezone.now()
+        mailout.finished_at = None
+        mailout.save(update_fields=["status", "queued_at", "finished_at"])
+    return mailout
+
+
+def waiting_mails() -> int:
+    """How many mails are ahead of a mailout that starts now."""
+    return MailoutRecipient.objects.filter(status=R.PENDING).count()
 
 
 def stop(mailout_id) -> Mailout:
@@ -135,8 +194,12 @@ def run_mailouts() -> None:
 
 def _run(mailout, now) -> None:
     waiting = mailout.recipients.filter(status=R.PENDING)
-    if mailout.queued_at < now - GIVE_UP_AFTER:
+    if max(mailout.queued_at, last_sent_at() or mailout.queued_at) < (
+        now - GIVE_UP_AFTER
+    ):
         waiting.update(status=R.FAILED, reason=Reason.EXPIRED)
+    waiting = waiting.filter(Q(retry_at=None) | Q(retry_at__lte=now))
+    held_by = ""
     with BulkSender() as sender:
         for recipient in list(waiting):
             # Only one process, and only once, gets a 1 here. It is 0 too when
@@ -163,6 +226,10 @@ def _run(mailout, now) -> None:
             except NotSentYet as exc:
                 logger.warning("Mailout %s waits: %s", mailout.pk, exc)
                 outcome, keep_going = {"status": R.PENDING}, False
+                held_by = exc.code
+            except RecipientLater as exc:
+                logger.info("Mailout %s, one mail later: %s", mailout.pk, exc)
+                outcome = _later(recipient)
             except Refused as exc:
                 logger.warning("Mailout %s, one mail refused: %s", mailout.pk, exc)
                 outcome = {"status": R.FAILED, "reason": Reason.REFUSED}
@@ -172,7 +239,15 @@ def _run(mailout, now) -> None:
             _record(recipient, outcome)
             if not keep_going:
                 break
-    _finish(mailout)
+    _finish(mailout, held_by)
+
+
+def _later(recipient) -> dict:
+    tries = recipient.tries + 1
+    if tries >= MAX_TRIES:
+        return {"status": R.FAILED, "reason": Reason.REFUSED, "tries": tries}
+    pause = min(RETRY_FIRST * 2 ** (tries - 1), RETRY_MOST)
+    return {"status": R.PENDING, "tries": tries, "retry_at": timezone.now() + pause}
 
 
 def _record(recipient, outcome) -> None:
@@ -187,16 +262,20 @@ def _record(recipient, outcome) -> None:
         )
 
 
-def _finish(mailout) -> None:
+def _finish(mailout, held_by) -> None:
     with transaction.atomic():
         locked = Mailout.objects.select_for_update().get(pk=mailout.pk)
-        if (
-            locked.status == Mailout.Status.SENDING
-            and not locked.recipients.filter(status__in=[R.PENDING, R.SENDING]).exists()
-        ):
+        if locked.status != Mailout.Status.SENDING:
+            return
+        left = locked.recipients.filter(status__in=[R.PENDING, R.SENDING])
+        if not left.exists():
+            held_by = ""
             locked.status = Mailout.Status.SENT
             locked.finished_at = timezone.now()
-            locked.save(update_fields=["status", "finished_at"])
+        elif not held_by and not left.filter(retry_at=None).exists():
+            held_by = RETRYING
+        locked.held_by = held_by
+        locked.save(update_fields=["status", "finished_at", "held_by"])
 
 
 def filled_in(mailout, name, unsubscribe) -> tuple[str, str]:

@@ -65,6 +65,7 @@ const preview = (over: Partial<Preview> = {}): Preview => ({
   ...audience(),
   example: { to: berg.email, subject: 'Snart', body: 'Hej Eva!' },
   blocked: null,
+  hours: 0,
   ...over
 });
 const mailout = (over: Partial<Mailout> = {}): Mailout => ({
@@ -79,6 +80,7 @@ const mailout = (over: Partial<Mailout> = {}): Mailout => ({
   status: 'draft',
   results: {},
   blocked: null,
+  can_retry: 0,
   created_at: '2027-01-01T10:00:00Z',
   queued_at: null,
   finished_at: null,
@@ -273,6 +275,12 @@ describe('send', () => {
     api.preview.mockResolvedValue(preview({ blocked: 'bulk_not_allowed' }));
     expect(await toStep3()).toBeDisabled();
     expect(screen.getByText(/inte godkänd för utskick/)).toBeInTheDocument();
+  });
+
+  it('says how long a big mailout takes', async () => {
+    api.preview.mockResolvedValue(preview({ hours: 8 }));
+    expect(await toStep3()).toBeEnabled();
+    expect(screen.getByText(/ungefär 8 timmar/)).toBeInTheDocument();
   });
 });
 

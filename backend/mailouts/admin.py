@@ -1,5 +1,6 @@
 from django.contrib import admin
 
+from . import invitations
 from .models import InvitationConsent
 
 
@@ -19,6 +20,14 @@ class InvitationConsentAdmin(admin.ModelAdmin):
         "confirmed_at",
     ]
     readonly_fields = fields
+
+    def delete_model(self, request, obj):
+        """Whoever signed up on the website has no family, so this is how they
+        are erased: also from invitations that wait or have been sent."""
+        invitations.forget([obj.email])
+
+    def delete_queryset(self, request, queryset):
+        invitations.forget(list(queryset.values_list("email", flat=True)))
 
     def has_add_permission(self, request):
         return False

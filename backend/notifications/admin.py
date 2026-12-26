@@ -94,6 +94,9 @@ class MailProviderForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        # The page may have been opened before an automatic pause. Compare with
+        # what it showed, or saving something else would lift the pause.
+        self.fields["mailouts_paused"].show_hidden_initial = True
         self._saved_server = self.instance.server  # _post_clean changes instance
         self.fields["password"].help_text = _secret_help(
             self.instance.password_encrypted
@@ -297,7 +300,9 @@ class MailProviderAdmin(admin.ModelAdmin):
             obj.set_password(password)
         if secret := form.cleaned_data.get("webhook_secret"):
             obj.set_webhook_secret(secret)
-        if "mailouts_paused" in form.changed_data and not obj.mailouts_paused:
+        if "mailouts_paused" not in form.changed_data:
+            obj.mailouts_paused = form.initial.get("mailouts_paused", False)
+        elif not obj.mailouts_paused:
             obj.pause_reason = ""
             obj.resumed_at = timezone.now()
         super().save_model(request, obj, form, change)

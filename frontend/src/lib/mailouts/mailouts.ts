@@ -26,7 +26,9 @@ export interface SavedFilter extends StartingPoint {
 /** Decides who can get it: an event's people, or those who agreed to invitations. */
 export type Kind = 'information' | 'invitation';
 
-export type Blocked = 'not_configured' | 'bulk_not_allowed' | 'no_postal_address' | 'paused';
+/** Why a started mailout stands still, though nothing has to be set up. */
+export const WAITING = ['limit', 'server', 'sender_refused', 'retrying'] as const;
+export type Blocked = 'not_configured' | 'bulk_not_allowed' | 'no_postal_address' | 'paused' | (typeof WAITING)[number];
 
 export interface AudienceSetup {
   fields: FilterField[];
@@ -62,6 +64,8 @@ export interface Audience {
 export interface Preview extends Audience {
   example: { to: string; subject: string; body: string } | null;
   blocked: Blocked | null;
+  /** About how long it takes. 0 when it can all leave now. */
+  hours: number;
 }
 
 export type RecipientStatus = 'pending' | 'sending' | 'sent' | 'captured' | 'failed' | 'no_address' | 'opted_out';
@@ -79,6 +83,8 @@ export interface Mailout {
   results: Partial<Record<RecipientStatus, number>>;
   /** Why one that is being sent stands still. */
   blocked: Blocked | null;
+  /** How many of those who missed it can be tried again. */
+  can_retry: number;
   created_at: string;
   queued_at: string | null;
   finished_at: string | null;
@@ -114,6 +120,7 @@ export const mailoutApi = {
   /** `captured` when test mode kept it from being sent. */
   test: (id: string, to: string): Promise<{ sent: boolean; captured?: boolean }> => apiClient.post(`/mailouts/${id}/test/`, { to }),
   send: (id: string, token: string): Promise<Mailout> => apiClient.post(`/mailouts/${id}/send/`, { token }),
+  retry: (id: string): Promise<Mailout> => apiClient.post(`/mailouts/${id}/retry/`, {}),
   stop: (id: string): Promise<Mailout> => apiClient.post(`/mailouts/${id}/stop/`, {}),
   recipients: (id: string): Promise<Recipient[]> => apiClient.get(`/mailouts/${id}/recipients/`)
 };

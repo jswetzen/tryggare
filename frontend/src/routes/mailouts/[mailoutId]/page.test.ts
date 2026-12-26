@@ -21,7 +21,7 @@ const person = (name: string, status: Recipient['status'], reason = ''): Recipie
   reason
 });
 const mailout = (status: Mailout['status']) =>
-  ({ id: 'm1', event: 'e1', event_name: 'Lägret', subject: 'Snart {event}', body: 'Hej {name}', sentence: 'Alla', status, results: {}, queued_at: '2027-01-01T10:00:00Z' }) as Mailout;
+  ({ id: 'm1', event: 'e1', event_name: 'Lägret', subject: 'Snart {event}', body: 'Hej {name}', sentence: 'Alla', status, results: {}, can_retry: 0, queued_at: '2027-01-01T10:00:00Z' }) as Mailout;
 
 const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
 const show = () => render(Result, { data: { user: { permissions: ['mailouts.add_mailout'] } } } as never);
@@ -60,6 +60,27 @@ it('follows a mailout until it is done, then shows who missed it and why', async
   expect(screen.getByRole('dialog')).toHaveTextContent(/Pia Berg.*Ingen mailadress.*Siv Berg.*Har sagt nej till utskick/);
   await vi.advanceTimersByTimeAsync(9000);
   expect(get).toHaveBeenCalledTimes(2);
+});
+
+it('asks seldom once it has gone on for a minute', async () => {
+  const get = vi.spyOn(mailoutApi, 'get').mockReset().mockResolvedValue({ ...mailout('sending'), blocked: 'limit' });
+  vi.spyOn(mailoutApi, 'recipients').mockResolvedValue([person('Ola', 'pending')]);
+  show();
+  expect(await screen.findByText('Utskicket väntar')).toBeInTheDocument();
+  await vi.advanceTimersByTimeAsync(63_000);
+  const early = get.mock.calls.length;
+  await vi.advanceTimersByTimeAsync(60_000);
+  expect(get.mock.calls.length - early).toBeLessThanOrEqual(3);
+});
+
+it('tries again only with those who missed it', async () => {
+  vi.spyOn(mailoutApi, 'get').mockResolvedValueOnce({ ...mailout('sent'), can_retry: 1 }).mockResolvedValue(mailout('sending'));
+  vi.spyOn(mailoutApi, 'recipients').mockResolvedValue([person('Eva', 'sent'), person('Ola', 'failed', 'Nekad')]);
+  const retry = vi.spyOn(mailoutApi, 'retry').mockResolvedValue(mailout('sending'));
+  show();
+  await user.click(await screen.findByRole('button', { name: 'Försök igen med 1 som inte fick det' }));
+  expect(retry).toHaveBeenCalledWith('m1');
+  expect(await screen.findByText(/^Skickar/)).toBeInTheDocument();
 });
 
 it('asks before stopping', async () => {

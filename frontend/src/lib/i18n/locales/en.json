@@ -1214,7 +1214,12 @@
       "not_configured": "No mail provider is chosen for mailouts. An administrator can choose one under Settings, Mail providers. You can prepare mailouts in the meantime.",
       "bulk_not_allowed": "The mail provider is not approved for mail to many. An administrator can change that under Settings, Mail providers. You can prepare mailouts in the meantime.",
       "no_postal_address": "The organizer's postal address is missing, and it must be in every email. An administrator can add it under Settings, Mail providers. You can prepare mailouts in the meantime.",
-      "paused": "Mailouts are paused because too many emails have bounced or been reported as spam. An administrator has to look into it under Settings, Mail providers. Emails that are waiting are sent if the pause is lifted within 24 hours."
+      "paused": "Mailouts are paused because too many emails have bounced or been reported as spam. An administrator has to look into it under Settings, Mail providers. Emails that are waiting are sent if the pause is lifted within 24 hours.",
+      "waitingTitle": "The mailout is waiting",
+      "limit": "The limit for how many emails may be sent in a few hours is reached. The rest are sent automatically.",
+      "server": "The mail server is not answering right now. Tryggare keeps trying for 24 hours.",
+      "sender_refused": "The mail provider does not accept the sender address or the account. An administrator can check it under Settings, Mail providers. The rest are sent if it is fixed within 24 hours.",
+      "retrying": "Some addresses could not take the email right now. Tryggare tries again during the next day."
     },
     "edit": "Change",
     "editLabel": "Change: {step}",
@@ -1325,11 +1330,14 @@
       "testError": "The test could not be sent.",
       "send": "Send to {count, plural, one {# address} other {# addresses}}",
       "noUndo": "A mail that has been sent can't be undone.",
-      "changed": "Who gets the mail has changed since you checked. Look again before you send.",
+      "changed": "The email or who gets it has changed since you checked. Look again before you send.",
       "sendError": "The mailout could not be sent. Try again.",
       "isInformation": "This is practical information about {event}, not advertising or an invitation to something else.",
       "isInformationMissing": "Tick that it is event information. If it is an invitation, go back to step 1 and choose that.",
-      "testCaptured": "Captured, not sent. {email} is not on the test mode list."
+      "testCaptured": "Captured, not sent. {email} is not on the test mode list.",
+      "takesHours": "This takes about {hours} hours, because only a limited number of emails may be sent at a time.",
+      "testOptedOut": "{email} has said no to mailouts, so no test can be sent there.",
+      "testTooMany": "You have sent many tests. Try again in a while."
     },
     "result": {
       "done": "The mailout is finished",
@@ -1343,7 +1351,9 @@
       "stopNo": "Keep sending",
       "stopError": "Could not stop it.",
       "reuse": "Use as a new mailout",
-      "mail": "The mail"
+      "mail": "The mail",
+      "retry": "Try again with {count, plural, one {# who did not get it} other {# who did not get it}}",
+      "retryError": "It did not work. Try again."
     },
     "event": "Event",
     "noEvents": "There are no events yet.",

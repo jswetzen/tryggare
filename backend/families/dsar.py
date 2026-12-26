@@ -222,7 +222,8 @@ def _export_mailouts(family) -> list[dict]:
             "event": r.mailout.event.name,
             "subject": r.mailout.subject,
             "body": r.mailout.body,
-            "name": r.name,
+            # At an address two families share, the name is the other one's.
+            "name": r.name if r.family_id in (None, family.pk) else "",
             "email": r.email,
             "status": r.status,
             "attempted_at": _iso(r.attempted_at),
