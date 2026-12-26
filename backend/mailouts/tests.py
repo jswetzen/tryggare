@@ -415,8 +415,8 @@ class SendingTests(MailoutTestCase):
         run_mailouts()
         self.assertEqual(mail.outbox, [])
 
-    def test_a_temporary_refusal_waits(self):
-        _mailout, statuses = self.outcomes(smtplib.SMTPDataError(451, b"later"), 1)
+    def test_a_closing_server_holds_everyone_back(self):
+        _mailout, statuses = self.outcomes(smtplib.SMTPDataError(421, b"closing"), 1)
         self.assertEqual(statuses, ["pending", "pending"])
         run_mailouts()
         self.assertEqual(len(mail.outbox), 2)
@@ -881,6 +881,22 @@ class ReviewTests(MailoutTestCase):
         run_mailouts()
         self.assertEqual(len(mail.outbox), 3)
         self.assertEqual(self.shown(mailout)["status"], "sent")
+
+    def test_a_mail_put_off_after_its_text_does_not_hold_up_the_rest(self):
+        mailout = self.three()
+        real = LocmemBackend.send_messages
+
+        def send(backend, messages):
+            if messages[0].to == ["a@example.com"]:
+                raise smtplib.SMTPDataError(451, b"greylisted")
+            return real(backend, messages)
+
+        with patch.object(LocmemBackend, "send_messages", send):
+            run_mailouts()
+        self.assertEqual(len(mail.outbox), 2)
+        late = mailout.recipients.get(status="pending")
+        self.assertEqual((late.email, late.tries), ("a@example.com", 1))
+        self.assertEqual(self.shown(mailout)["blocked"], "retrying")
 
     def test_an_address_is_not_tried_for_ever(self):
         mailout = self.three()
