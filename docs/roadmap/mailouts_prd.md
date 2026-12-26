@@ -406,4 +406,8 @@ Left for later: telling superusers about a pause by mail, and bot protection on
 the public forms, which Lettermint recommends. The consent wording still needs legal review.
 
 Not built yet: requiring an email when staff add a family (open question 6).
-Lettermint has not been tried with a real account.
+Lettermint has been tried with a real account (2026-12-26): a plain test and a
+mailout test both reached the inbox. SMTP is off in a new Lettermint project and
+has to be turned on under the project's API settings, or it answers "SMTP is
+disabled for this project". Not tried yet: a full mailout, one-click
+unsubscribing and the webhook, which need a public address.
