@@ -191,6 +191,12 @@ class BulkSender:
             ) from exc
         except smtplib.SMTPResponseException as exc:
             self.close()
+            # Refused after the text, as greylisting and content filters may do.
+            # It can be about this one mail, so the others must not wait for it.
+            if isinstance(exc, smtplib.SMTPDataError) and (
+                400 <= exc.smtp_code < 500 and exc.smtp_code != 421
+            ):
+                raise RecipientLater(f"server answered {exc.smtp_code}") from exc
             self._raise_for(exc.smtp_code, exc)
         except ValueError as exc:  # An address or header Python will not send.
             raise Refused("invalid message") from exc
