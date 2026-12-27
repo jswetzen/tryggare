@@ -3133,9 +3133,6 @@ msgstr "Utskick skickas bara när det här är på. Läs leverantörens villkor 
 msgid "Needed to log in to the server."
 msgstr "Behövs för att logga in på servern."
 
-msgid "No mail is sent in demo mode."
-msgstr "Inga mail skickas i demoläget."
-
 msgid "No provider is used for registration mail, so none is sent."
 msgstr "Ingen leverantör används för mail om anmälningar, så inga sådana skickas."
 
@@ -3342,3 +3339,62 @@ msgstr "Någon, förhoppningsvis du, har bett om att få inbjudningar till komma
 
 msgid "Your name and email address are kept for this. You can say no at any time with the link in every email."
 msgstr "Ditt namn och din mailadress sparas för det här. Du kan säga nej när som helst med länken i varje mail."
+
+#, python-format
+msgid "%(address)s is not an email address."
+msgstr "%(address)s är ingen mailadress."
+
+msgid "A mailout is being sent. Wait until it is done or stop it, or the rest of it would be sent for real."
+msgstr "Ett utskick pågår. Vänta tills det är klart eller stoppa det, annars skickas resten på riktigt."
+
+msgid "Addresses that get real mail"
+msgstr "Adresser som får mail på riktigt"
+
+msgid "Captured email"
+msgstr "Fångat mail"
+
+msgid "Captured emails"
+msgstr "Fångade mail"
+
+msgid "Captured on"
+msgstr "Fångades"
+
+msgid "Captured, not sent"
+msgstr "Fångat, inte skickat"
+
+#, python-format
+msgid "Captured, not sent: test mode is on, and %(to)s is not on its list."
+msgstr "Fångat, inte skickat: testläget är på, och %(to)s står inte på listan."
+
+msgid "From a mailout"
+msgstr "Från ett utskick"
+
+msgid "Off"
+msgstr "Av"
+
+msgid "On"
+msgstr "På"
+
+msgid "One per line. If it is empty, nobody gets mail."
+msgstr "En per rad. Är listan tom får ingen mail."
+
+msgid "Only the addresses below get mail. All other mail is captured: you can read it under Captured emails for a week, but it is never sent, not even when you turn test mode off."
+msgstr "Bara adresserna nedan får mail. Alla andra mail fångas: du kan läsa dem under Fångade mail i en vecka, men de skickas aldrig, inte ens när du stänger av testläget."
+
+msgid "Test mode"
+msgstr "Testläge"
+
+msgid "Test mode is on"
+msgstr "Testläget är på"
+
+msgid "Test mode is on: all mail is captured, none is sent."
+msgstr "Testläget är på: alla mail fångas och inget skickas."
+
+msgid "The demo is always in test mode, and sends no mail at all."
+msgstr "Demon är alltid i testläge och skickar inga mail alls."
+
+#, python-format
+msgid "Test mode is on: only %(count)d address gets mail, the rest is captured."
+msgid_plural "Test mode is on: only %(count)d addresses get mail, the rest is captured."
+msgstr[0] "Testläget är på: bara %(count)d adress får mail, resten fångas."
+msgstr[1] "Testläget är på: bara %(count)d adresser får mail, resten fångas."

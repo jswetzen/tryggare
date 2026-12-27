@@ -30,7 +30,7 @@
   const TONE = { good: 'text-success-700', bad: 'text-danger-700' };
 </script>
 
-<div class="grid grid-cols-3 gap-2">
+<div class="grid gap-2 {counts.length === 4 ? 'grid-cols-2' : 'grid-cols-3'}">
   {#each counts as entry (entry.id)}
     <button
       type="button"

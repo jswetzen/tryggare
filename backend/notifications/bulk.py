@@ -15,6 +15,7 @@ from django.core.mail import EmailMessage
 from django.db.models import Max
 from django.utils import timezone
 
+from . import testmode
 from .models import EmailSendLog, MailProvider
 
 logger = logging.getLogger(__name__)
@@ -50,6 +51,10 @@ class Refused(Exception):
 
 class OutcomeUnknown(Exception):
     """The connection broke mid-message: it may have been delivered."""
+
+
+class Captured(Exception):
+    """Not sent, and never will be: test mode is on."""
 
 
 def bulk_provider() -> MailProvider | None:
@@ -149,15 +154,13 @@ class BulkSender:
         reference: str = "",
     ) -> None:
         """Returns when the server has accepted the mail; otherwise raises one
-        of the three exceptions above. ``reference`` comes back in Lettermint's
+        of the exceptions above. ``reference`` comes back in Lettermint's
         reports about the mail."""
         if blocked_reason():
             raise NotSentYet("mailouts are not allowed", code="")
-        if settings.DEMO_MODE:
-            # Unlike the registration mail's NullProvider, no text or address in
-            # the log: there is no link in it that a demo visitor needs.
-            logger.info("DEMO_MODE: mailout mail not sent")
-            return
+        if testmode.captures(to):
+            testmode.capture(to, subject, body, mailout=True)
+            raise Captured
         if not within_limit():
             raise NotSentYet("the mailout limit is reached", code=LIMIT)
         try:

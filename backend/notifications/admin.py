@@ -4,10 +4,14 @@ import ssl
 from django import forms
 from django.conf import settings
 from django.contrib import admin, messages
+from django.core.exceptions import PermissionDenied
+from django.shortcuts import redirect
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
+from django.utils.translation import ngettext
 
-from .models import MailProvider
+from . import testmode
+from .models import CapturedMail, MailProvider, MailTestMode
 from .providers import SmtpProvider
 from .secrets import SecretUnreadable, unseal
 
@@ -116,6 +120,91 @@ class MailProviderForm(forms.ModelForm):
             self.add_error("password", _("Type it again for the new server."))
 
 
+def warn_test_mode(model_admin, request):
+    if not testmode.is_on():
+        return
+    listed = len(testmode.addresses())
+    model_admin.message_user(
+        request,
+        ngettext(
+            "Test mode is on: only %(count)d address gets mail, the rest is captured.",
+            "Test mode is on: only %(count)d addresses get mail, the rest is captured.",
+            listed,
+        )
+        % {"count": listed}
+        if listed
+        else _("Test mode is on: all mail is captured, none is sent."),
+        messages.WARNING,
+    )
+
+
+class MailTestModeForm(forms.ModelForm):
+    def clean_enabled(self):
+        enabled = self.cleaned_data["enabled"]
+        if self.instance.enabled and not enabled and _mailout_is_running():
+            raise forms.ValidationError(
+                _(
+                    "A mailout is being sent. Wait until it is done or stop it, or "
+                    "the rest of it would be sent for real."
+                )
+            )
+        return enabled
+
+
+def _mailout_is_running() -> bool:
+    from mailouts.models import Mailout
+
+    return Mailout.objects.filter(status=Mailout.Status.SENDING).exists()
+
+
+@admin.register(MailTestMode)
+class MailTestModeAdmin(admin.ModelAdmin):
+    form = MailTestModeForm
+    fields = ["enabled", "addresses", "updated_at"]
+    readonly_fields = ["updated_at"]
+
+    def changelist_view(self, request, extra_context=None):
+        """There is only one, so go straight to it."""
+        if not self.has_view_or_change_permission(request):
+            raise PermissionDenied
+        MailTestMode.objects.get_or_create(pk=1)
+        return redirect("admin:notifications_mailtestmode_change", 1)
+
+    def change_view(self, request, object_id, form_url="", extra_context=None):
+        if settings.DEMO_MODE:
+            self.message_user(
+                request,
+                _("The demo is always in test mode, and sends no mail at all."),
+                messages.WARNING,
+            )
+        return super().change_view(request, object_id, form_url, extra_context)
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(CapturedMail)
+class CapturedMailAdmin(admin.ModelAdmin):
+    list_display = ["subject", "to", "mailout", "captured_at"]
+    list_filter = ["mailout"]
+    search_fields = ["to", "subject"]
+    fields = ["to", "subject", "body", "mailout", "captured_at"]
+    readonly_fields = fields
+
+    def changelist_view(self, request, extra_context=None):
+        warn_test_mode(self, request)
+        return super().changelist_view(request, extra_context)
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+
 @admin.register(MailProvider)
 class MailProviderAdmin(admin.ModelAdmin):
     form = MailProviderForm
@@ -186,6 +275,7 @@ class MailProviderAdmin(admin.ModelAdmin):
         return super().get_form(request, obj, **kwargs)
 
     def changelist_view(self, request, extra_context=None):
+        warn_test_mode(self, request)
         if (
             not settings.DEMO_MODE
             and not MailProvider.objects.filter(for_registrations=True).exists()
@@ -220,9 +310,12 @@ class MailProviderAdmin(admin.ModelAdmin):
             self._send_test(request, obj, to)
 
     def _send_test(self, request, provider, to):
-        if settings.DEMO_MODE:
+        if testmode.captures(to):
             self.message_user(
-                request, _("No mail is sent in demo mode."), messages.WARNING
+                request,
+                _("Captured, not sent: test mode is on, and %(to)s is not on its list.")
+                % {"to": to},
+                messages.WARNING,
             )
             return
         try:

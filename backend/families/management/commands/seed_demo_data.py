@@ -10,6 +10,7 @@ from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand
 from django.utils import timezone
 
+from notifications.models import CapturedMail
 from checkins.models import AuditLog, CheckInRecord, QRCode
 from events.models import (
     AppliesTo,
@@ -68,6 +69,7 @@ class Command(BaseCommand):
             # Order matters: delete children/leaves before parents to avoid FK issues,
             # though Django CASCADE handles most of it.
             AuditLog.objects.all().delete()
+            CapturedMail.objects.all().delete()
             QRCode.objects.all().delete()
             CheckInRecord.objects.all().delete()
             SessionTicket.objects.all().delete()

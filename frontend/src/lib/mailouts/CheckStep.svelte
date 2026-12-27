@@ -33,6 +33,7 @@
   let testing = $state(false);
   let testError = $state('');
   let testedTo = $state('');
+  let captured = $state(false);
 
   async function sendTest(event: SubmitEvent) {
     event.preventDefault();
@@ -45,7 +46,7 @@
     }
     testing = true;
     try {
-      await mailoutApi.test(draftId, to);
+      captured = (await mailoutApi.test(draftId, to)).captured ?? false;
       testedTo = to;
     } catch (reason) {
       if (refusalCode(reason) === 'opted_out') testError = $t('mailouts.check.testOptedOut', { values: { email: to } });
@@ -99,8 +100,8 @@
     </Button>
     {#if testError}<p role="alert" class="font-semibold text-danger-700">{testError}</p>{/if}
     {#if testedTo}
-      <p role="status" class="px-3.5 py-2.5 rounded-button bg-success-100 text-success-800 font-semibold break-words">
-        {$t('mailouts.check.testSent', { values: { email: testedTo } })}
+      <p role="status" class="px-3.5 py-2.5 rounded-button font-semibold break-words {captured ? 'bg-warning-50 text-warning-800' : 'bg-success-100 text-success-800'}">
+        {$t(captured ? 'mailouts.check.testCaptured' : 'mailouts.check.testSent', { values: { email: testedTo } })}
       </p>
     {/if}
   </form>

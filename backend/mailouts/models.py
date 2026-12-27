@@ -130,6 +130,7 @@ class MailoutRecipient(models.Model):
         PENDING = "pending", _("Waiting")
         SENDING = "sending", _("Sending")
         SENT = "sent", _("Sent")
+        CAPTURED = "captured", _("Captured, not sent")
         FAILED = "failed", _("Failed")
         NO_ADDRESS = "no_address", _("No address")
         OPTED_OUT = "opted_out", _("Has said no to mailouts")

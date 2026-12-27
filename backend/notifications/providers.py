@@ -49,6 +49,8 @@ def can_send_in_bulk() -> bool:
     """Whether a scheduled batch may send its next mail. A quarter of the
     budget is left for mail someone is waiting for, such as a verification
     link. False when email is not configured at all."""
+    if settings.DEMO_MODE:
+        return True
     if isinstance(get_provider(), DisabledProvider):
         return False
     return _recent_sends() < settings.EMAIL_SEND_BUDGET_MAX * 3 // 4
@@ -91,36 +93,11 @@ class SmtpProvider:
         return True
 
 
-class NullProvider:
-    """No-op provider for DEMO_MODE — logging the full body is deliberate.
-
-    Reports success: the demo simulates delivery, so its flows read as they
-    would on a real deployment.
-
-    DEMO_MODE is a supported, *deliberate* no-email deployment state (the
-    public demo instance). Logging the body (not just the recipient) here is
-    intentional: it's the only way to recover a verification link on that
-    instance, since no real inbox exists to check. Do not reuse this class
-    for "email just isn't configured" — that's a different state with
-    different (much stricter) logging requirements; see DisabledProvider.
-    """
-
-    def send(self, to: str, subject: str, body: str) -> bool:
-        logger.warning(
-            "DEMO_MODE: email sending disabled; skipping send to %s\nSubject: %s\n%s",
-            to,
-            subject,
-            body,
-        )
-        return True
-
-
 class DisabledProvider:
     """No-op provider for an *unconfigured* (non-demo) deployment.
 
-    This is the production-safety fallback: DEMO_MODE is off but no
-    MailProvider carries registration mail. Unlike NullProvider, this must never log the body —
-    it may contain a verification/payment link with a live, unguessable
+    This is the production-safety fallback: no
+    MailProvider carries registration mail. This must never log the body — it may contain a verification/payment link with a live, unguessable
     token, and logs are not a place that data belongs. We log only enough
     for an operator to notice and diagnose the drop: recipient and subject,
     at error level so it's loud.
@@ -138,13 +115,9 @@ class DisabledProvider:
 
 
 def get_provider() -> NotificationProvider:
-    """What carries registration mail right now. Two distinct no-op states are
-    kept apart: DEMO_MODE is deliberate and logs the full body (NullProvider);
-    a deployment where none is chosen in Django admin does not
-    (DisabledProvider)."""
+    """What carries registration mail right now. Mail that test mode captures
+    never gets here (emails.py)."""
     from .models import MailProvider
 
-    if settings.DEMO_MODE:
-        return NullProvider()
     provider = MailProvider.objects.filter(for_registrations=True).first()
     return SmtpProvider(provider) if provider else DisabledProvider()

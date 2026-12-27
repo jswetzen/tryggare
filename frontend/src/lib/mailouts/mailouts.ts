@@ -68,7 +68,7 @@ export interface Preview extends Audience {
   hours: number;
 }
 
-export type RecipientStatus = 'pending' | 'sending' | 'sent' | 'failed' | 'no_address' | 'opted_out';
+export type RecipientStatus = 'pending' | 'sending' | 'sent' | 'captured' | 'failed' | 'no_address' | 'opted_out';
 
 export interface Mailout {
   id: string;
@@ -117,7 +117,8 @@ export const mailoutApi = {
   update: (id: string, draft: Draft): Promise<Mailout> => apiClient.patch(`/mailouts/${id}/`, draft),
   remove: (id: string): Promise<void> => apiClient.delete(`/mailouts/${id}/`),
   preview: (id: string, to?: string): Promise<Preview> => apiClient.post(`/mailouts/${id}/preview/`, { to }),
-  test: (id: string, to: string): Promise<unknown> => apiClient.post(`/mailouts/${id}/test/`, { to }),
+  /** `captured` when test mode kept it from being sent. */
+  test: (id: string, to: string): Promise<{ sent: boolean; captured?: boolean }> => apiClient.post(`/mailouts/${id}/test/`, { to }),
   send: (id: string, token: string): Promise<Mailout> => apiClient.post(`/mailouts/${id}/send/`, { token }),
   retry: (id: string): Promise<Mailout> => apiClient.post(`/mailouts/${id}/retry/`, {}),
   stop: (id: string): Promise<Mailout> => apiClient.post(`/mailouts/${id}/stop/`, {}),

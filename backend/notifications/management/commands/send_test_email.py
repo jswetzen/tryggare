@@ -1,6 +1,7 @@
 from django.core.management.base import BaseCommand, CommandError
 
-from notifications.providers import DisabledProvider, NullProvider, get_provider
+from notifications import testmode
+from notifications.providers import DisabledProvider, get_provider
 
 
 class Command(BaseCommand):
@@ -14,14 +15,18 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         to = options["to"]
+        if testmode.captures(to):
+            raise CommandError(
+                f"Test mode is on and {to} is not on its list: nothing was sent. "
+                "See Test mode in Django admin."
+            )
         provider = get_provider()
 
-        if isinstance(provider, (NullProvider, DisabledProvider)):
+        if isinstance(provider, DisabledProvider):
             self.stdout.write(
                 self.style.WARNING(
-                    "No mail provider is used for registration mail, or "
-                    f"DEMO_MODE=true: nothing was sent to {to}. Add one in "
-                    "Django admin under Mail providers."
+                    "No mail provider is used for registration mail: nothing was "
+                    f"sent to {to}. Add one in Django admin under Mail providers."
                 )
             )
             return

@@ -56,6 +56,7 @@ from imports.views import (
     run_import_source_view,
     source_detail_view,
 )
+from notifications.views import mail_test_mode
 from printing.views import label_page_view
 from registrations.views import (
     confirm_registration_despite_balance_view,
@@ -271,6 +272,7 @@ urlpatterns = [
     path("print-job/<uuid:job_uuid>/label/", label_page_view, name="print-job-label"),
     path("api/unsubscribe/<str:token>/", UnsubscribeView.as_view(), name="unsubscribe"),
     path("unsubscribe/<str:token>", UnsubscribePage.as_view(), name="unsubscribe-page"),
+    path("api/mail-test-mode/", mail_test_mode, name="mail-test-mode"),
     path("api/invitations/", InvitationSignupView.as_view(), name="invitation-signup"),
     path(
         "api/invitations/confirm/",

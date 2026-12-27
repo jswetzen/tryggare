@@ -191,8 +191,10 @@ def forget_invitations(family) -> None:
     """Erasure only, before the family is deleted: a consent to invitations is
     meant to outlive the retention run."""
     from mailouts import invitations
+    from notifications import testmode
 
     invitations.forget(_addresses(family))
+    testmode.forget(_addresses(family))
 
 
 def _export_invitation_consents(family) -> list[dict]:

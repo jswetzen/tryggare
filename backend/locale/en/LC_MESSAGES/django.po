@@ -3109,9 +3109,6 @@ msgstr "Mailouts are only sent while this is on. Read the provider's terms first
 msgid "Needed to log in to the server."
 msgstr "Needed to log in to the server."
 
-msgid "No mail is sent in demo mode."
-msgstr "No mail is sent in demo mode."
-
 msgid "No provider is used for registration mail, so none is sent."
 msgstr "No provider is used for registration mail, so none is sent."
 
@@ -3318,3 +3315,62 @@ msgstr "Somebody, hopefully you, asked for invitations to future events to be se
 
 msgid "Your name and email address are kept for this. You can say no at any time with the link in every email."
 msgstr "Your name and email address are kept for this. You can say no at any time with the link in every email."
+
+#, python-format
+msgid "%(address)s is not an email address."
+msgstr "%(address)s is not an email address."
+
+msgid "A mailout is being sent. Wait until it is done or stop it, or the rest of it would be sent for real."
+msgstr "A mailout is being sent. Wait until it is done or stop it, or the rest of it would be sent for real."
+
+msgid "Addresses that get real mail"
+msgstr "Addresses that get real mail"
+
+msgid "Captured email"
+msgstr "Captured email"
+
+msgid "Captured emails"
+msgstr "Captured emails"
+
+msgid "Captured on"
+msgstr "Captured on"
+
+msgid "Captured, not sent"
+msgstr "Captured, not sent"
+
+#, python-format
+msgid "Captured, not sent: test mode is on, and %(to)s is not on its list."
+msgstr "Captured, not sent: test mode is on, and %(to)s is not on its list."
+
+msgid "From a mailout"
+msgstr "From a mailout"
+
+msgid "Off"
+msgstr "Off"
+
+msgid "On"
+msgstr "On"
+
+msgid "One per line. If it is empty, nobody gets mail."
+msgstr "One per line. If it is empty, nobody gets mail."
+
+msgid "Only the addresses below get mail. All other mail is captured: you can read it under Captured emails for a week, but it is never sent, not even when you turn test mode off."
+msgstr "Only the addresses below get mail. All other mail is captured: you can read it under Captured emails for a week, but it is never sent, not even when you turn test mode off."
+
+msgid "Test mode"
+msgstr "Test mode"
+
+msgid "Test mode is on"
+msgstr "Test mode is on"
+
+msgid "Test mode is on: all mail is captured, none is sent."
+msgstr "Test mode is on: all mail is captured, none is sent."
+
+msgid "The demo is always in test mode, and sends no mail at all."
+msgstr "The demo is always in test mode, and sends no mail at all."
+
+#, python-format
+msgid "Test mode is on: only %(count)d address gets mail, the rest is captured."
+msgid_plural "Test mode is on: only %(count)d addresses get mail, the rest is captured."
+msgstr[0] "Test mode is on: only %(count)d address gets mail, the rest is captured."
+msgstr[1] "Test mode is on: only %(count)d addresses get mail, the rest is captured."

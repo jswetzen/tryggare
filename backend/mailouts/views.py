@@ -256,6 +256,8 @@ class MailoutViewSet(viewsets.ModelViewSet):
         try:
             with bulk.BulkSender() as sender:
                 sender.send(to, subject, body, unsubscribe=link)
+        except bulk.Captured:
+            return Response({"sent": False, "captured": True})
         except (
             bulk.NotSentYet,
             bulk.RecipientLater,

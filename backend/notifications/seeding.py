@@ -16,6 +16,20 @@ logger = logging.getLogger(__name__)
 LETTERMINT_HOST = "smtp.lettermint.co"
 
 
+def _seed_test_mode(using, apps):
+    try:
+        MailTestMode = apps.get_model("notifications", "MailTestMode")
+    except LookupError:
+        return
+    MailTestMode.objects.using(using).get_or_create(
+        pk=1,
+        defaults={
+            "enabled": True,
+            "addresses": "\n".join(settings.EMAIL_TEST_ADDRESSES),
+        },
+    )
+
+
 def seed_mail_provider(using, apps=global_apps, **_kwargs):
     try:
         # As of the migration that just ran, which may be an older one. Absent
@@ -23,6 +37,8 @@ def seed_mail_provider(using, apps=global_apps, **_kwargs):
         MailProvider = apps.get_model("notifications", "MailProvider")
     except LookupError:
         return
+    if settings.EMAIL_TEST_MODE:
+        _seed_test_mode(using, apps)
     providers = MailProvider.objects.using(using)
     if settings.EMAIL_HOST and not providers.exists():
         host = settings.EMAIL_HOST

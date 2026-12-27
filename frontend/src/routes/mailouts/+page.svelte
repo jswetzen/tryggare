@@ -90,8 +90,11 @@
   function status(mailout: Mailout) {
     const day = mailout.queued_at ? formatDay(mailout.queued_at, $locale, true) : '';
     const count = $t('mailouts.sentCount', { values: { count: mailout.results.sent ?? 0 } });
+    const captured = mailout.results.captured
+      ? `, ${$t('mailouts.capturedCount', { values: { count: mailout.results.captured } })}`
+      : '';
     if (mailout.status === 'sending') return `${day}, ${$t('mailouts.sendingNow')}`;
-    return `${day}, ${count}${mailout.status === 'stopped' ? `, ${$t('mailouts.stopped')}` : ''}`;
+    return `${day}, ${count}${captured}${mailout.status === 'stopped' ? `, ${$t('mailouts.stopped')}` : ''}`;
   }
 </script>
 

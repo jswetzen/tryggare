@@ -27,6 +27,12 @@ def run_scheduled_retention():
     except Exception:
         logger.exception("Assistant retention: purge failed")
     try:
+        from notifications.testmode import purge as purge_captured_mail
+
+        purge_captured_mail()
+    except Exception:
+        logger.exception("Captured mail: purge failed")
+    try:
         from mailouts.invitations import purge
 
         purge()

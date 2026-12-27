@@ -13,6 +13,10 @@ Django admin under **Mail providers** (Mailleverantörer), with the provider typ
 
 Fill in "Send a test to" and save. If the test fails, the page says why.
 
+To try everything else before anyone gets mail, turn on **Test mode** (Testläge)
+in the admin and list your own address. It applies to every provider. All other
+mail is captured, and is not sent later when test mode is turned off.
+
 - **Not `localhost`:** Tryggare runs in a container, where `localhost` is the
   container. If the mail server is a container too, put both on a shared network
   and use its service name.

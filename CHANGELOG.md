@@ -16,6 +16,7 @@ This project uses [Semantic Versioning](https://semver.org/) and is currently in
 - Safeguards for mailouts: invitations only reach people who ticked an optional box at registration, event information closes 30 days after the event, the organizer's postal address is in every mail, and mailouts pause when too many mails bounce or are reported as spam.
 - A public page, `/invitations`, where anybody can agree to invitations without registering, confirmed by a mailed link. The link and a QR code to share are on the mailout page.
 - Mail providers, including Lettermint and a mail server on your own network (`docs/local-mail-server.md`), are set up in Django admin. `EMAIL_*` in the environment creates the first one when there is none, and is not read after that. Passwords are stored encrypted with a key from `SECRET_KEY`. A deployment without a provider logs an error instead of refusing to start.
+- Test mode for mail, in Django admin: only listed addresses get mail, and the rest is captured, shown as captured and never as sent, and readable by superusers for a week. Demo mode uses the same capture, with no addresses.
 - The payment email and payment status page state the deadline, and guardians who have not paid get one reminder two days before it.
 
 ### Fixed

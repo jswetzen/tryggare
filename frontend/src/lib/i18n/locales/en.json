@@ -41,7 +41,8 @@
       "printers": "Printers",
       "auditLog": "Audit log",
       "allAdmin": "All of Django admin",
-      "mailProviders": "Mail providers"
+      "mailProviders": "Mail providers",
+      "mailTestMode": "Test mode for email"
     }
   },
   "roster": {
@@ -1250,7 +1251,8 @@
       "addresses": "{count, plural, one {address} other {addresses}}",
       "unreachable": "can't be reached",
       "sent": "sent",
-      "failed": "failed"
+      "failed": "failed",
+      "captured": "captured, not sent"
     },
     "lists": {
       "people": "People",
@@ -1260,7 +1262,8 @@
       "failed": "Failed",
       "empty": "Nobody",
       "noEmail": "No email address",
-      "optedOut": "Has said no to mailouts"
+      "optedOut": "Has said no to mailouts",
+      "captured": "Captured, not sent"
     },
     "save": {
       "button": "Save the filter",
@@ -1331,6 +1334,7 @@
       "sendError": "The mailout could not be sent. Try again.",
       "isInformation": "This is practical information about {event}, not advertising or an invitation to something else.",
       "isInformationMissing": "Tick that it is event information. If it is an invitation, go back to step 1 and choose that.",
+      "testCaptured": "Captured, not sent. {email} is not on the test mode list.",
       "takesHours": "This takes about {hours} hours, because only a limited number of emails may be sent at a time.",
       "testOptedOut": "{email} has said no to mailouts, so no test can be sent there.",
       "testTooMany": "You have sent many tests. Try again in a while."
@@ -1369,7 +1373,8 @@
       "copied": "✓ Copied",
       "qr": "QR code for the sign-up page",
       "open": "Open the page"
-    }
+    },
+    "capturedCount": "{count, plural, one {# captured, not sent} other {# captured, not sent}}"
   },
   "unsubscribe": {
     "pageTitle": "Mailouts from Tryggare",
@@ -1409,5 +1414,10 @@
     "retry": "Try again",
     "loading": "Loading...",
     "privacy": "Privacy policy"
+  },
+  "mailTestMode": {
+    "title": "Test mode",
+    "none": "No emails are really sent from here.",
+    "some": "Only {count, plural, one {# approved address gets} other {# approved addresses get}} real emails from here."
   }
 }

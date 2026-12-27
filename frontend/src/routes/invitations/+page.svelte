@@ -8,6 +8,7 @@
   import { locale, t } from 'svelte-i18n';
   import { page } from '$app/stores';
   import { apiClient } from '$lib/api/client';
+  import MailTestNotice from '$lib/components/MailTestNotice.svelte';
   import LanguageSwitcher from '$lib/components/LanguageSwitcher.svelte';
   import { Button, Card, Input } from '$lib/components/ui';
 
@@ -91,6 +92,7 @@
 
 <div class="mx-auto max-w-xl sm:pt-6">
   <div class="mb-2 flex justify-end"><LanguageSwitcher /></div>
+  <MailTestNotice />
   <Card>
     <div class="space-y-4" aria-live="polite">
       {#if step === 'closed'}
