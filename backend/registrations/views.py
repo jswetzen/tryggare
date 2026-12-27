@@ -32,6 +32,7 @@ from events.models import (
 )
 from families.models import Parent
 from families.services import create_family_with_members
+from mailouts import invitations
 
 from .emails import (
     send_confirmation_email,
@@ -509,6 +510,7 @@ def _create_registration(
     children_data,
     extras_data=(),
     promo_code_str=None,
+    wants_invitations=False,
 ):
     promo_code = _resolve_promo_code(event=event, code_str=promo_code_str)
 
@@ -527,6 +529,11 @@ def _create_registration(
         family=family,
         contact_email=contact_email,
         locale=_mail_locale(),
+        invitation_wording=(
+            invitations.wording(_mail_locale())
+            if wants_invitations and invitations.offered()
+            else ""
+        ),
         verification_token_hash=hash_token(token),
         verification_sent_at=timezone.now(),
     )
@@ -971,6 +978,7 @@ def _execute_submit_registration(request, data):
                 children_data=data.get("children", []),
                 extras_data=data.get("extras", []),
                 promo_code_str=data.get("promo_code"),
+                wants_invitations=data.get("wants_invitations", False),
             )
 
     if registration is None:
@@ -1482,6 +1490,7 @@ def verify_registration(request, token):
     if registration.status == Registration.Status.PENDING_PAYMENT:
         update_fields.append("expires_at")
     registration.save(update_fields=update_fields)
+    invitations.record(registration)
 
     if total > 0:
         payment = Payment.objects.create(registration=registration, amount=total)

@@ -38,6 +38,14 @@ from assistant.views import (
     ProviderModelsView,
     ProviderView,
 )
+from mailouts.public_views import (
+    UnsubscribePage,
+    UnsubscribeView,
+    InvitationSignupView,
+    InvitationConfirmView,
+    lettermint_webhook,
+)
+from mailouts.views import AudienceView, MailoutViewSet, SavedFilterViewSet
 from accounts.views import csrf_token, check_auth, login_view, logout_view
 from imports.views import (
     discover_prefixes_view,
@@ -81,6 +89,10 @@ router.register(r"print-queue", PrintQueueViewSet, basename="print-queue")
 
 # Reporting
 router.register(r"event-reports", EventReportViewSet, basename="event-report")
+
+# Mailouts
+router.register(r"mailouts", MailoutViewSet, basename="mailout")
+router.register(r"mailout-filters", SavedFilterViewSet, basename="mailout-filter")
 
 urlpatterns = [
     # Django's built-in language-switch endpoint (POST language=<code>, sets
@@ -167,6 +179,11 @@ urlpatterns = [
         FeatureRequestDiscardView.as_view(),
         name="assistant-feature-request-discard",
     ),
+    path(
+        "api/mailouts/events/<uuid:event_id>/audience/",
+        AudienceView.as_view(),
+        name="mailout-audience",
+    ),
     path("api/", include(router.urls)),
     # Session-based authentication endpoints
     path("api/csrf/", csrf_token, name="csrf-token"),
@@ -252,6 +269,15 @@ urlpatterns = [
     # Printing app
     path("api/printing/", include("printing.urls")),
     path("print-job/<uuid:job_uuid>/label/", label_page_view, name="print-job-label"),
+    path("api/unsubscribe/<str:token>/", UnsubscribeView.as_view(), name="unsubscribe"),
+    path("unsubscribe/<str:token>", UnsubscribePage.as_view(), name="unsubscribe-page"),
+    path("api/invitations/", InvitationSignupView.as_view(), name="invitation-signup"),
+    path(
+        "api/invitations/confirm/",
+        InvitationConfirmView.as_view(),
+        name="invitation-confirm",
+    ),
+    path("api/webhooks/lettermint/", lettermint_webhook, name="lettermint-webhook"),
     # Serve frontend SPA - catch-all for client-side routing (must be last)
     # Exclude admin/, api/, and SvelteKit's __data.json endpoints from catch-all
     # WhiteNoise middleware serves static files (_app/*) before this is reached

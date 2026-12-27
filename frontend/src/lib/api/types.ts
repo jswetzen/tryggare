@@ -301,6 +301,9 @@ export interface RegistrationFormField {
 // GET /registrations/events/<id>/. Checked against the backend-generated
 // fixture in lib/registration/__fixtures__/form-spec.v1.json.
 export interface RegistrationFormSpec extends RegistrationEventInfo {
+  /** Worded by the backend, which keeps it as proof of what was agreed to.
+      null or missing: this deployment sends no invitations, so don't ask. */
+  invitation_question?: Record<'sv' | 'en', { label: string; help: string }> | null;
   spec_version: 1;
   sessions: RegistrationSpecSession[];
   fields: { parent: RegistrationFormField[]; child: RegistrationFormField[] };
@@ -354,6 +357,8 @@ export interface RegistrationSubmitPayload {
   // Resolved/locked/validated server-side — see validate_promo_code for
   // the pre-submit preview of the same code.
   promo_code?: string;
+  /** Agrees to invitations to future events. See invitation_question. */
+  wants_invitations?: boolean;
   // Honeypot: must stay empty. Hidden from real users via CSS.
   website?: string;
   // Client-generated (crypto.randomUUID(), once per form "attempt" — see

@@ -12,6 +12,7 @@ from django.db.models import Prefetch
 from events import event_spec
 from events.event_spec._export import keyed_rows
 from events.models import ExtraChoice, Session, TicketType
+from mailouts import invitations
 
 from .services import sold_counts_for_event
 
@@ -193,6 +194,12 @@ def build_form_spec(event) -> dict:
         "has_hidden_ticket_types": has_hidden_ticket_types,
         "extras": extras,
         "sessions": sessions,
+        # Both languages: the page can switch without asking again.
+        "invitation_question": (
+            {language: invitations.question(language) for language in ("sv", "en")}
+            if invitations.offered()
+            else None
+        ),
         "fields": {
             "parent": [dict(f) for f in PARENT_FIELDS],
             "child": [dict(f) for f in CHILD_FIELDS],

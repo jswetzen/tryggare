@@ -26,3 +26,9 @@ def run_scheduled_retention():
         call_command("purge_assistant_conversations")
     except Exception:
         logger.exception("Assistant retention: purge failed")
+    try:
+        from mailouts.invitations import purge
+
+        purge()
+    except Exception:
+        logger.exception("Invitation consents: purge failed")

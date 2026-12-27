@@ -708,6 +708,30 @@ describe('Register page — idempotency key', () => {
     expect(secondKey).toBe(firstKey);
   });
 
+  it.each([
+    { asked: false, ticked: false },
+    { asked: true, ticked: false },
+    { asked: true, ticked: true }
+  ])('never agrees to invitations for the guardian (asked: $asked, ticked: $ticked)', async ({ asked, ticked }) => {
+    const user = userEvent.setup();
+    const question = { label: 'Email me invitations', help: 'Optional.' };
+    submit.mockResolvedValue({ reference_code: 'REF1', message: 'ok', email_sent: true });
+    getEvent.mockResolvedValue({
+      ...ticketlessEventInfo(),
+      invitation_question: asked ? { sv: question, en: question } : null
+    });
+    render(RegisterPage);
+    await screen.findByTestId('register-form');
+    const box = screen.queryByRole('checkbox', { name: /Email me invitations/ });
+    if (asked) expect(box).not.toBeChecked();
+    else expect(box).toBeNull();
+    if (ticked) await user.click(box!);
+    await fillMinimalRequiredFields(user);
+    await user.click(screen.getByTestId('register-submit-button'));
+    await waitFor(() => expect(submit).toHaveBeenCalledTimes(1));
+    expect((submit.mock.calls[0][0] as { wants_invitations?: boolean }).wants_invitations).toBe(ticked || undefined);
+  });
+
   it('issues a fresh idempotency_key after editing the email post-success and resubmitting', async () => {
     const user = userEvent.setup();
     getEvent.mockResolvedValue(ticketlessEventInfo());

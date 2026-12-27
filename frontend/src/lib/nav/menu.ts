@@ -44,6 +44,7 @@ export const MENU: MenuGroup[] = [
     id: 'registrations',
     items: [
       { id: 'roster', href: '/roster', permission: PERMISSION.viewRoster },
+      { id: 'mailouts', href: '/mailouts', permission: PERMISSION.viewMailouts },
       { id: 'bookings', admin: '/admin/registrations/registration/', permission: 'registrations.view_registration' },
       { id: 'payments', admin: '/admin/registrations/payment/', permission: 'registrations.view_payment' },
       { id: 'families', admin: '/admin/families/family/', permission: 'families.view_family' },
@@ -68,6 +69,7 @@ export const MENU: MenuGroup[] = [
       { id: 'users', admin: '/admin/accounts/adminuser/', permission: 'accounts.view_adminuser' },
       { id: 'roles', admin: '/admin/auth/group/', permission: 'auth.view_group' },
       { id: 'printers', admin: '/admin/printing/printer/', permission: 'printing.view_printer' },
+      { id: 'mailProviders', admin: '/admin/notifications/mailprovider/', permission: 'notifications.view_mailprovider' },
       { id: 'auditLog', admin: '/admin/checkins/auditlog/', permission: 'checkins.view_auditlog' },
       // Everything not listed above, so nothing becomes unreachable.
       { id: 'allAdmin', admin: '/admin/' }

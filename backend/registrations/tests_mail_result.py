@@ -16,16 +16,13 @@ from rest_framework.test import APIClient
 from accounts.models import AdminUser
 from events.models import Event
 from families.models import Family
+from notifications.testing import with_mail
 
 from .emails import send_confirmation_email
 from .models import Payment, Registration
 from .tokens import generate_verification_token, hash_token
 
-SMTP = override_settings(
-    DEMO_MODE=False,
-    EMAIL_HOST="smtp.example.com",
-    EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend",
-)
+SMTP = with_mail()
 OVER_BUDGET = override_settings(EMAIL_SEND_BUDGET_MAX=0)
 
 
@@ -63,8 +60,8 @@ class SendResultTests(TestCase):
         self.assertIs(send_confirmation_email(registration), False)
         self.assertEqual(mail.outbox, [])
 
-    @override_settings(EMAIL_HOST="")
     def test_unconfigured_deployment_is_not_sent(self):
+        self.mail_provider.delete()
         registration, _token = make_registration()
         self.assertIs(send_confirmation_email(registration), False)
 

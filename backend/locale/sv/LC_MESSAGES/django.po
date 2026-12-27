@@ -2103,7 +2103,7 @@ msgid "Import Runs"
 msgstr "Importkörningar"
 
 msgid "Notifications"
-msgstr "Utskick"
+msgstr "Mail"
 
 msgid "Token active"
 msgstr "Token aktiv"
@@ -2909,3 +2909,436 @@ msgstr ""
 #, python-format
 msgid "Reminder: payment needed for %(event)s"
 msgstr "Påminnelse: betalning behövs för %(event)s"
+
+#, python-format
+msgid "%(everyone)s who %(conditions)s"
+msgstr "%(everyone)s som %(conditions)s"
+
+#, python-format
+msgid "%(field)s: a choice in the filter no longer exists."
+msgstr "%(field)s: ett val i filtret finns inte längre."
+
+#, python-format
+msgid "%(first)s or %(last)s"
+msgstr "%(first)s eller %(last)s"
+
+msgid ", and who "
+msgstr ", och som "
+
+msgid "Attendance"
+msgstr "Närvaro"
+
+#, python-format
+msgid "Everyone at %(event)s"
+msgstr "Alla på %(event)s"
+
+msgid "Everyone at the event"
+msgstr "Alla på evenemanget"
+
+msgid "Filter"
+msgstr "Filter"
+
+msgid "It could not be sent in time"
+msgstr "Det gick inte att skicka i tid"
+
+msgid "Mailout"
+msgstr "Utskick"
+
+msgid "Mailout recipient"
+msgstr "Mottagare av utskick"
+
+msgid "Mailout recipients"
+msgstr "Mottagare av utskick"
+
+msgid "Mailouts"
+msgstr "Utskick"
+
+msgid "No address"
+msgstr "Ingen adress"
+
+msgid "Not paid in full"
+msgstr "Inte betalat hela"
+
+msgid "Saved filter"
+msgstr "Sparat filter"
+
+msgid "Saved filters"
+msgstr "Sparade filter"
+
+msgid "Sending"
+msgstr "Skickas"
+
+msgid "Sending Started At"
+msgstr "Började skickas"
+
+msgid "Sent By"
+msgstr "Skickat av"
+
+msgid "Stopped"
+msgstr "Stoppat"
+
+msgid "Subject"
+msgstr "Ämne"
+
+msgid "Text"
+msgstr "Text"
+
+msgid "The connection broke, so it may have arrived"
+msgstr "Anslutningen bröts, så det kan ha kommit fram"
+
+msgid "The event cannot be changed."
+msgstr "Evenemanget går inte att byta."
+
+msgid "The filter is not valid."
+msgstr "Filtret är inte giltigt."
+
+msgid "The filter uses something that no longer exists."
+msgstr "Filtret använder något som inte finns längre."
+
+msgid "The mail server refused it"
+msgstr "Mailservern tog inte emot det"
+
+msgid "The mailout has been sent and cannot be changed."
+msgstr "Utskicket är skickat och går inte att ändra."
+
+msgid "The mailout was stopped"
+msgstr "Utskicket stoppades"
+
+msgid "The subject must be one line."
+msgstr "Ämnet måste vara en enda rad."
+
+msgid "Ticket type"
+msgstr "Biljettyp"
+
+#, python-format
+msgid "Unknown fill-in: %(name)s"
+msgstr "Okänt ifyllnadsfält: %(name)s"
+
+msgid "Waiting"
+msgstr "Väntar"
+
+#, python-format
+msgid "has a ticket to %(names)s"
+msgstr "har biljett till %(names)s"
+
+#, python-format
+msgid "has added %(names)s"
+msgstr "har valt till %(names)s"
+
+msgid "has checked in"
+msgstr "har checkat in"
+
+msgid "has not checked in"
+msgstr "inte har checkat in"
+
+#, python-format
+msgid "has the ticket type %(names)s"
+msgstr "har biljettypen %(names)s"
+
+msgid "Waiting for payment"
+msgstr "Väntar på betalning"
+
+msgid "Waiting for review"
+msgstr "Väntar på granskning"
+
+msgid "Has cancelled"
+msgstr "Avbokad"
+
+msgid "Added by staff or import"
+msgstr "Tillagd av personal eller import"
+
+msgid "has a confirmed registration"
+msgstr "har en bekräftad anmälan"
+
+msgid "has a registration waiting for payment"
+msgstr "har en anmälan som väntar på betalning"
+
+msgid "has a registration waiting for review"
+msgstr "har en anmälan som väntar på granskning"
+
+msgid "has cancelled"
+msgstr "har avbokat"
+
+msgid "was added by staff or import"
+msgstr "har lagts till av personal eller import"
+
+msgid "Paid in full"
+msgstr "Betalat hela"
+
+msgid "Nothing to pay"
+msgstr "Inget att betala"
+
+msgid "has not paid in full"
+msgstr "inte har betalat hela avgiften"
+
+msgid "has paid in full"
+msgstr "har betalat hela avgiften"
+
+msgid "has nothing to pay"
+msgstr "inte har något att betala"
+
+msgid "Checked in"
+msgstr "Incheckad"
+
+msgid "Not checked in"
+msgstr "Inte incheckad"
+
+msgid "There is already a filter with that name."
+msgstr "Det finns redan ett filter med det namnet."
+
+msgid "It bounced, so the address may be wrong"
+msgstr "Mailet studsade, så adressen kan vara fel"
+
+msgid "Has said no to mailouts"
+msgstr "Har sagt nej till utskick"
+
+#, python-format
+msgid "You get this because you are registered for %(event)s. Here you can say no to more mailouts, without affecting your registration:"
+msgstr "Du får det här mailet för att du är anmäld till %(event)s. Här kan du säga nej till fler utskick, utan att din anmälan påverkas:"
+
+msgid "Add a webhook to this address in Lettermint to see bounces in the result of a mailout. Choose the events hard_bounced, failed, suppressed, spam_complaint and unsubscribed."
+msgstr "Lägg till en webhook till den här adressen i Lettermint för att se studsar i resultatet av ett utskick. Välj händelserna hard_bounced, failed, suppressed, spam_complaint och unsubscribed."
+
+msgid "Allows bulk mail"
+msgstr "Tillåter massutskick"
+
+msgid "Confirmations, payment and consent. Replaces the provider used now."
+msgstr "Bekräftelser, betalning och samtycke. Ersätter den som används nu."
+
+msgid "For example info@example.com. The provider must be allowed to send from that domain."
+msgstr "Till exempel info@example.com. Leverantören måste få skicka från den domänen."
+
+msgid "Login"
+msgstr "Inloggning"
+
+msgid "Mail provider"
+msgstr "Mailleverantör"
+
+msgid "Mail providers"
+msgstr "Mailleverantörer"
+
+msgid "Mail server (SMTP)"
+msgstr "Mailserver (SMTP)"
+
+#, python-format
+msgid "Mail through %(name)s works."
+msgstr "Mail via %(name)s fungerar."
+
+msgid "Mail to many at an event. Replaces the provider used now."
+msgstr "Mail till många på ett evenemang. Ersätter den som används nu."
+
+msgid "Mailouts are only sent while this is on. Read the provider's terms first. Lettermint allows it, Simply.com does not."
+msgstr "Utskick skickas bara när det här är på. Läs leverantörens villkor först. Lettermint tillåter det, men inte Simply.com."
+
+msgid "Needed to log in to the server."
+msgstr "Behövs för att logga in på servern."
+
+msgid "No mail is sent in demo mode."
+msgstr "Inga mail skickas i demoläget."
+
+msgid "No provider is used for registration mail, so none is sent."
+msgstr "Ingen leverantör används för mail om anmälningar, så inga sådana skickas."
+
+msgid "Nothing is stored."
+msgstr "Inget är sparat."
+
+msgid "Password or API token"
+msgstr "Lösenord eller API-token"
+
+msgid "Port"
+msgstr "Port"
+
+msgid "Route for mailouts"
+msgstr "Route för utskick"
+
+#, python-format
+msgid "Saved, but the test was not sent: %(error)s"
+msgstr "Sparat, men testet skickades inte: %(error)s"
+
+msgid "Saved, but the test was not sent: the send limit is reached."
+msgstr "Sparat, men testet skickades inte: gränsen för antal mail är nådd."
+
+msgid "Send a test to"
+msgstr "Skicka ett test till"
+
+msgid "Sender"
+msgstr "Avsändare"
+
+msgid "Sent through this provider when you save."
+msgstr "Skickas via den här leverantören när du sparar."
+
+msgid "Server"
+msgstr "Server"
+
+msgid "Stored, and never shown again. Leave empty to keep it."
+msgstr "Sparat, och visas aldrig igen. Lämna tomt för att behålla det."
+
+msgid "Test"
+msgstr "Test"
+
+msgid "Test from Tryggare"
+msgstr "Test från Tryggare"
+
+msgid "The route's short name in Lettermint."
+msgstr "Routens kortnamn i Lettermint."
+
+#, python-format
+msgid "The test was sent to %(to)s."
+msgstr "Testet skickades till %(to)s."
+
+msgid "This provider's terms forbid bulk mail."
+msgstr "Leverantörens villkor förbjuder massutskick."
+
+msgid "Type it again for the new server."
+msgstr "Skriv det igen för den nya servern."
+
+msgid "Use for mailouts"
+msgstr "Använd för utskick"
+
+msgid "Use for registration mail"
+msgstr "Använd för mail om anmälningar"
+
+msgid "Used for"
+msgstr "Används till"
+
+msgid "Webhook address"
+msgstr "Webhookens adress"
+
+msgid "Webhook secret"
+msgstr "Webhookens hemlighet"
+
+msgid "What is stored can no longer be read. Type it in again."
+msgstr "Det som är sparat går inte längre att läsa. Skriv in det igen."
+
+msgid "Write the server's address."
+msgstr "Skriv serverns adress."
+
+msgid "STARTTLS (usually port 587)"
+msgstr "STARTTLS (oftast port 587)"
+
+msgid "TLS from the start (usually port 465)"
+msgstr "TLS från början (oftast port 465)"
+
+msgid "None (usually port 25)"
+msgstr "Ingen (oftast port 25)"
+
+msgid "Encryption"
+msgstr "Kryptering"
+
+msgid "Choose none only for a server on your own network."
+msgstr "Välj ingen bara för en server på ditt eget nätverk."
+
+msgid "Check the server's certificate"
+msgstr "Kontrollera serverns certifikat"
+
+msgid "Turn off only for a server on your own network with a certificate you made yourself."
+msgstr "Stäng bara av för en server på ditt eget nätverk med ett certifikat du har gjort själv."
+
+msgid "Leave empty if the server needs no login."
+msgstr "Lämna tomt om servern inte kräver inloggning."
+
+msgid "The server's certificate is not trusted. If the server is your own, you can turn off the certificate check."
+msgstr "Serverns certifikat är inte betrott. Om servern är din egen kan du stänga av kontrollen av certifikatet."
+
+msgid "Try another kind of encryption, or another port."
+msgstr "Prova en annan kryptering eller en annan port."
+
+msgid "The server does not offer STARTTLS. Try another encryption."
+msgstr "Servern erbjuder inte STARTTLS. Prova en annan kryptering."
+
+msgid "In a container, localhost is Tryggare itself. Write the machine's address on the network instead, for example 192.168.1.10."
+msgstr "I en container är localhost Tryggare självt. Skriv datorns adress på nätverket i stället, till exempel 192.168.1.10."
+
+msgid "The server may need to be told to accept mail from Tryggare's address."
+msgstr "Servern kan behöva ställas in så att den tar emot mail från Tryggares adress."
+
+msgid "A recipient reported a mailout as spam"
+msgstr "En mottagare har anmält ett utskick som skräppost"
+
+msgid "Address confirmed on"
+msgstr "Adressen bekräftad"
+
+msgid "Agreed at"
+msgstr "Sa ja vid"
+
+msgid "Agreed on"
+msgstr "Sa ja den"
+
+msgid "Consent to invitations"
+msgstr "Samtycke till inbjudningar"
+
+msgid "Consents to invitations"
+msgstr "Samtycken till inbjudningar"
+
+#, python-format
+msgid "Email me invitations to future events from %(name)s"
+msgstr "Maila mig inbjudningar till kommande evenemang från %(name)s"
+
+msgid "Email me invitations to the organizer's future events"
+msgstr "Maila mig inbjudningar till arrangörens kommande evenemang"
+
+msgid "Event information"
+msgstr "Information om evenemanget"
+
+#, python-format
+msgid "Everyone who has agreed to get invitations and is not registered for %(event)s"
+msgstr "Alla som har sagt ja till inbjudningar och inte är anmälda till %(event)s"
+
+msgid "Invitation"
+msgstr "Inbjudan"
+
+msgid "Lettermint requires it in every mail."
+msgstr "Lettermint kräver den i varje mail."
+
+msgid "Mailouts are paused"
+msgstr "Utskick är pausade"
+
+msgid "Mailouts are paused. Open the provider to see why."
+msgstr "Utskick är pausade. Öppna leverantören för att se varför."
+
+msgid "Optional. Your name and email address are then kept after this event too. You can say no at any time with the link in every email."
+msgstr "Frivilligt. Då sparas ditt namn och din mailadress även efter det här evenemanget. Du kan säga nej när som helst med länken i varje mail."
+
+msgid "Organizer's name and postal address"
+msgstr "Arrangörens namn och postadress"
+
+msgid "Paused because"
+msgstr "Pausat för att"
+
+msgid "Shown at the end of every mail. Needed for mailouts, and Lettermint requires it in all mail."
+msgstr "Står sist i varje mail. Behövs för utskick, och Lettermint kräver den i alla mail."
+
+msgid "Too many mails bounced"
+msgstr "För många mail studsade"
+
+msgid "Turned on automatically before bounces or spam complaints reach the provider's limits. Find out why before you turn it off."
+msgstr "Slås på automatiskt innan studsar eller skräppostanmälningar når leverantörens gränser. Ta reda på varför innan du stänger av det."
+
+msgid "What they agreed to"
+msgstr "Vad de sa ja till"
+
+msgid "You get this because you agreed to get invitations to future events. Here you can say no to more mailouts:"
+msgstr "Du får det här för att du har sagt ja till inbjudningar till kommande evenemang. Här kan du säga nej till fler utskick:"
+
+#, python-format
+msgid " from %(name)s"
+msgstr " från %(name)s"
+
+msgid "Confirm that you want invitations"
+msgstr "Bekräfta att du vill ha inbjudningar"
+
+msgid "How they agreed"
+msgstr "Hur de sa ja"
+
+msgid "Registration for an event"
+msgstr "Anmälan till ett evenemang"
+
+msgid "Sign-up page on the website"
+msgstr "Anmälningssidan för inbjudningar"
+
+#, python-format
+msgid "Somebody, hopefully you, asked for invitations to future events to be sent to this address%(sender)s. Confirm by visiting the link below:\n%(url)s\n\nThe link works for 48 hours. If it was not you, you can ignore this email."
+msgstr "Någon, förhoppningsvis du, har bett om att få inbjudningar till kommande evenemang%(sender)s till den här adressen. Bekräfta genom att gå till länken nedan:\n%(url)s\n\nLänken gäller i 48 timmar. Var det inte du kan du bortse från det här mailet."
+
+msgid "Your name and email address are kept for this. You can say no at any time with the link in every email."
+msgstr "Ditt namn och din mailadress sparas för det här. Du kan säga nej när som helst med länken i varje mail."

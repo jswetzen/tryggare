@@ -19,7 +19,7 @@ describe('menuFor', () => {
   it('gives a coordinator the app screens and no Django admin links', () => {
     expect(ids({ is_staff: false, permissions: everyPermission })).toEqual({
       onSite: ['checkin', 'checkout', 'callList', 'printQueue'],
-      registrations: ['roster'],
+      registrations: ['roster', 'mailouts'],
       events: ['allEvents', 'reports'],
       settings: ['import']
     });
