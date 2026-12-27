@@ -21,6 +21,9 @@ export default defineConfig({
     globals: true,
     environment: 'jsdom',
     setupFiles: ['./src/setupTests.ts'],
+    // Node cannot load intl-messageformat's ESM build by itself. With this a
+    // test can use the real translations instead of a mock.
+    server: { deps: { inline: ['svelte-i18n', /intl-messageformat/, /@formatjs/] } },
     include: ['src/**/*.{test,spec}.{js,ts}'],
     coverage: {
       provider: 'v8',

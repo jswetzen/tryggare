@@ -150,8 +150,8 @@ class PaymentReminderTests(TestCase):
         send_payment_reminders()
         self.assertEqual(len(mail.outbox), 1)
 
-    @override_settings(EMAIL_HOST="")
     def test_skipped_when_email_is_not_configured(self):
+        self.mail_provider.delete()
         registration = due()
         send_payment_reminders()
         registration.refresh_from_db()

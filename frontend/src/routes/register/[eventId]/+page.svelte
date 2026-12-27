@@ -313,6 +313,9 @@
 
   let familyName = $state('');
   let contactEmail = $state('');
+  // Never ticked for them: a consent has to be given.
+  let wantsInvitations = $state(false);
+  const invitationQuestion = $derived(spec?.invitation_question?.[$locale === 'sv' ? 'sv' : 'en']);
   let parents = $state<ParentRow[]>([emptyParent()]);
   let children = $state<ChildRow[]>([emptyChild()]);
   // Per-registration extras (e.g. a shared cabin) — one selection state per
@@ -2086,6 +2089,7 @@
       })),
       extras: buildExtraSelections(registrationExtraSelections, registrationExtras(spec, heldTicketTypeIds)),
       promo_code: promoCode.trim(),
+      ...(wantsInvitations ? { wants_invitations: true } : {}),
       website,
       idempotency_key: idempotencyKey
     };
@@ -3765,6 +3769,22 @@
             {/if}
           </div>
         </div>
+      {/if}
+
+      {#if invitationQuestion}
+        <label class="mb-4 flex items-start gap-3 cursor-pointer">
+          <input
+            type="checkbox"
+            bind:checked={wantsInvitations}
+            aria-describedby="wants-invitations-help"
+            class="mt-0.5 w-5 h-5 flex-none rounded text-primary-600 border-neutral-500 focus:ring-2 focus:ring-primary-500"
+            data-testid="register-wants-invitations"
+          />
+          <span class="min-w-0">
+            <span class="block text-sm text-neutral-900">{invitationQuestion.label}</span>
+            <span id="wants-invitations-help" class="block text-xs text-neutral-600">{invitationQuestion.help}</span>
+          </span>
+        </label>
       {/if}
 
       <div class="flex items-center justify-end gap-3">

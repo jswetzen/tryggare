@@ -56,6 +56,12 @@ export const PERMISSION = {
    * events, sessions and ticket types too, but not promo codes.
    */
   viewEventSetup: 'events.view_promocode',
+  /** Opens /mailouts — mail sent to an event's people. Not for Volontär. */
+  viewMailouts: 'mailouts.view_mailout',
+  /** Write and send a mailout. */
+  addMailout: 'mailouts.add_mailout',
+  /** Save, rename and delete filters. The seeded roles grant the three together. */
+  addSavedFilter: 'mailouts.add_savedfilter',
   /** Create an event, or copy one. */
   addEvent: 'events.add_event',
   /** Open and close an event's registration. */

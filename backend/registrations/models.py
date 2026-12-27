@@ -168,6 +168,10 @@ class Registration(models.Model):
             "created go with it — an existing family is never touched."
         ),
     )
+    # What the guardian read when they ticked the box for invitations, empty if
+    # they did not. Becomes a consent when the address is confirmed
+    # (mailouts/invitations.py).
+    invitation_wording = models.TextField(blank=True, default="", editable=False)
     promo_code = models.ForeignKey(
         "events.PromoCode",
         null=True,
