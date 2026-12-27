@@ -8,6 +8,7 @@
   import { locale, t } from 'svelte-i18n';
   import { page } from '$app/stores';
   import { apiClient } from '$lib/api/client';
+  import { postWithProofOfWork } from '$lib/api/proofOfWork';
   import LanguageSwitcher from '$lib/components/LanguageSwitcher.svelte';
   import { Button, Card, Input } from '$lib/components/ui';
 
@@ -24,6 +25,9 @@
   let problem = $state<Problem | null>(null);
 
   const status = (reason: unknown) => (reason as { status?: number } | null)?.status;
+
+  const refusedEmail = (reason: unknown) =>
+    Boolean((reason as { details?: { email?: unknown } } | null)?.details?.email);
 
   onMount(() => {
     token = $page.url.hash.slice(1);
@@ -45,16 +49,16 @@
     }
   }
 
-  async function send(url: string, body: object, next: Step) {
+  async function send(post: () => Promise<unknown>, next: Step) {
     saving = true;
     problem = null;
     try {
-      await apiClient.post(url, body);
+      await post();
       step = next;
     } catch (reason) {
       if (status(reason) === 410) step = 'expired';
       else if (status(reason) === 429) problem = 'tooMany';
-      else problem = status(reason) === 400 ? 'needEmail' : 'error';
+      else problem = refusedEmail(reason) ? 'needEmail' : 'error';
     } finally {
       saving = false;
     }
@@ -67,7 +71,8 @@
       document.getElementById(problem === 'needName' ? 'invitations-name' : 'invitations-email')?.focus();
       return;
     }
-    void send('/invitations/', { name: name.trim(), email: email.trim() }, 'check');
+    const answers = { name: name.trim(), email: email.trim() };
+    void send(() => postWithProofOfWork('/invitations/', answers), 'check');
   }
 
   function startOver() {
@@ -117,7 +122,7 @@
         <h1 class="text-2xl font-bold text-primary-900">{$t('invitations.confirmTitle')}</h1>
         {@render wording()}
         {@render alert()}
-        <Button fullWidth class="min-h-12" loading={saving} onclick={() => send('/invitations/confirm/', { token }, 'done')}>
+        <Button fullWidth class="min-h-12" loading={saving} onclick={() => send(() => apiClient.post('/invitations/confirm/', { token }), 'done')}>
           {$t('invitations.confirm')}
         </Button>
       {:else}

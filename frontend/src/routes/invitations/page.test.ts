@@ -24,7 +24,11 @@ let post: ReturnType<typeof vi.spyOn>;
 
 beforeEach(() => {
   at.page?.set({ url: new URL('http://x/invitations') });
-  get = vi.spyOn(apiClient, 'get').mockResolvedValue({ label: 'Maila mig från Kyrkan', help: 'Säg nej när du vill.' });
+  get = vi.spyOn(apiClient, 'get').mockImplementation(async (url: string) =>
+    url === '/proof-of-work/'
+      ? { prefix: 'abc', digest: '56abfbd7d2ea606e667945422de5a368b8b0272b8f29081cb058b594dd7e3249', max: 0, token: 'signed' }
+      : { label: 'Maila mig från Kyrkan', help: 'Säg nej när du vill.' }
+  );
   post = vi.spyOn(apiClient, 'post').mockReset().mockResolvedValue({});
 });
 
@@ -39,7 +43,9 @@ it('shows what is agreed to, and says that the address must be confirmed', async
   expect(await screen.findByText('Maila mig från Kyrkan')).toBeInTheDocument();
   expect(screen.getByText('Säg nej när du vill.')).toBeInTheDocument();
   await fillIn('Anna', 'anna@example.com');
-  expect(post).toHaveBeenCalledWith('/invitations/', { name: 'Anna', email: 'anna@example.com' });
+  expect(post).toHaveBeenCalledWith('/invitations/', { name: 'Anna', email: 'anna@example.com' }, {
+    'X-Proof-Of-Work': 'signed:0'
+  });
   expect(await screen.findByRole('heading')).toHaveTextContent('Kolla din mail');
   expect(screen.getByText(/anna@example.com/)).toBeInTheDocument();
 });
@@ -52,10 +58,13 @@ it('asks for a real address before sending anything', async () => {
 });
 
 it.each([
-  [503, 'Försök igen'],
-  [429, 'om en stund']
-])('does not say it worked when the server answers %i', async (code, text) => {
-  post.mockRejectedValue({ status: code });
+  [503, {}, 'Försök igen'],
+  [429, {}, 'om en stund'],
+  [400, { email: ['x'] }, 'Fyll i en mailadress'],
+  // The bot check failed, which is not about the address.
+  [400, { detail: 'x' }, 'Försök igen']
+])('does not say it worked when the server answers %i %o', async (code, details, text) => {
+  post.mockRejectedValue({ status: code, details });
   render(Invitations);
   await fillIn('Anna', 'anna@example.com');
   expect(await screen.findByRole('alert')).toHaveTextContent(text);

@@ -17,6 +17,7 @@ This project uses [Semantic Versioning](https://semver.org/) and is currently in
 - A public page, `/invitations`, where anybody can agree to invitations without registering, confirmed by a mailed link. The link and a QR code to share are on the mailout page.
 - Mail providers, including Lettermint and a mail server on your own network (`docs/local-mail-server.md`), are set up in Django admin. `EMAIL_*` in the environment creates the first one when there is none, and is not read after that. Passwords are stored encrypted with a key from `SECRET_KEY`. A deployment without a provider logs an error instead of refusing to start.
 - The payment email and payment status page state the deadline, and guardians who have not paid get one reminder two days before it.
+- The public registration form and the invitations page are protected against bots: the browser does a short computation when the form is sent. Visitors see nothing of it, and nothing goes to a third party.
 
 ### Fixed
 - Email that is dropped (send budget used up, or email not configured) is no longer reported as sent. Guardians see it on the submit and verification pages and can ask for a new email at once, and staff get a warning.

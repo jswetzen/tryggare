@@ -15,6 +15,8 @@ from rest_framework.response import Response
 from rest_framework.throttling import AnonRateThrottle
 from rest_framework.views import APIView
 
+from accounts.proof_of_work import requires_proof_of_work
+
 from . import invitations, lettermint, optout, signup
 
 
@@ -82,6 +84,7 @@ class InvitationSignupView(APIView):
     def get(self, request):
         return Response(invitations.question(get_language() or "sv", website=True))
 
+    @method_decorator(requires_proof_of_work)
     def post(self, request):
         serializer = SignupSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)

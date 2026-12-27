@@ -26,6 +26,13 @@ msgstr "Accounts"
 msgid "Username"
 msgstr "Username"
 
+msgid ""
+"We could not check that this came from the form. Please try again. If it "
+"still fails, reload the page."
+msgstr ""
+"We could not check that this came from the form. Please try again. If it "
+"still fails, reload the page."
+
 # Model field labels - families/models.py
 msgid "Name"
 msgstr "Name"

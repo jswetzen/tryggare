@@ -26,6 +26,13 @@ msgstr "Konton"
 msgid "Username"
 msgstr "Användarnamn"
 
+msgid ""
+"We could not check that this came from the form. Please try again. If it "
+"still fails, reload the page."
+msgstr ""
+"Vi kunde inte kontrollera att detta skickades från formuläret. Försök "
+"igen. Om det ändå inte går, ladda om sidan."
+
 # Model field labels - families/models.py
 msgid "Name"
 msgstr "Namn"
