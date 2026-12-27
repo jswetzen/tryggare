@@ -55,6 +55,20 @@ def test_an_old_challenge_is_refused():
     assert was_let_through(submit(f"{token}:{number}"))
 
 
+def test_the_invitations_page_is_protected_too():
+    with patch("mailouts.public_views.invitations.offered", return_value=True):
+        refused = APIClient().post("/api/invitations/", {}, format="json")
+        token, number = solve()
+        let_through = APIClient().post(
+            "/api/invitations/",
+            {},
+            format="json",
+            headers={"X-Proof-Of-Work": f"{token}:{number}"},
+        )
+    assert "try again" in refused.data["detail"]
+    assert "email" in let_through.data
+
+
 def test_zero_turns_it_off(settings):
     settings.PROOF_OF_WORK_MAX = 0
     assert was_let_through(submit())
