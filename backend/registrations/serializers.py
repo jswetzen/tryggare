@@ -41,7 +41,7 @@ class RegistrationParentSerializer(ParentCreateSerializer):
     # ParentCreateSerializer so the staff AddFamilyPanel flow, where a phone
     # is optional, is untouched. Enforced at field level (not in the
     # top-level validate()) so a missing phone comes back in DRF's native
-    # per-row shape -- {"parents": [{}, {"phone": [msg]}]} -- and is
+    # per-row shape -- {"parents": {"1": {"phone": [msg]}}} -- and is
     # reported together with any other field errors in one round trip.
     phone = serializers.CharField(
         max_length=50,
@@ -165,12 +165,11 @@ class RegistrationSubmitSerializer(serializers.Serializer):
             )
 
         # Resolve who is a guardian-only adult and police what that implies.
-        # Per-row errors use DRF's native list-of-dicts shape (like phone), so
-        # a client keyed on the row index can attach them to the right field.
+        # Per-row errors use DRF's native shape, keyed by row index (like
+        # phone), so a client can attach them to the right field.
         itemized = data["event"].ticket_types.filter(is_active=True).exists()
-        row_errors = []
-        any_error = False
-        for parent in data.get("parents", []):
+        row_errors = {}
+        for index, parent in enumerate(data.get("parents", [])):
             errors = {}
             ticket_type = parent.get("ticket_type")
             explicit = parent.get("guardian_only", False)
@@ -197,8 +196,8 @@ class RegistrationSubmitSerializer(serializers.Serializer):
                         "who isn't attending."
                     )
                 ]
-            any_error = any_error or bool(errors)
-            row_errors.append(errors)
-        if any_error:
+            if errors:
+                row_errors[index] = errors
+        if row_errors:
             raise serializers.ValidationError({"parents": row_errors})
         return data

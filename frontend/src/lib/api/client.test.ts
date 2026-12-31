@@ -9,7 +9,7 @@ import {
 // The three shapes the registration endpoint uses for parent errors (all
 // HTTP 400, none carrying a `code`).
 const shapeA = { parents: ['Children need an adult guardian.'] };
-const shapeB = { parents: [{}, { phone: ['This field may not be blank.'] }] };
+const shapeB = { parents: { '1': { phone: ['This field may not be blank.'] } } };
 const shapeD = { parents: { '0': ['Extras can only be added for an adult with a ticket.'] } };
 
 describe('extractGroupError (shape a)', () => {
@@ -40,6 +40,12 @@ describe('extractRowFieldError (shape b)', () => {
     expect(extractRowFieldError(shapeB, 'parents', 5, 'phone')).toBeNull();
     expect(extractRowFieldError(shapeA, 'parents', 0, 'phone')).toBeNull();
     expect(extractRowFieldError(shapeD, 'parents', 0, 'phone')).toBeNull();
+  });
+
+  it('reads a list with one entry per row the same way', () => {
+    const list = { parents: [{}, { phone: ['This field may not be blank.'] }] };
+    expect(extractRowFieldError(list, 'parents', 1, 'phone')).toBe('This field may not be blank.');
+    expect(extractRowFieldError(list, 'parents', 0, 'phone')).toBeNull();
   });
 
   it('accepts a bare string field error too', () => {

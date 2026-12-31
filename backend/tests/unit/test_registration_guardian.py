@@ -352,7 +352,7 @@ def test_guardian_without_phone_is_rejected_with_a_row_keyed_error(
         _payload(itemized_event, parents=[parent], children=[_child(itemized_event)]),
     )
     assert response.status_code == 400
-    assert response.json() == {"parents": [{"phone": [NO_PHONE]}]}
+    assert response.json() == {"parents": {"0": {"phone": [NO_PHONE]}}}
     assert not Registration.objects.exists()
 
 
@@ -372,7 +372,7 @@ def test_every_adult_needs_a_phone_and_the_error_names_the_right_row(
         ),
     )
     assert response.status_code == 400
-    assert response.json() == {"parents": [{}, {"phone": [NO_PHONE]}]}
+    assert response.json() == {"parents": {"1": {"phone": [NO_PHONE]}}}
 
 
 def test_ticketed_adult_without_phone_is_rejected_too(api, itemized_event):
@@ -387,7 +387,7 @@ def test_ticketed_adult_without_phone_is_rejected_too(api, itemized_event):
         ),
     )
     assert response.status_code == 400
-    assert response.json() == {"parents": [{"phone": [NO_PHONE]}]}
+    assert response.json() == {"parents": {"0": {"phone": [NO_PHONE]}}}
 
 
 def test_phone_error_is_swedish_under_accept_language_sv(api, itemized_event):
@@ -402,13 +402,13 @@ def test_phone_error_is_swedish_under_accept_language_sv(api, itemized_event):
     )
     assert response.status_code == 400
     assert response.json() == {
-        "parents": [
-            {
+        "parents": {
+            "0": {
                 "phone": [
                     "Ange ett telefonnummer så att vi kan nå dig under evenemanget."
                 ]
             }
-        ]
+        }
     }
 
 
@@ -603,13 +603,13 @@ def test_guardian_only_flag_together_with_a_ticket_is_a_contradiction(
     )
     assert response.status_code == 400
     assert response.json() == {
-        "parents": [
-            {
+        "parents": {
+            "0": {
                 "ticket_type": [
                     "A guardian who isn't attending can't also choose a ticket."
                 ]
             }
-        ]
+        }
     }
 
 
@@ -628,13 +628,13 @@ def test_health_information_for_a_guardian_only_adult_is_rejected(
     )
     assert response.status_code == 400
     assert response.json() == {
-        "parents": [
-            {
+        "parents": {
+            "0": {
                 "health_consent_status": [
                     "Health information can't be recorded for a guardian who isn't attending."
                 ]
             }
-        ]
+        }
     }
     assert not Registration.objects.exists()
     assert not Parent.objects.exists()

@@ -180,10 +180,14 @@ CSRF_TRUSTED_ORIGINS = [
     host for host in os.getenv("CSRF_TRUSTED_ORIGINS", "").split(",") if host
 ]
 
+AUTHENTICATION_BACKENDS = [
+    "accounts.login_throttle.LoginThrottleBackend",
+    "django.contrib.auth.backends.ModelBackend",
+]
+
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [
         "rest_framework.authentication.SessionAuthentication",
-        "rest_framework.authentication.BasicAuthentication",
     ],
     # Deliberately left as the *floor*, not the policy. Since increment 1.5a
     # every real endpoint names a DjangoModelPermissions-based class of its own
