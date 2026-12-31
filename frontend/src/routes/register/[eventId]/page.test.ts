@@ -3121,8 +3121,8 @@ describe('Register page — server errors about parents (guardian rule)', () => 
     expect(document.activeElement).toBe(document.getElementById('parent-first-name-0'));
   });
 
-  it('shape (b) {"parents": [{"phone": [...]}]} lands on that row\'s phone', async () => {
-    const user = await submitAndReject({ parents: [{ phone: ['This field may not be blank.'] }] });
+  it('shape (b) {"parents": {"0": {"phone": [...]}}} lands on that row\'s phone', async () => {
+    const user = await submitAndReject({ parents: { '0': { phone: ['This field may not be blank.'] } } });
     const line = await screen.findByTestId('register-error-item-parent-phone-0');
     expect(screen.queryByText('This field may not be blank.')).not.toBeInTheDocument();
     expect(screen.getByTestId('parent-phone-problem-0')).toHaveTextContent(/Enter a phone number for/);
@@ -3130,9 +3130,9 @@ describe('Register page — server errors about parents (guardian rule)', () => 
     expect(document.activeElement).toBe(document.getElementById('parent-phone-0'));
   });
 
-  it('shape (b) {"parents": [{"health_consent_status": [...]}]} names the guardian-only row, in the local language', async () => {
+  it('shape (b) {"parents": {"0": {"health_consent_status": [...]}}} names the guardian-only row, in the local language', async () => {
     await submitAndReject({
-      parents: [{ health_consent_status: ['Health data is not allowed for a guardian only.'] }]
+      parents: { '0': { health_consent_status: ['Health data is not allowed for a guardian only.'] } }
     });
     expect(await screen.findByTestId('register-error-item-parent-guardian-only-0')).toHaveTextContent(
       /a guardian who is not attending cannot have health details/

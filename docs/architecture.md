@@ -454,7 +454,8 @@ Deployment complete
 
 ### Network Security
 - HTTPS recommended for production
-- Rate limiting on API endpoints (django-ratelimit)
+- Rate limiting on API endpoints (DRF throttles, `REST_FRAMEWORK` in `config/settings/base.py`)
+- Failed logins limited per account and address on every login route, Django admin included (`accounts/login_throttle.py`)
 - Secure headers (Django middleware)
 - WebSocket over WSS (secure WebSocket)
 

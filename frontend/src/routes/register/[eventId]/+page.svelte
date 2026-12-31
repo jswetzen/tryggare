@@ -2250,7 +2250,7 @@
       // Three server shapes land here, all HTTP 400 (see
       // RegistrationSubmitSerializer / registrations/views.py):
       //   (a) {"parents": ["msg"]}             children but no guardian -> Förälder 1
-      //   (b) {"parents": [{}, {"phone": []}]}  DRF per-row shape        -> that row's phone
+      //   (b) {"parents": {"1": {"phone": []}}}  DRF per-row shape        -> that row's phone
       //   (d) {"parents": {"0": ["msg"]}}      extras on a ticketless adult -> that row
       // Client-side validation normally prevents all three; this is the
       // backstop, and it lands each one on the right row and in the summary.
